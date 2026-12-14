@@ -65,7 +65,7 @@ class FractalNatureScene(Scene):
     def update(self,dt):
         self.time+=min(.05,max(0.0,float(dt)))
 
-    def _tree(self,draw,w,h,color,glow):
+    def _tree(self,draw,glow_draw,w,h,color,glow_color):
         def branch(x,y,length,angle,depth,width):
             if depth<=0 or length<2:return
             sway=math.sin(self.time*.7+depth*.31)*.075
@@ -74,7 +74,7 @@ class FractalNatureScene(Scene):
             ey=y+math.sin(angle)*length
             draw.line((x,y,ex,ey),fill=(*color,230),width=max(1,int(width)))
             if depth<5:
-                glow.line((x,y,ex,ey),fill=(*glow,160),width=max(2,int(width*2.6)))
+                glow_draw.line((x,y,ex,ey),fill=(*glow_color,160),width=max(2,int(width*2.6)))
             ratio=.61803398875
             branch(ex,ey,length*ratio,angle-math.radians(27.5),depth-1,width*.69)
             branch(ex,ey,length*ratio,angle+math.radians(27.5),depth-1,width*.69)
@@ -82,13 +82,13 @@ class FractalNatureScene(Scene):
                 branch(ex,ey,length*.48,angle+math.radians(4),depth-2,width*.55)
         branch(w*.5,h*.94,h*.25,-math.pi/2,10,max(2,w*.006))
 
-    def _koch_crystal(self,draw,w,h,color,glow):
+    def _koch_crystal(self,draw,glow_draw,w,h,color,glow_color):
         radius=min(w,h)*.39
         points=[(w*.5+math.cos(-math.pi/2+i*2*math.pi/3)*radius,h*.49+math.sin(-math.pi/2+i*2*math.pi/3)*radius) for i in range(3)]
         path=_koch(points,4)
         closed=path+[path[0]]
         draw.line(closed,fill=(*color,255),width=2,joint="curve")
-        glow.line(closed,fill=(*glow,150),width=5,joint="curve")
+        glow_draw.line(closed,fill=(*glow_color,150),width=5,joint="curve")
         for arm in range(6):
             angle=arm*math.pi/3
             cx,cy=w*.5,h*.49
@@ -102,25 +102,25 @@ class FractalNatureScene(Scene):
                     a=angle+side*math.pi/3
                     q=(px+math.cos(a)*branch,py+math.sin(a)*branch)
                     draw.line((px,py,*q),fill=(*glow,210),width=2)
-                    glow.line((px,py,*q),fill=(*glow,120),width=5)
+                    glow_draw.line((px,py,*q),fill=(*glow_color,120),width=5)
 
-    def _neural_arc(self,draw,w,h,color,glow):
+    def _neural_arc(self,draw,glow_draw,w,h,color,glow_color):
         rng=random.Random(self.seed)
         roots=[(w*.5,h*.96)]
         for index in range(5):
             target=(w*(.16+index*.17),h*.08)
             path=_lightning(roots[0],target,8,h*.035,rng)
             draw.line(path,fill=(*color,245),width=2,joint="curve")
-            glow.line(path,fill=(*glow,155),width=9,joint="curve")
+            glow_draw.line(path,fill=(*glow_color,155),width=9,joint="curve")
             for point_index in (3,6):
                 if point_index<len(path)-1:
                     start=path[point_index]
                     finish=(start[0]+rng.uniform(-w*.13,w*.13),start[1]-rng.uniform(h*.07,h*.16))
                     fork=_lightning(start,finish,5,h*.012,rng)
                     draw.line(fork,fill=(*color,210),width=1)
-                    glow.line(fork,fill=(*glow,115),width=5)
+                    glow_draw.line(fork,fill=(*glow_color,115),width=5)
 
-    def _mandala(self,draw,w,h,color,glow):
+    def _mandala(self,draw,glow_draw,w,h,color,glow_color):
         cx,cy=w*.5,h*.5
         pulse=1.0+.025*math.sin(self.time*1.7)
         for ring in range(1,8):
@@ -132,7 +132,7 @@ class FractalNatureScene(Scene):
                 modulation=1.0+.12*math.cos(angle*12)
                 points.append((cx+math.cos(angle)*radius*modulation,cy+math.sin(angle)*radius*modulation))
             draw.line(points,fill=(*color,220),width=2,joint="curve")
-            glow.line(points,fill=(*glow,115),width=6,joint="curve")
+            glow_draw.line(points,fill=(*glow_color,115),width=6,joint="curve")
             for i in range(12):
                 angle=2*math.pi*i/12+self.time*.08
                 inner=radius*.72
@@ -151,10 +151,10 @@ class FractalNatureScene(Scene):
         background,primary,highlight=PALETTES[self.mode]
         canvas.paste((*background,255),(0,0,w*scale,h*scale))
         draw=ImageDraw.Draw(canvas,"RGBA")
-        if self.mode==0:self._tree(draw,w*scale,h*scale,primary,highlight)
-        elif self.mode==1:self._koch_crystal(draw,w*scale,h*scale,primary,highlight)
-        elif self.mode==2:self._neural_arc(draw,w*scale,h*scale,primary,highlight)
-        else:self._mandala(draw,w*scale,h*scale,primary,highlight)
+        if self.mode==0:self._tree(draw,glow,w*scale,h*scale,primary,highlight)
+        elif self.mode==1:self._koch_crystal(draw,glow,w*scale,h*scale,primary,highlight)
+        elif self.mode==2:self._neural_arc(draw,glow,w*scale,h*scale,primary,highlight)
+        else:self._mandala(draw,glow,w*scale,h*scale,primary,highlight)
         bloom_a=glow_layer.filter(ImageFilter.GaussianBlur(18*scale//2))
         bloom_b=glow_layer.filter(ImageFilter.GaussianBlur(5*scale//2))
         merged=Image.alpha_composite(canvas,bloom_a)
