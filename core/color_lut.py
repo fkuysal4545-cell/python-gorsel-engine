@@ -42,13 +42,11 @@ def build_channel_luts(name):
         high_weight=np.clip((value-.42)/.58,0,1)**1.25
         graded=filmic*(1-shadow_weight*.38-high_weight*.12)
         graded+=shadow[channel]*shadow_weight*.34+highlight[channel]*high_weight*.22
-        channels.append(np.clip(graded,0,1)np.clip(graded*255,0,255).round().astype(np.uint8))
+        channels.append(np.clip(graded*255,0,255).round().astype(np.uint8))
     return tuple(channels)
 
 
-def build_lut(name,size=33):
-    if int(size)!=256:
-        raise ValueError("The fast cinematic LUT is fixed at 256 entries per channel")
+def build_lut(name,size=256):
     return build_channel_luts(name)
 
 
