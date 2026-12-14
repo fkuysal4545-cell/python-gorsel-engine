@@ -107,7 +107,7 @@ def test_missing_winrt_imports_receive_safe_dummy_modules(tmp_path, monkeypatch)
         return original_find_spec(name, *args, **kwargs)
 
     monkeypatch.setattr(importlib.util, "find_spec", find_spec_without_winrt)
-    source = "from winrt.windows.media.control import GlobalSystemMediaTransportControlsSessionManager\\n"
+    source = "from winrt.windows.media.control import GlobalSystemMediaTransportControlsSessionManager\n"
     created = install_missing_optional_modules(source, tmp_path)
     assert "winrt" in created
 
