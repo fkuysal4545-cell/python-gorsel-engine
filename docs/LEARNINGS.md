@@ -106,3 +106,17 @@
 - Cache lyric, media HUD and ASCII row surfaces; use a bounded cache to avoid unbounded memory growth. Reuse particle integer/force arrays rather than allocating converted arrays every draw/update.
 - The frosted panel blur refreshes every second frame. This halves blur work but intentionally permits a one-frame lag in the blurred background.
 - DOUBLEBUF is attempted with a safe fallback because display drivers may not support the flag consistently. 60 FPS remains hardware/scene/export dependent and must be benchmarked on the target Windows laptop; headless CI cannot prove frame rate.
+
+
+## 2026-12-14 — V7.0 Pro visual pipeline
+
+- Google Fonts are fetched at build time into assets/fonts; runtime uses Inter and JetBrains Mono when present and falls back safely when offline. The downloaded Inter and JetBrains Mono repository files are variable TTF builds saved under the requested static-style filenames.
+- The studio panel now targets a 460 px layout and uses the bundled font resolver for its primary typography. Remaining scene-specific labels should migrate to the same font helper as scenes are modernized.
+- Color grading is a pixel-domain tonal transform: theme-specific shadow/midtone/highlight palette mapping, contrast shaping and chroma retention. It transforms image pixels rather than merely recoloring the scene background.
+- The high-density ASCII renderer samples image luminance on a 6x8 character cell grid and retains per-cell RGB tint. The renderer caches glyph surfaces by glyph and color; CPU cost scales with the number of cells.
+- Contour Reveal now skeletonizes the Canny edge map before path extraction. OpenCV contrib thinning is used when available; otherwise iterative morphological skeletonization supplies a one-pixel binary ridge map. This is edge tracing, not filled contour painting.
+- The OpenGL post shader explicitly flips the incoming texture Y coordinate. The raymarched eye uses a GLSL sphere intersection, procedural radial iris fibers, deep pupil, eyelid aperture, diffuse/specular lighting and mouse-driven gaze; the existing CPU ASCII field remains a fallback when standalone GL is unavailable.
+- The initial scene is now an image-first drop zone. Dropped or selected images fill the canvas; O opens the file picker and A toggles dense ASCII. Full-screen image presentation is achieved with aspect-cover cropping, not by shrinking into a HUD thumbnail.
+- The Spotify/media HUD uses a restrained acrylic card and reads timeline position/duration when Windows exposes them. If the platform does not provide valid timing, the bar is explicitly indeterminate rather than inventing playback progress.
+- Windowed display uses pygame.RESIZABLE; the logical scene render surface remains at the configured preview resolution and is scaled to the resized window. Windows DPI, multi-monitor behavior, shader driver compatibility and perceived visual quality still require local acceptance on the target laptop.
+- CI tests validate CPU image transforms and shader source contracts. They do not execute GLSL on an RTX 4060 or benchmark frame rate.
