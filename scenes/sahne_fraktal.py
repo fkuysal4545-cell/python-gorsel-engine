@@ -105,7 +105,7 @@ class FractalNatureScene(Scene):
                     glow_draw.line((px,py,*q),fill=(*glow_color,120),width=5)
 
     def _neural_arc(self,draw,glow_draw,w,h,color,glow_color):
-        rng=random.Random(self.seed)
+        rng=random.Random(self.seed+int(self.time*6.0))
         roots=[(w*.5,h*.96)]
         for index in range(5):
             target=(w*(.16+index*.17),h*.08)
@@ -165,7 +165,7 @@ class FractalNatureScene(Scene):
 
     def draw(self,surface):
         surface.fill((3,6,16))
-        key=(surface.get_size(),self.mode,int(self.time*12) if self.mode in (0,3) else 0)
+        key=(surface.get_size(),self.mode,int(self.time*12) if self.mode in (0,2,3) else 0)
         if key!=self._cache_key or self._cache is None:
             self._cache=self._render(surface.get_size())
             self._cache_key=key
