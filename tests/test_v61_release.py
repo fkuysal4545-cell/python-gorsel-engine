@@ -67,7 +67,7 @@ class V61ReleaseTests(unittest.TestCase):
         self.assertEqual(menu.TABS[-1],"Kayıt")
         self.assertEqual(len(menu.SCENES),12)
         self.assertEqual(len(menu.THEMES),17)
-        self.assertEqual(len(menu.ATMOSPHERES),5)
+        self.assertEqual(len(menu.ATMOSPHERES),4)
         self.assertEqual(len(menu.EFFECTS),13)
         scene_rect=next(rect for rect,row in menu.row_rects if row[0]=="scene")
         self.assertEqual(menu.hit_test(scene_rect.center),("scene",0))
@@ -81,7 +81,7 @@ class V61ReleaseTests(unittest.TestCase):
         self.assertEqual(menu.hit_test(effect_rect.center),("effect","Sinematik VHS"))
         menu.tab=3
         menu.draw(surface,settings,[])
-        atmosphere_rect=next(rect for rect,row in menu.row_rects if row[0]=="atmosphere" and row[1]=="God Rays")
+        atmosphere_rect=next(rect for rect,row in menu.row_rects if row[0]=="atmosphere" and row[1]=="Rainier Mood Yağmur")
         self.assertEqual(menu.hit_test(atmosphere_rect.center),("atmosphere","God Rays"))
         menu.tab=4
         menu.draw(surface,settings,[])
@@ -125,8 +125,8 @@ class V61ReleaseTests(unittest.TestCase):
         engine._studio_action(("theme",10))
         self.assertEqual(engine.settings.values["theme"],"AMBER_CRT")
         self.assertEqual(engine.theme_manager.current["label"],"Amber CRT")
-        engine._studio_action(("atmosphere","Rainier Mood"))
-        self.assertEqual(engine.settings.values["atmosphere"],"Rainier Mood")
+        engine._studio_action(("atmosphere","Rainier Mood Yağmur"))
+        self.assertEqual(engine.settings.values["atmosphere"],"Rainier Mood Yağmur")
         engine._studio_action(("effect","VHS Glitch"))
         self.assertTrue(engine.settings.values["effects"]["VHS Glitch"])
         engine._studio_action(("switch","clean_export"))
@@ -145,7 +145,7 @@ class V61ReleaseTests(unittest.TestCase):
         for mode in StudioMenu.ATMOSPHERES:
             engine.settings.values["atmosphere"]=mode
             engine._draw_atmosphere(surface,1/60)
-        self.assertEqual(len(StudioMenu.ATMOSPHERES),5)
+        self.assertEqual(len(StudioMenu.ATMOSPHERES),4)
         pygame.quit()
         pygame.init()
         pygame.display.set_mode((1,1))
