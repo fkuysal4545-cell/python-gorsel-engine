@@ -1,6 +1,6 @@
-# Python Görsel Engine V5.0 Ultimate
+# Python Görsel Engine V5.0
 
-Modüler Python/Pygame creative-coding motoru: deterministik prosedürel görseller, sinyal yönlendirme, spatial hashing, SDF matematiği, organik simülasyonlar ve isteğe bağlı GPU/video altyapısı.
+Modüler Python/Pygame creative-coding motoru. V5.0 vitrin sahnesi; loopback ses analizi, Windows medya HUD, isteğe bağlı ModernGL shader, sesli MP4 dışa aktarımı, medya efektleri, 3D tel kafes ve CPU SDF metaball katmanlarını bir araya getirir.
 
 ## Kurulum
 
@@ -8,41 +8,40 @@ Windows 11 ve Python 3.12 önerilir.
 
 ```powershell
 py -3.12 -m pip install -r requirements.txt
+py -3.12 -m pip install -r requirements-media.txt
 python -m scenes.master_showcase
 ```
 
-Konsolsuz başlatmak için `baslat.bat` dosyasına çift tıkla. Bu dosya Python 3.12'nin standart Windows kurulum yolunu kullanır.
+Temel kurulumda donanım bağımlılıkları yoksa CPU/headless fallback kullanılır. Windows loopback için soundcard; GPU shader için ModernGL ve çalışan OpenGL 3.3 context gerekir. Windows medya oturumu için uyumlu WinRT paketleri gerekir. FFmpeg PATH üzerinde bulunursa H.264 video + AAC ses mux edilir. FFmpeg yoksa OpenCV video ve WAV sidecar üretilir.
 
-## Mimari
+Konsolsuz başlatmak için `baslat.bat` dosyasına çift tıkla.
 
-```text
-scenes/master_showcase.py
- ├─ core/modulator.py       LFO ve sinyal yönlendirme
- ├─ core/spatial_grid.py    Spatial hash yakınlık araması
- ├─ core/themes.py          Canlı paletler
- ├─ core/exporter.py        FFmpeg / OpenCV MP4 hattı
- ├─ core/media_loader.py    JPG / PNG / GIF
- ├─ audio/onset.py          Adaptive spectral flux
- ├─ audio/synth.py          NumPy ses sentezi
- ├─ audio/media_hud.py      Windows medya oturumu
- └─ effects/                SDF, organik matematik, GLSL, film optiği
-```
+## Entegrasyon mimarisi
+
+- `audio/loopback.py`: ses çıkışını daemon worker üzerinde yakalar ve PCM bloklarını `SpectralFluxOnset` analizine yollar.
+- `audio/media_hud.py`: Windows GlobalSystemMediaTransportControls oturumunu arka plan asyncio döngüsünden sorgular.
+- `effects/shaders.py`: GLSL CRT/bloom fullscreen pass; context veya shader hatasında CPU post zinciri kalır.
+- `core/exporter.py`: kare sayısı/FPS zaman tabanlı video üretir, loopback PCM'yi WAV'a yazar ve FFmpeg ile AAC mux uygular.
+- `core/media_loader.py`: JPG/PNG/GIF, ASCII dönüşümü, kar parçacıkları ve scanline post işlemleri.
+- `effects/sdf.py`: smooth-min SDF metaball alanı ve düşük çözünürlüklü CPU raymarch.
+- `core/engine.py`: near-plane clipping destekli 3D mesh projeksiyonu.
 
 ## Kısayollar
 
 | Tuş | İşlev |
 |---|---|
-| F5 | Yeni deterministik seed |
-| F9 | Ping-pong feedback |
+| F5 | Yeni seed |
+| F9 | Feedback |
 | F12 | MP4 kaydını başlat / bitir |
 | T | Tema değiştir |
 | D | Bayer dithering |
-| G | Glitch |
+| G | Ses onset tetiklemeli glitch |
 | V | VHS |
+| H | GPU shader katmanını aç/kapat |
 | SPACE | Timeline duraklat / devam |
 | ESC | Çıkış |
 
-## Headless test
+## Test
 
 ```powershell
 $env:SDL_VIDEODRIVER="dummy"
@@ -50,19 +49,8 @@ $env:SDL_AUDIODRIVER="dummy"
 python -m pytest -q
 ```
 
-GitHub Actions aynı testleri Python 3.12 üzerinde çalıştırır.
+GitHub Actions aynı headless CPU testlerini Python 3.12 üzerinde çalıştırır.
 
-## Sınırlar ve opsiyonel yetenekler
+## Kabul testi sınırları
 
-- Spatial hash normal dağılımlarda aday çiftleri azaltır; tek hücrede aşırı yoğunluk en kötü durumda O(N²) davranabilir.
-- Spectral flux sınıfı PCM bloklarını analiz eder. Gerçek loopback capture bu modüle otomatik bağlanmış değildir.
-- Windows medya HUD, async WinRT yenileme metodu sağlar; uygulama bir asyncio döngüsünden çağırmalıdır.
-- ModernGL GLSL kaynağı ve context probe içerir. GPU context yoksa CPU yolu devam eder; bu sürüm shader'ı otomatik olarak ana sahnenin render pipeline'ına bağlamaz.
-- MP4 hattı sessiz video üretir. FFmpeg varsa H.264, yoksa OpenCV MP4 kullanılır. Ses mux senkronizasyonu henüz uygulanmamıştır.
-- Film optiği fonksiyonları CPU tabanlıdır. MediaLoader dosya yükleme/animasyon çözümleme sağlar; efekt zincirini otomatik giydirmez.
-- Ana showcase, modülleri bir araya getiren CPU vitrindir. Tam SDF raymarch metaball görüntüleyicisi ve gerçek 3D mesh çekirdeği sonraki entegrasyon aşamasıdır.
-- Gerçek Windows ses, Spotify, GPU, MP4 ve hedef donanım performansı için ayrıca cihaz kabul testi gerekir. Headless CI bunları doğrulamaz.
-
-## Lisans
-
-Depodaki lisans koşullarına tabidir.
+CI; CPU SDF, sahne çizimi, fallback, modül sözleşmeleri ve headless davranışı doğrular. Gerçek Windows loopback cihazı, Spotify/WinRT metadata, OpenGL sürücüsü, FFmpeg codec/encoder ve hedef laptopta gerçek zamanlı FPS ayrıca fiziksel cihazda doğrulanmalıdır. Donanım entegrasyonlarının bulunması tek başına 60 FPS garantisi değildir.
