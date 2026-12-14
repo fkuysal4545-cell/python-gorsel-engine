@@ -47,9 +47,9 @@ class V10StudioTests(unittest.TestCase):
         self.assertEqual(panel.rect.width,440)
         self.assertEqual(panel.THEMES[0],"Orijinal (Temasız)")
         self.assertTrue(panel.rect.right<=screen.get_width())
-    def test_seven_modern_gl_atmosphere_programs_are_registered(self):
-        self.assertEqual(len(FRAGMENTS),7)
-        self.assertEqual(set(FRAGMENTS),{"Snowfall","Rainier Mood","Matrix Rain","God Rays","Sakura","Storm","Tron Grid"})
+    def test_four_modern_gl_atmosphere_programs_are_registered(self):
+        self.assertEqual(len(FRAGMENTS),4)
+        self.assertEqual(set(FRAGMENTS),{"Snowfall","Rainier Mood","Matrix Rain","God Rays"})
         self.assertTrue(all("void main()" in source for source in FRAGMENTS.values()))
     def test_image_effects_are_shape_stable(self):
         for fn,args in ((rain_refraction,(.2,)),(depth_parallax,(.001,)),(analog_tape,(.2,)),(curved_crt,(.12,)),(bloom,(.5,))):
@@ -92,7 +92,7 @@ class V10StudioTests(unittest.TestCase):
         self.assertIn("running",panel_source)
     def test_no_dpg_and_v10_documentation(self):
         readme=Path("README.md").read_text(encoding="utf-8")
-        self.assertIn("V10.0",readme)
+        self.assertIn("V12.0",readme)
         self.assertIn("Glassmorphism",readme)
         self.assertIn("Oppenheimer IMAX",readme)
 
