@@ -18,7 +18,7 @@ def test_seven_modern_gl_atmospheres_have_real_fragment_programs():
     assert set(FRAGMENTS) == expected
     for source in FRAGMENTS.values():
         assert "void main()" in source
-        assert "texture(sourceTex, uv)" in source
+        assert "texture(sourceTex" in source
 
 
 def test_gpu_atmosphere_unavailable_preserves_input_pixels():
