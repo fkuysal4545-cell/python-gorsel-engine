@@ -12,6 +12,8 @@ class NeonEnergyCircleScene(Scene):
     def __init__(self, engine, seed=17):
         super().__init__(engine)
         self.w, self.h = engine.w, engine.h
+        if self.w < 64 or self.h < 64:
+            raise ValueError("The energy circle scene requires a surface of at least 64x64")
         self.rng = random.Random(seed)
         self.center = np.array([self.w * 0.5, self.h * 0.49], dtype=np.float64)
         self.radius = min(self.w, self.h) * 0.34
@@ -19,6 +21,7 @@ class NeonEnergyCircleScene(Scene):
         self.velocity = np.array([185.0, 245.0], dtype=np.float64)
         self.particle_radius = max(7.0, min(self.w, self.h) * 0.018)
         self.gravity = np.array([0.0, 115.0], dtype=np.float64)
+        self.restitution = 0.985
         self.elapsed = 0.0
         self.energy = 0.0
         self.collision_count = 0
@@ -52,8 +55,9 @@ class NeonEnergyCircleScene(Scene):
         normal = offset / distance
         self.position = self.center + normal * limit
         normal_speed = float(np.dot(self.velocity, normal))
-        if normal_speed > 0.0:
-            self.velocity -= (1.0 + 0.985) * normal_speed * normal
+        if normal_speed <= 0.0:
+            return False
+        self.velocity -= (1.0 + self.restitution) * normal_speed * normal
         self.energy = min(1.0, 0.25 + abs(normal_speed) / 520.0)
         self.collision_count += 1
         if not self.muted:
@@ -61,6 +65,11 @@ class NeonEnergyCircleScene(Scene):
         return True
 
     def update(self, dt):
+        dt = float(dt)
+        if not math.isfinite(dt) or dt < 0.0:
+            raise ValueError("dt must be finite and non-negative")
+        if dt == 0.0:
+            return
         self.elapsed += dt
         self.velocity += self.gravity * dt
         self.position += self.velocity * dt
@@ -73,7 +82,8 @@ class NeonEnergyCircleScene(Scene):
         if event.type == pygame.KEYDOWN and event.key == pygame.K_m:
             self.muted = not self.muted
             if self.muted:
-                pygame.mixer.stop()
+                for channel in self.synth._owned_channels:
+                    channel.stop()
             elif not self.synth.enabled:
                 self.synth = SynthEngine()
                 self.muted = not self.synth.enabled
