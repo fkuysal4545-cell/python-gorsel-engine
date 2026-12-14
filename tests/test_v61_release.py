@@ -63,7 +63,8 @@ class V61ReleaseTests(unittest.TestCase):
         settings=SettingsStore().values
         surface=pygame.Surface((480,720))
         menu.draw(surface,settings,[])
-        self.assertEqual(len(menu.TABS),4)
+        self.assertEqual(len(menu.TABS),5)
+        self.assertEqual(menu.TABS[-1],"Galeri")
         self.assertEqual(len(menu.SCENES),4)
         self.assertEqual(len(menu.THEMES),10)
         self.assertEqual(len(menu.ATMOSPHERES),10)
@@ -102,10 +103,13 @@ class V61ReleaseTests(unittest.TestCase):
     def test_portrait_and_landscape_preview_switch(self):
         engine=VisualEngine(320,240,fps=24)
         self.assertEqual(engine.screen.get_size(),(320,240))
+        self.assertEqual(engine.scene_surface.get_size(),(320,240))
         engine.apply_export_format("portrait")
         self.assertEqual(engine.screen.get_size(),(540,960))
+        self.assertEqual(engine.scene_surface.get_size(),(540,960))
         engine.apply_export_format("landscape")
         self.assertEqual(engine.screen.get_size(),(960,540))
+        self.assertEqual(engine.scene_surface.get_size(),(960,540))
         pygame.quit()
         pygame.init()
         pygame.display.set_mode((1,1))
