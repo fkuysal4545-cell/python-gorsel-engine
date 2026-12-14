@@ -310,9 +310,12 @@ class VisualEngine:
                  fps=30, fixed_step=1.0 / 120.0, max_substeps=8,
                  timeline=None, time_scale=1.0):
         pygame.init()
+        self.settings = SettingsStore()
+        self.fps = int(fps)
+        self.export_format = self.settings.values.get('export_format','portrait')
+        if self.export_format == 'portrait': width,height=540,960
         self.w = int(width)
         self.h = int(height)
-        self.fps = int(fps)
         self.screen = pygame.display.set_mode((self.w, self.h))
         pygame.display.set_caption('Phlox Visual Studio // V6.0')
         try:
@@ -354,7 +357,6 @@ class VisualEngine:
         self.borderless_preview = False
         self._windowed_size = (self.w, self.h)
         self._publisher_font = pygame.font.Font(None, 22)
-        self.settings = SettingsStore()
         self.studio_menu = StudioMenu()
         self.plugin_manager = PluginManager(self)
         self._atmosphere_time = 0.0
@@ -482,6 +484,25 @@ class VisualEngine:
         self.plugin_manager.update(dt)
         return steps
 
+
+    def apply_export_format(self,value):
+        value="portrait" if value in ("portrait","Dikey 9:16 Reels-TikTok") else "landscape"
+        if value==self.export_format:return
+        self.export_format=value
+        self.settings.values["export_format"]=value
+        if self.borderless_preview:self.toggle_borderless_preview()
+        width,height=(540,960) if value=="portrait" else (960,640)
+        self.screen=pygame.display.set_mode((width,height))
+        self.w,self.h=width,height
+        self._windowed_size=(width,height)
+        self.renderer=Renderer3D(width,height)
+        self.post=PostProcessor(width,height)
+        if self.active_scene is not None:
+            callback=getattr(self.active_scene,"on_resize",None)
+            if callable(callback):callback(width,height)
+        self.settings.save()
+        return value
+
     def toggle_borderless_preview(self):
         if not self.borderless_preview:
             self._windowed_size = (self.w, self.h)
@@ -514,8 +535,10 @@ class VisualEngine:
         if manual and self.wallpaper_publisher.state=="capturing":
             return self.wallpaper_publisher.stop()
         duration=12 if manual else int(str(profile.get("duration","12s")).rstrip("s"))
-        sizes={"720p":(1280,720),"1080p":(1920,1080),"2K":(2560,1440),"4K":(3840,2160)}
-        self.wallpaper_publisher.width,self.wallpaper_publisher.height=sizes.get(profile.get("quality","1080p"),(1920,1080))
+        landscape={"720p":(1280,720),"1080p":(1920,1080),"2K":(2560,1440),"4K":(3840,2160)}
+        portrait={"720p":(720,1280),"1080p":(1080,1920),"2K":(1440,2560),"4K":(2160,3840)}
+        sizes=portrait if profile.get("export_format","portrait")=="portrait" else landscape
+        self.wallpaper_publisher.width,self.wallpaper_publisher.height=sizes.get(profile.get("quality","1080p"),(1080,1920) if profile.get("export_format","portrait")=="portrait" else (1920,1080))
         self.wallpaper_publisher.fps=int(profile.get("export_fps",60))
         self.wallpaper_publisher.duration=float(duration)
         return self.wallpaper_publisher.start(scene_name,manual=manual)
@@ -532,6 +555,8 @@ class VisualEngine:
             scene.shader_enabled=bool(effects.get("GPU Shader",False)) and bool(getattr(scene,"shader",None) and scene.shader.available)
         if hasattr(scene,"media_loader"):
             scene.media_loader.set_effects(ascii_mode=bool(effects.get("ASCII Modu",False)))
+        if hasattr(scene,"theme") and hasattr(scene.theme,"select"):
+            scene.theme.select(self.settings.values.get("theme","CYBERPUNK"))
         if hasattr(scene,"director"):scene.director.enabled=bool(effects.get("Otomatik Yönetmen",False))
         if hasattr(scene,"lyrics"):scene.lyrics.enabled=bool(effects.get("Kinetik Şarkı Sözleri",False))
         self.settings.values["watermark"]=bool(effects.get("Engine by Phlox Filigranı",True))
@@ -566,6 +591,10 @@ class VisualEngine:
         scene=self.active_scene
         if isinstance(index,tuple):
             kind=index[0]
+            if kind=="tab":
+                self.studio_menu.tab=index[1]
+                self.studio_menu.scroll=0
+                return
             if kind=="scene":
                 from scenes.master_showcase import MasterShowcase
                 from scenes.sahne_contour_reveal import ContourRevealScene
@@ -573,6 +602,36 @@ class VisualEngine:
                 from scenes.sahne_ascii_eye import ASCIIEyeScene
                 classes=(MasterShowcase,ContourRevealScene,FractalNatureScene,ASCIIEyeScene)
                 self.set_scene(classes[index[1]](self))
+                return
+            if kind=="theme":
+                from core.studio import StudioMenu
+                key=StudioMenu.THEME_KEYS[index[1]]
+                self.settings.values["theme"]=key
+                if scene is not None and hasattr(scene,"theme") and hasattr(scene.theme,"select"):scene.theme.select(key)
+                self.settings.save()
+                return
+            if kind=="atmosphere":
+                self.settings.values["atmosphere"]=index[1]
+                self.settings.save()
+                return
+            if kind=="selector":
+                key=index[1]
+                if key=="format":self.apply_export_format("landscape" if self.export_format=="portrait" else "portrait")
+                elif key=="duration":
+                    values=StudioMenu.DURATIONS
+                    current=self.settings.values.get("duration","12s")
+                    self.settings.values["duration"]=values[(values.index(current)+1)%len(values) if current in values else 0]
+                elif key=="quality":
+                    values=StudioMenu.QUALITIES
+                    current=self.settings.values.get("quality","1080p")
+                    self.settings.values["quality"]=values[(values.index(current)+1)%len(values) if current in values else 0]
+                elif key=="fps":self.settings.values["export_fps"]=30 if self.settings.values.get("export_fps",60)==60 else 60
+                self.settings.save()
+                return
+            if kind=="switch":
+                key=index[1]
+                self.settings.values[key]=not bool(self.settings.values.get(key,False))
+                self.settings.save()
                 return
             if kind=="effect":
                 effects=self.settings.values.setdefault("effects",{})
@@ -592,23 +651,9 @@ class VisualEngine:
                 return
             if kind=="action":
                 action=index[1]
-                if action==0:self._studio_action(0)
-                elif action==1:
-                    self.settings.values["clean_export"]=not self.settings.values.get("clean_export",True)
-                    self.settings.save()
-                elif action==2:
-                    durations=("12s","20s","30s","60s","Manuel")
-                    qualities=("720p","1080p","2K","4K")
-                    current_duration=self.settings.values.get("duration","12s")
-                    current_quality=self.settings.values.get("quality","1080p")
-                    duration_index=durations.index(current_duration) if current_duration in durations else -1
-                    quality_index=qualities.index(current_quality) if current_quality in qualities else -1
-                    self.settings.values["duration"]=durations[(duration_index+1)%len(durations)]
-                    self.settings.values["quality"]=qualities[(quality_index+1)%len(qualities)]
-                    self.settings.values["export_fps"]=30 if self.settings.values.get("export_fps",60)==60 else 60
-                    self.settings.save()
-                elif action==3:pygame.event.post(pygame.event.Event(pygame.KEYDOWN,{"key":pygame.K_F12,"unicode":"","mod":0}))
-                elif action==4:self._start_wallpaper_capture()
+                if action=="file":self._studio_action(0)
+                elif action=="mp4":pygame.event.post(pygame.event.Event(pygame.KEYDOWN,{"key":pygame.K_F12,"unicode":"","mod":0}))
+                elif action=="wallpaper":self._start_wallpaper_capture()
                 return
 
         if index==0:
@@ -687,13 +732,6 @@ class VisualEngine:
                         self.running = False
                     elif event.type == pygame.KEYDOWN and event.key == pygame.K_ESCAPE:
                         self.running = False
-                    elif event.type == pygame.KEYDOWN and event.key == pygame.K_w:
-                        self.settings.values["watermark"]=not self.settings.values.get("watermark",True)
-                        self.settings.values.setdefault("effects",{})["Engine by Phlox Filigranı"]=self.settings.values["watermark"]
-                        self.settings.save()
-                    elif event.type == pygame.KEYDOWN and event.key == pygame.K_F9:
-                        self.feedback_enabled = not self.feedback_enabled
-                        self.post.clear_feedback()
                     elif event.type == pygame.KEYDOWN and event.key == pygame.K_F10:
                         try:
                             self._start_wallpaper_capture()
@@ -721,7 +759,9 @@ class VisualEngine:
                             dx, dy = self.mouse_delta
                             self.mouse_delta = (dx + event.rel[0], dy + event.rel[1])
                     if self.active_scene is not None:
-                        self.active_scene.handle_event(event)
+                        if event.type!=pygame.KEYDOWN or event.key in (pygame.K_SPACE,pygame.K_F12):
+                            if not (event.type==pygame.MOUSEWHEEL and self.studio_menu.open and self.studio_menu.rect.collidepoint(pygame.mouse.get_pos())):
+                                self.active_scene.handle_event(event)
                 self.step(dt)
                 self.clean_capture=bool(self.wallpaper_publisher.state=="capturing" and self.settings.values.get("clean_export",True))
                 if self.active_scene is not None:
@@ -750,8 +790,6 @@ class VisualEngine:
                 if effects.get("Ping-Pong Tünel",False) and not is_master:self.post.apply_feedback(self.screen,True)
                 self.wallpaper_publisher.capture(self.screen,dt)
                 self.studio_menu.draw(self.screen,self.settings.values,self.plugin_manager.snapshot())
-                if self.feedback_enabled:
-                    self.post.apply_feedback(self.screen, enabled=True)
                 publish_state = self.wallpaper_publisher.poll()
                 if publish_state["state"] in ("capturing", "processing", "complete", "error"):
                     label = self._publisher_font.render(f"WALLPAPER {publish_state.get('progress',0):02d}%  " + publish_state["status"][:80], True, (110, 245, 225))
