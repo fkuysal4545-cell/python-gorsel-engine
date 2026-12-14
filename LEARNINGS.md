@@ -21,3 +21,6 @@
 - FFmpeg stderr is sent to DEVNULL during raw-frame streaming to avoid pipe backpressure deadlocks; mux diagnostics are captured separately after encoding.
 - Spotify is selected by Windows media session AppUserModelID when present, with the active system media session as a safe fallback.
 - MediaLoader's optional post chain composes scanlines, chromatic dispersion and halation after ASCII/snow rendering.
+
+- MasterShowcase accepts dropped JPG/PNG/GIF files and routes them through the MediaLoader ASCII, snow, scanline, chromatic-dispersion and halation chain; A/N/P toggle the chain stages.
+- Windows loopback prefers the explicit WASAPI loopback microphone exposed for the default speaker, with the speaker recorder as a compatibility fallback.
