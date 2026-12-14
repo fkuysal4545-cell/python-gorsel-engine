@@ -51,7 +51,7 @@ Panel, sahne görüntüsünün düşük çözünürlükte küçültülüp yenide
 
 ## Kayıt ayarları
 
-TAB > Kayıt & Dışa Aktar sekmesinde kadraj, temiz kayıt, 12/20/30/60 saniye veya Manuel süre, 720p/1080p/2K/4K kalite ve 30/60 FPS seçilir. Dikey kadraj seçildiğinde uygulama önizleme penceresi 540x960 boyutuna geçer; MP4 ve Wallpaper Engine çıktısı seçilen yönü korur. Ayarlar `settings.json` içine kaydedilir. Temiz kayıt açıkken Master Showcase HUD, FPS ve kod açıklama panelini dışa aktarılan görüntüden çıkarır. Süreli MP4 kayıtları hedef kare sayısına ulaşınca otomatik kapanır.
+TAB > Kayıt & Dışa Aktar sekmesinde kadraj, temiz kayıt, 12/20/30/60 saniye veya Manuel süre, 720p/1080p/2K/4K kalite ve 30/60 FPS seçilir. Yatay önizleme 960x540, dikey kadraj seçildiğinde uygulama önizleme penceresi 540x960 boyutuna geçer; MP4 ve Wallpaper Engine çıktısı seçilen yönü korur. Ayarlar `settings.json` içine kaydedilir. Temiz kayıt açıkken Master Showcase HUD, FPS ve kod açıklama panelini dışa aktarılan görüntüden çıkarır. Süreli MP4 kayıtları hedef kare sayısına ulaşınca otomatik kapanır.
 
 Not: Manuel MP4 kaydı F12 ile başlatılıp tekrar F12 ile bitirilir. Sistem sesi loopback kaydı desteklenen Windows ses cihazına bağlıdır.
 
