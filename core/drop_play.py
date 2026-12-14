@@ -99,7 +99,7 @@ def resolve_image(path, bound):
 
 def _image_references(path):
     source = Path(path).read_text(encoding="utf-8-sig", errors="replace")
-    references = set(IMAGE_REFERENCE.findall(source)) | set(re.findall(r'(?i)([A-Za-z0-9_./-]+\\.(?:jpg|jpeg|png|webp))', source))
+    references = set(IMAGE_REFERENCE.findall(source)) | set(re.findall(r'(?i)([A-Za-z0-9_./-]+\.(?:jpg|jpeg|png|webp))', source))
     if Path(path).suffix.lower() == ".py":
         try:
             tree = ast.parse(source)
