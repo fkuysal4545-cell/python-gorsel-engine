@@ -1,0 +1,18 @@
+# Engineering Learnings
+
+## 2026-12-14 — V5.0 integrated module foundation
+
+- Exponential modulation smoothing alpha=1-exp(-dt/tau) is frame-rate independent for a constant signal.
+- Spatial hashing examines nearby cells only; pathological dense occupancy retains a quadratic worst case.
+- Adaptive spectral flux uses positive spectral differences and rolling mean/deviation to avoid a fixed amplitude threshold.
+- Polynomial smooth-min is min(a,b)-h²k/4 with h=max(k-|a-b|,0)/k; it is a visual blend, not volume-preserving physics.
+- Value-noise fBm and domain warp are deterministic for a fixed seed. Lorenz/Aizawa use explicit Euler integration and require careful step size.
+- Gray-Scott uses a periodic 9-point Laplacian with wraparound boundaries.
+- Pygame surfarray is W,H,RGB; video writers require H,W,RGB and OpenCV requires RGB-to-BGR conversion.
+- Loopback audio now runs on a daemon worker, feeding spectral-flux onset analysis without touching Pygame surfaces off the main thread.
+- Windows media metadata polling is isolated on a daemon thread and gracefully reports unavailable sessions on non-Windows hosts.
+- ModernGL now compiles a fullscreen CRT/bloom pass and composites a Pygame frame when a standalone GL context is available; CPU post-processing remains the fallback.
+- MP4 recording captures mono loopback PCM to WAV and muxes AAC with FFmpeg, trimming to the exact video frame duration. Without FFmpeg, OpenCV video and WAV sidecar are retained.
+- MediaLoader now offers cached-font ASCII conversion, deterministic snow overlay, and scanline post processing.
+- The showcase now renders a near-plane-clipped 3D wireframe mesh and a low-resolution CPU raymarched smooth-SDF metaball volume.
+- CI validates headless CPU paths. Physical Windows loopback devices, WinRT sessions, GPU drivers, FFmpeg codec availability and target-laptop frame time still require acceptance testing on the user's machine.

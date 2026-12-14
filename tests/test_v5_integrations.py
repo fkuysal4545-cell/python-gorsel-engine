@@ -1,0 +1,59 @@
+import os
+os.environ.setdefault("SDL_VIDEODRIVER","dummy")
+os.environ.setdefault("SDL_AUDIODRIVER","dummy")
+import tempfile
+import unittest
+import numpy as np
+import pygame
+from audio.loopback import LoopbackCapture
+from audio.onset import SpectralFluxOnset
+from core.exporter import VideoExporter
+from core.media_loader import MediaLoader
+from effects.shaders import ShaderPipeline
+from effects.sdf import render_metaballs
+from scenes.master_showcase import MasterShowcase
+from core.engine import VisualEngine
+
+class V5IntegrationTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        pygame.init()
+        pygame.display.set_mode((1,1))
+
+    @classmethod
+    def tearDownClass(cls):
+        pygame.quit()
+
+    def test_loopback_unavailable_fallback_is_safe(self):
+        capture=LoopbackCapture(SpectralFluxOnset())
+        self.assertFalse(capture.snapshot()["available"])
+        capture.stop()
+
+    def test_shader_cpu_fallback_and_surface_contract(self):
+        pipeline=ShaderPipeline()
+        surface=pygame.Surface((64,48))
+        surface.fill((40,80,120))
+        result=pipeline.apply(surface)
+        self.assertIs(result,surface)
+        pipeline.close()
+
+    def test_sdf_metaball_renderer_draws_pixels(self):
+        surface=pygame.Surface((96,64))
+        surface.fill((0,0,0))
+        render_metaballs(surface,0.7,resolution=(64,40))
+        self.assertGreater(int(pygame.surfarray.array3d(surface).max()),0)
+
+    def test_media_effect_chain_without_external_file(self):
+        loader=MediaLoader(ascii_mode=True,snow=True,post=True)
+        self.assertFalse(loader.draw(pygame.Surface((80,60))))
+        self.assertEqual(loader.charset," .:-=+*#%@")
+
+    def test_showcase_headless_construction_and_frame(self):
+        engine=VisualEngine(160,120,fps=24)
+        scene=MasterShowcase(engine,seed=123)
+        engine.set_scene(scene)
+        scene.update(1/60)
+        scene.draw(engine.screen)
+        pixels=pygame.surfarray.array3d(engine.screen)
+        self.assertGreater(int(pixels.max()),0)
+        scene.on_exit()
