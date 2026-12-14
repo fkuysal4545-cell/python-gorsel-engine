@@ -117,10 +117,26 @@ class ASCIIEyeScene(Scene):
             overlay=pygame.Surface(surface.get_size(),pygame.SRCALPHA)
             overlay.fill((255,168,70,int(24*self.invert_mix)))
             surface.blit(overlay,(0,0))
+        theme=self.engine.theme_manager.current
+        tint=pygame.Surface(surface.get_size(),pygame.SRCALPHA)
+        tint.fill((*theme["primary"],18))
+        surface.blit(tint,(0,0))
+        effects=self.engine.settings.values.get("effects",{})
+        if effects.get("VHS Glitch",False):
+            self.engine.post.trigger_glitch(1)
+            self.engine.post.apply_vhs_glitch(surface)
+        if effects.get("Bayer Dithering",False):
+            self.engine.post.apply_bayer_dither(surface,theme["palette"],22)
+        if effects.get("CRT Çizgileri",False):self.engine.post.apply_crt(surface)
+        if effects.get("Ping-Pong Tünel",False):self.engine.post.apply_feedback(surface,True)
         clean=(self.recording or getattr(self.engine,"clean_capture",False)) and self.engine.settings.values.get("clean_export",True)
         if not clean:
             surface.blit(self.small.render("PHLOX // ASCII EYE",True,(255,194,105)),(22,18))
             surface.blit(self.font.render("TAB: STUDIO   MOVE MOUSE: TRACK",True,(164,103,45)),(22,surface.get_height()-28))
+            if self.engine.settings.values.get("watermark",True):
+                mark=self.small.render("Engine by Phlox",True,(180,135,85))
+                mark.set_alpha(130)
+                surface.blit(mark,(surface.get_width()-mark.get_width()-16,surface.get_height()-26))
         self.engine._draw_atmosphere(surface,self.engine.last_frame_dt)
         self.engine.plugin_manager.draw(surface)
         if self.recording and self.exporter:
