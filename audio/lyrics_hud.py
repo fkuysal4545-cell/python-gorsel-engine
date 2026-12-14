@@ -17,7 +17,7 @@ def parse_lrc(text):
 
 class LyricsHUD:
     def __init__(self):
-        self.enabled=False;self.track="";self.lines=[];self.current="";self.error=None;self._thread=None;self._lock=threading.Lock();self._stop=threading.Event();self._started=time.monotonic();self._particles=[];self._last_index=-1
+        self.enabled=False;self.track="";self.lines=[];self.current="";self.error=None;self._thread=None;self._lock=threading.Lock();self._stop=threading.Event();self._started=time.monotonic();self._particles=[];self._last_index=-1;self._render_cache={}
     def set_track(self,title,artist=""):
         key=f"{artist} {title}".strip()
         if not key or key==self.track:return
@@ -50,8 +50,24 @@ class LyricsHUD:
         font=font or pygame.font.Font(None,34);center=(surface.get_width()//2,surface.get_height()-100)
         for x,y,vx,vy,life in self._particles:pygame.draw.circle(surface,(75,220,230),(int(center[0]+x),int(center[1]+y)),max(1,int(2+life*2)))
         if self.current:
-            f=pygame.font.Font(None,max(22,min(54,int(32+energy*20))));image=f.render(self.current,True,(225,250,255));rect=image.get_rect(center=center);surface.blit(f.render(self.current,True,(15,90,110)),(rect.x+3,rect.y+3));surface.blit(image,rect)
-        elif self.error:surface.blit(font.render("LYRICS: "+self.error[:60],True,(130,180,190)),(24,surface.get_height()-100))
+            key=(self.current,32)
+            if key not in self._render_cache:
+                f=pygame.font.Font(None,32)
+                image=f.render(self.current,True,(225,250,255))
+                shadow=f.render(self.current,True,(15,90,110))
+                self._render_cache[key]=(image,shadow)
+                if len(self._render_cache)>64:
+                    self._render_cache.clear()
+                    self._render_cache[key]=(image,shadow)
+            image,shadow=self._render_cache[key]
+            rect=image.get_rect(center=center)
+            surface.blit(shadow,(rect.x+3,rect.y+3))
+            surface.blit(image,rect)
+        elif self.error:
+            key=("LYRICS: "+self.error[:60],22)
+            if key not in self._render_cache:
+                self._render_cache[key]=pygame.font.Font(None,22).render(key[0],True,(130,180,190))
+            surface.blit(self._render_cache[key],(24,surface.get_height()-100))
     def close(self):
         self._stop.set()
         if self._thread and self._thread.is_alive():self._thread.join(.2)
