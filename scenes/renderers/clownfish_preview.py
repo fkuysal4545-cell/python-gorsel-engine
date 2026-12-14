@@ -12,9 +12,9 @@ from PIL import Image, ImageDraw, ImageFilter, ImageFont
 
 HANDLE = '@ascii.lab'
 
-W, H, FPS = 1080, 1920, 30
-CW, CH, COLS = 24, 36, 45
-ROWS_CODE, ROWS_FULL = 36, 53                       # scene rows with the code panel / without
+W, H, FPS = 528, 936, 30
+CW, CH, COLS = 24, 36, 22
+ROWS_CODE, ROWS_FULL = 18, 26                       # scene rows with the code panel / without
 TAU = 2 * np.pi
 FONT_PATHS = ("/System/Library/Fonts/Menlo.ttc", "DejaVuSansMono.ttf", "consola.ttf")
 CAM_D = 7.0
