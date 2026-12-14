@@ -1,11 +1,8 @@
-import io
-import urllib.request
 from pathlib import Path
 
 import numpy as np
 import pygame
 from scenes.source_adapters import window_to_native
-from PIL import Image
 from core.engine import Scene
 
 VERTEX_SHADER = """#version 330
@@ -16,7 +13,6 @@ void main() {
 """
 
 SOURCE_PATH = Path(__file__).resolve().parent.parent / "effects" / "shaders" / "black_hole_set111_original.glsl"
-TEXTURE_URL = "https://www.shadertoy.com/media/a/e6e5631ce1237ae4c05b3563eda686400a401df4548d0f9fad40ecac1659c46c.jpg"
 BLACK_HOLE_FRAGMENT = """#version 330
 uniform vec3 iResolution;
 uniform float iTime;
@@ -58,27 +54,32 @@ class BlackHoleScene(Scene):
             self.error = f"{type(exc).__name__}: {exc}"
             self.close()
 
+    @staticmethod
+    def _noise_texture_array(seed=111, size=256):
+        rng = np.random.default_rng(seed)
+        result = np.zeros((size, size, 3), dtype=np.float32)
+        weights = (0.42, 0.25, 0.15, 0.09, 0.055, 0.035)
+        for channel in range(3):
+            channel_noise = np.zeros((size, size), dtype=np.float32)
+            total = 0.0
+            for octave, weight in zip((4, 8, 16, 32, 64, 128), weights):
+                grid = rng.random((octave, octave), dtype=np.float32)
+                axis = np.linspace(0, octave - 1, size, dtype=np.float32)
+                lower = np.floor(axis).astype(np.int32)
+                upper = np.minimum(lower + 1, octave - 1)
+                blend = axis - lower
+                horizontal = grid[:, lower] * (1.0 - blend)[None, :] + grid[:, upper] * blend[None, :]
+                vertical = horizontal[lower, :] * (1.0 - blend)[:, None] + horizontal[upper, :] * blend[:, None]
+                channel_noise += vertical * weight
+                total += weight
+            result[..., channel] = channel_noise / max(total, 1e-8)
+        result = np.clip(result * 255.0, 0, 255).astype(np.uint8)
+        return np.ascontiguousarray(result[::-1])
+
     def _load_original_texture(self):
-        cache = Path.home() / ".cache" / "phlox" / "set111_iChannel0.jpg"
-        image = None
-        if cache.is_file():
-            try:
-                image = Image.open(cache).convert("RGB")
-            except Exception:
-                image = None
-        if image is None:
-            try:
-                request = urllib.request.Request(TEXTURE_URL, headers={"User-Agent": "PhloxVisualStudio/10.0"})
-                with urllib.request.urlopen(request, timeout=6) as response:
-                    raw = response.read()
-                image = Image.open(io.BytesIO(raw)).convert("RGB")
-                cache.parent.mkdir(parents=True, exist_ok=True)
-                cache.write_bytes(raw)
-            except Exception as exc:
-                self.texture_error = f"Original Shadertoy iChannel0 unavailable: {type(exc).__name__}: {exc}"
-                image = Image.new("RGB", (1, 1), (0, 0, 0))
-        image = image.transpose(Image.Transpose.FLIP_TOP_BOTTOM)
-        return self.ctx.texture(image.size, 3, image.tobytes())
+        noise = self._noise_texture_array()
+        self.texture_error = "Using deterministic NumPy-generated iChannel0 noise; no network access."
+        return self.ctx.texture((noise.shape[1], noise.shape[0]), 3, noise.tobytes())
 
     def update(self, dt):
         self.time += min(0.05, max(0.0, float(dt)))
