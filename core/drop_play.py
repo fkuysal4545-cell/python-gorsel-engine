@@ -135,10 +135,12 @@ class ModuleAdapter:
         self.elapsed = 0.0
         self.native_size = None
         self.legacy_surface = None
-        self.originals = (pygame.display.set_mode, pygame.display.flip, pygame.display.update)
+        self.originals = (pygame.display.set_mode, pygame.display.flip, pygame.display.update, pygame.display.get_surface, pygame.display.set_caption)
         pygame.display.set_mode = self.capture_set_mode
         pygame.display.flip = lambda *a, **k: None
         pygame.display.update = lambda *a, **k: None
+        pygame.display.get_surface = lambda: self.legacy_surface
+        pygame.display.set_caption = lambda *a, **k: None
         try:
             name = "drop_play_" + uuid.uuid4().hex
             spec = importlib.util.spec_from_file_location(name, self.path)
@@ -146,7 +148,7 @@ class ModuleAdapter:
             sys.modules[name] = self.module
             spec.loader.exec_module(self.module)
         finally:
-            pygame.display.set_mode, pygame.display.flip, pygame.display.update = self.originals
+            pygame.display.set_mode, pygame.display.flip, pygame.display.update, pygame.display.get_surface, pygame.display.set_caption = self.originals
         if not any(callable(getattr(self.module, n, None)) for n in ("grid", "render_frame", "draw")):
             raise TypeError("grid/paint, render_frame veya draw arayüzü bulunamadı.")
 
