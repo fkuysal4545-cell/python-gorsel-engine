@@ -2,6 +2,7 @@ import os
 os.environ.setdefault("SDL_VIDEODRIVER","dummy")
 os.environ.setdefault("SDL_AUDIODRIVER","dummy")
 import tempfile
+import json
 import queue
 import unittest
 from pathlib import Path
@@ -43,6 +44,15 @@ class V61ReleaseTests(unittest.TestCase):
             self.assertEqual(loaded["fit_mode"],"Fill")
             self.assertEqual(loaded["audio_source"],"Mikrofon")
             self.assertFalse(loaded["watermark"])
+
+    def test_settings_migrate_legacy_and_malformed_effect_map(self):
+        with tempfile.TemporaryDirectory() as folder:
+            path=Path(folder)/"settings.json"
+            path.write_text(json.dumps({"effects":None,"watermark":False,"director":True}),encoding="utf-8")
+            values=SettingsStore(path).values
+            self.assertIsInstance(values["effects"],dict)
+            self.assertFalse(values["effects"]["Engine by Phlox Filigranı"])
+            self.assertTrue(values["effects"]["Otomatik Yönetmen"])
 
     def test_sidebar_contains_scenes_effects_and_file_actions(self):
         menu=StudioMenu()
