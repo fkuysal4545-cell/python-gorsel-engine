@@ -1,7 +1,6 @@
 import re
 import threading
 import time
-import math
 import pygame
 
 _TIMESTAMP=re.compile(r"\[(\d{1,2}):(\d{2})(?:[.:](\d{1,3}))?\](.*)")
@@ -17,7 +16,7 @@ def parse_lrc(text):
 
 class LyricsHUD:
     def __init__(self):
-        self.enabled=False;self.track="";self.lines=[];self.current="";self.error=None;self._thread=None;self._lock=threading.Lock();self._stop=threading.Event();self._started=time.monotonic();self._particles=[];self._last_index=-1;self._render_cache={}
+        self.enabled=False;self.track="";self.lines=[];self.current="";self.error=None;self._thread=None;self._lock=threading.Lock();self._stop=threading.Event();self._started=time.monotonic();self._last_index=-1;self._render_cache={}
     def set_track(self,title,artist=""):
         key=f"{artist} {title}".strip()
         if not key or key==self.track:return
@@ -41,14 +40,9 @@ class LyricsHUD:
             else:break
         if index>=0 and index!=self._last_index:
             self.current=lines[index][1];self._last_index=index
-            for i in range(min(90,max(18,len(self.current)*2))):
-                angle=i*2.399963;self._particles.append([0.0,0.0,math.cos(angle)*(.5+i%5),math.sin(angle)*(.5+i%5),1.0])
-        for p in self._particles:p[0]+=p[2]*dt*24;p[1]+=p[3]*dt*24;p[4]-=dt*(.45+energy*.9)
-        self._particles=[p for p in self._particles if p[4]>0][-240:]
     def draw(self,surface,font=None,energy=0.0):
         if not self.enabled:return
         font=font or pygame.font.Font(None,34);center=(surface.get_width()//2,surface.get_height()-100)
-        for x,y,vx,vy,life in self._particles:pygame.draw.circle(surface,(75,220,230),(int(center[0]+x),int(center[1]+y)),max(1,int(2+life*2)))
         if self.current:
             key=(self.current,32)
             if key not in self._render_cache:
