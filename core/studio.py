@@ -8,24 +8,24 @@ def resource_path(relative):
     return str(base/relative)
 
 class SettingsStore:
+    DEFAULTS={"scene":"MasterShowcase","director":False,"lyrics":False,"theme":"CYBERPUNK","fullscreen":False,"clean_export":True,"duration":"12s","quality":"1080p","export_fps":60,"export_format":"portrait","fit_mode":"Fit","audio_source":"Sistem Sesi","watermark":True,"image_zoom":1.0,"atmosphere":"Kapalı","effects":{"VHS Glitch":False,"CRT Çizgileri":True,"Bayer Dithering":False,"Ping-Pong Tünel":False,"GPU Shader":True,"ASCII Modu":False,"Otomatik Yönetmen":False,"Kinetik Şarkı Sözleri":False,"Engine by Phlox Filigranı":True}}
     def __init__(self,path=None):
         default=Path(sys.executable).resolve().parent/"settings.json" if getattr(sys,"frozen",False) else Path("settings.json")
         self.path=Path(path) if path else default
-        self.values={"scene":"MasterShowcase","director":False,"lyrics":False,"theme":"CYBERPUNK","fullscreen":False,"clean_export":True,"duration":"12s","quality":"1080p","export_fps":60,"fit_mode":"Fit","audio_source":"Sistem Sesi","watermark":True,"image_zoom":1.0,"atmosphere":"Kapalı","effects":{"VHS Glitch":False,"CRT Çizgileri":True,"Bayer Dithering":False,"Ping-Pong Tünel":False,"GPU Shader":True,"ASCII Modu":False,"Otomatik Yönetmen":False,"Kinetik Şarkı Sözleri":False,"Engine by Phlox Filigranı":True}}
+        self.values={key:(dict(value) if isinstance(value,dict) else value) for key,value in self.DEFAULTS.items()}
         self.load()
     def load(self):
         try:
             data=json.loads(self.path.read_text(encoding="utf-8"))
             if isinstance(data,dict):
                 self.values.update(data)
-                raw_effects=self.values.get("effects")
-                effects=dict(raw_effects) if isinstance(raw_effects,dict) else {}
-                if isinstance(data.get("effects"),dict):
-                    effects.update(data["effects"])
+                raw=data.get("effects")
+                effects=dict(self.DEFAULTS["effects"])
+                if isinstance(raw,dict):effects.update(raw)
                 else:
-                    effects["Otomatik Yönetmen"]=bool(self.values.get("director",False))
-                    effects["Kinetik Şarkı Sözleri"]=bool(self.values.get("lyrics",False))
-                    effects["Engine by Phlox Filigranı"]=bool(self.values.get("watermark",True))
+                    effects["Otomatik Yönetmen"]=bool(data.get("director",False))
+                    effects["Kinetik Şarkı Sözleri"]=bool(data.get("lyrics",False))
+                    effects["Engine by Phlox Filigranı"]=bool(data.get("watermark",True))
                 self.values["effects"]=effects
         except (OSError,ValueError,TypeError):pass
         return dict(self.values)
@@ -35,104 +35,164 @@ class SettingsStore:
         return self.path
 
 class StudioMenu:
+    TABS=("Sahneler","Temalar","Efekt & Atmosfer","Kayıt & Dışa Aktar")
     SCENES=("Master Showcase","Contour Reveal","Fraktal Doğa","ASCII Eye")
-    ATMOSPHERES=("Kapalı","Loş Kar","Siberpunk Yağmur","Matrix Yağmuru","Ateş Kıvılcımları","Kozmik Yıldızlar")
+    ATMOSPHERES=("Kapalı","Loş Kar","Siberpunk Yağmur","Matrix Dijital Yağmuru","Ateş Kıvılcımları","Kozmik Yıldızlar","Büyülü Ateşböcekleri","Sinematik Işık Hüzmeleri","Sakura / Kızıl Yapraklar","Şimşek ve Fırtına")
     EFFECTS=("VHS Glitch","CRT Çizgileri","Bayer Dithering","Ping-Pong Tünel","GPU Shader","ASCII Modu","Otomatik Yönetmen","Kinetik Şarkı Sözleri","Engine by Phlox Filigranı")
-    ACTIONS=("Görsel / Preset Seç","Temiz Kayıt: Açık / Kapalı","Süre / Kalite / FPS","MP4 Kaydet","Wallpaper Engine Paketi Üret")
+    THEMES=("Cyberpunk Neon","Gothic Noir","Matrix Terminal","Amber CRT","Vaporwave Sunset","Arctic Frost","Blood Moon","Retro GameBoy","Solar Flare","Midnight Synth")
+    THEME_KEYS=("CYBERPUNK","GOTHIC_NOIR","MATRIX","AMBER_CRT","VAPORWAVE","ARCTIC_FROST","BLOOD_MOON","GAMEBOY","SOLAR_FLARE","MIDNIGHT_SYNTH")
+    DURATIONS=("12s","20s","30s","60s","Manuel")
+    QUALITIES=("720p","1080p","2K","4K")
+    FORMATS=("Yatay 16:9 PC","Dikey 9:16 Reels-TikTok")
     def __init__(self):
         self.open=False
-        self.rect=pygame.Rect(12,12,340,600)
-        self.row_height=31
+        self.rect=pygame.Rect(14,14,390,650)
+        self.row_height=39
         self.scroll=0
+        self.tab=0
         self.font=None
         self.small=None
+        self.tiny=None
         self.rows=[]
+        self.row_rects=[]
+        self.tab_rects=[]
+        self.blur_cache=None
     def toggle(self):
         self.open=not self.open
         return self.open
     def _build_rows(self,settings,plugins):
-        rows=[("header","SAHNELER")]
-        rows.extend(("scene",i,name) for i,name in enumerate(self.SCENES))
-        rows.append(("atmosphere", "Atmosfer: "+str(settings.get("atmosphere","Kapalı"))))
-        rows.append(("header","EFEKTLER"))
-        effects=settings.get("effects",{})
-        rows.extend(("effect",name,bool(effects.get(name,False))) for name in self.EFFECTS)
-        rows.append(("header","EKLENTİLER"))
-        rows.extend(("plugin",plugin_id,name,bool(enabled)) for plugin_id,name,enabled in plugins)
-        rows.append(("header","KAYIT VE DOSYALAR"))
-        rows.extend((("action",0,self.ACTIONS[0]),))
-        rows.append(("action",1,"Temiz Kayıt: "+("AÇIK" if settings.get("clean_export",True) else "KAPALI")))
-        rows.append(("action",2,f"Süre / Kalite / FPS: {settings.get('duration','12s')} / {settings.get('quality','1080p')} / {settings.get('export_fps',60)}"))
-        rows.append(("action",3,self.ACTIONS[3]))
-        rows.append(("action",4,self.ACTIONS[4]))
+        if self.tab==0:
+            rows=[("section","SAHNE KÜTÜPHANESİ")]
+            rows.extend(("scene",i,name) for i,name in enumerate(self.SCENES))
+            rows.append(("section","HARİCİ EKLENTİLER"))
+            rows.extend(("plugin",pid,name,bool(enabled)) for pid,name,enabled in plugins)
+            if not plugins:rows.append(("info","Yeni eklentiler plugins/ klasöründen yüklenir"))
+        elif self.tab==1:
+            rows=[("section","RENK SİSTEMİ")]
+            rows.extend(("theme",i,name) for i,name in enumerate(self.THEMES))
+        elif self.tab==2:
+            rows=[("section","GÖRSEL EFEKTLER")]
+            effects=settings.get("effects",{})
+            rows.extend(("effect",name,bool(effects.get(name,False))) for name in self.EFFECTS)
+            rows.append(("section","SİNEMATİK ATMOSFER"))
+            rows.extend(("atmosphere",name,name==settings.get("atmosphere","Kapalı")) for name in self.ATMOSPHERES)
+        else:
+            rows=[("section","KADRAJ VE ÇIKTI")]
+            rows.append(("selector","format","Format",settings.get("export_format","portrait"),self.FORMATS))
+            rows.append(("selector","duration","Süre",settings.get("duration","12s"),self.DURATIONS))
+            rows.append(("selector","quality","Kalite",settings.get("quality","1080p"),self.QUALITIES))
+            rows.append(("selector","fps","FPS",str(settings.get("export_fps",60)),("30","60")))
+            rows.append(("switch","clean_export","Temiz Kayıt · HUD Gizle",bool(settings.get("clean_export",True))))
+            rows.append(("action","file","Görsel / Preset Seç"))
+            rows.append(("action","mp4","MP4 Kaydet  ·  F12"))
+            rows.append(("action","wallpaper","Wallpaper Engine Paketi Üret  ·  F10"))
         return rows
+    def _fonts(self):
+        if self.font is None:
+            self.font=pygame.font.Font(None,25)
+            self.small=pygame.font.Font(None,21)
+            self.tiny=pygame.font.Font(None,17)
+    def _draw_switch(self,surface,rect,label,checked):
+        track=pygame.Rect(rect.right-55,rect.y+10,42,20)
+        pygame.draw.rect(surface,(27,177,190) if checked else (70,85,103),track,border_radius=11)
+        knob_x=track.right-10 if checked else track.x+10
+        pygame.draw.circle(surface,(240,252,255),(knob_x,track.centery),8)
+        surface.blit(self.small.render(label,True,(222,235,247)),(rect.x+10,rect.y+10))
     def draw(self,surface,settings=None,plugins=None):
         if not self.open:return
         settings=settings or {}
         plugins=plugins or []
-        self.rect.height=min(surface.get_height()-24,760)
-        self.rect.x=12
-        self.rect.y=12
-        panel=pygame.Surface(self.rect.size,pygame.SRCALPHA)
-        panel.fill((5,10,24,238))
-        pygame.draw.rect(panel,(35,180,205,235),panel.get_rect(),1,border_radius=10)
-        surface.blit(panel,self.rect)
-        if self.font is None:self.font=pygame.font.Font(None,22)
-        if self.small is None:self.small=pygame.font.Font(None,19)
-        surface.blit(self.font.render("PHLOX CONTROL DECK",True,(225,255,250)),(self.rect.x+14,self.rect.y+10))
+        self._fonts()
+        self.rect.width=min(410,max(340,surface.get_width()-28))
+        self.rect.height=min(surface.get_height()-28,820)
+        self.rect.topleft=(14,14)
+        source=surface.subsurface(self.rect).copy()
+        small=pygame.transform.smoothscale(source,(max(1,self.rect.width//9),max(1,self.rect.height//9)))
+        blurred=pygame.transform.smoothscale(small,self.rect.size)
+        blurred.fill((5,12,27,174),special_flags=pygame.BLEND_RGBA_MULT)
+        blurred.fill((7,14,30,152),special_flags=pygame.BLEND_RGBA_ADD)
+        blurred.set_alpha(236)
+        surface.blit(blurred,self.rect)
+        pygame.draw.rect(surface,(205,241,255,42),self.rect,1,border_radius=20)
+        pygame.draw.rect(surface,(95,225,238,115),self.rect.inflate(-2,-2),1,border_radius=19)
+        surface.blit(self.font.render("PHLOX",True,(240,250,255)),(self.rect.x+18,self.rect.y+13))
+        surface.blit(self.tiny.render("VISUAL STUDIO  /  CONTROL DECK",True,(126,179,199)),(self.rect.x+100,self.rect.y+19))
+        self.tab_rects=[]
+        tab_y=self.rect.y+52
+        tab_w=(self.rect.width-28)//4
+        for i,name in enumerate(self.TABS):
+            rect=pygame.Rect(self.rect.x+12+i*tab_w,tab_y,tab_w-3,38)
+            self.tab_rects.append((rect,i))
+            active=i==self.tab
+            color=(25,118,139,210) if active else (24,39,58,175)
+            pygame.draw.rect(surface,color,rect,border_radius=9)
+            pygame.draw.rect(surface,(94,222,236,190) if active else (145,180,201,55),rect,1,border_radius=9)
+            label=self.tiny.render(name,True,(240,252,255) if active else (151,181,199))
+            surface.blit(label,label.get_rect(center=rect.center))
+        clip=pygame.Rect(self.rect.x+12,self.rect.y+101,self.rect.width-24,self.rect.height-139)
         self.rows=self._build_rows(settings,plugins)
-        clip=pygame.Rect(self.rect.x+8,self.rect.y+42,self.rect.width-16,self.rect.height-50)
+        max_scroll=max(0,len(self.rows)*self.row_height-clip.height)
+        self.scroll=max(0,min(self.scroll,max_scroll))
+        self.row_rects=[]
         old_clip=surface.get_clip()
         surface.set_clip(clip)
         y=clip.y-self.scroll
-        self.row_rects=[]
         for row in self.rows:
             rect=pygame.Rect(clip.x,y,clip.width,self.row_height)
             self.row_rects.append((rect,row))
-            if rect.bottom>=clip.y and rect.top<=clip.bottom:
-                if row[0]=="header":
-                    pygame.draw.line(surface,(35,100,120),(rect.x,rect.y+24),(rect.right,rect.y+24),1)
-                    label=self.small.render(row[1],True,(70,220,225))
-                    surface.blit(label,(rect.x+5,rect.y+5))
+            if rect.bottom>=clip.top and rect.top<=clip.bottom:
+                if row[0]=="section":
+                    surface.blit(self.tiny.render(row[1],True,(88,219,231)),(rect.x+8,rect.y+12))
+                    pygame.draw.line(surface,(90,180,199,90),(rect.x+8,rect.bottom-1),(rect.right-8,rect.bottom-1),1)
                 elif row[0]=="scene":
-                    scene_names=("MasterShowcase","ContourRevealScene","FractalNatureScene","ASCIIEyeScene")
-                    active=settings.get("scene","MasterShowcase")==scene_names[row[1]]
-                    self._checkbox(surface,rect,row[2],active)
-                elif row[0]=="effect":
-                    self._checkbox(surface,rect,row[1],row[2])
-                elif row[0]=="plugin":
-                    self._checkbox(surface,rect,row[2],row[3])
-                else:
-                    label=row[1] if row[0]!="action" else row[2]
-                    surface.blit(self.small.render(label,True,(185,225,235)),(rect.x+8,rect.y+7))
-                    if row[0]=="atmosphere":
-                        pygame.draw.rect(surface,(25,70,90),rect.inflate(-5,-5),1,border_radius=5)
-                    elif row[0]=="action":
-                        pygame.draw.rect(surface,(30,90,105),rect.inflate(-5,-5),1,border_radius=5)
+                    active=settings.get("scene","MasterShowcase")==("MasterShowcase","ContourRevealScene","FractalNatureScene","ASCIIEyeScene")[row[1]]
+                    self._draw_switch(surface,rect,row[2],active)
+                elif row[0]=="theme":
+                    active=settings.get("theme","CYBERPUNK")==self.THEME_KEYS[row[1]]
+                    pygame.draw.rect(surface,(22,43,62,180),rect.inflate(-4,-5),border_radius=9)
+                    pygame.draw.circle(surface,((0,238,255),(210,205,214),(45,255,85),(255,166,73),(255,112,205),(126,221,255),(220,45,65),(155,188,15),(255,190,50),(160,95,255))[row[1]],(rect.x+22,rect.centery),7)
+                    label=self.small.render(row[2],True,(235,245,252) if active else (178,199,214))
+                    surface.blit(label,(rect.x+40,rect.y+9))
+                    if active:pygame.draw.rect(surface,(100,230,240),rect.inflate(-4,-5),1,border_radius=9)
+                elif row[0] in ("effect","plugin"):
+                    self._draw_switch(surface,rect,row[1] if row[0]=="effect" else row[2],row[2] if row[0]=="effect" else row[3])
+                elif row[0]=="atmosphere":
+                    active=row[3]
+                    pygame.draw.rect(surface,(24,44,64,190) if not active else (20,103,119,200),rect.inflate(-4,-5),border_radius=8)
+                    surface.blit(self.small.render(row[1],True,(235,247,252)),(rect.x+10,rect.y+9))
+                    pygame.draw.circle(surface,(105,239,225) if active else (75,100,119),(rect.right-17,rect.centery),5)
+                elif row[0]=="selector":
+                    _,key,label,value,choices=row
+                    pygame.draw.rect(surface,(24,44,64,190),rect.inflate(-4,-5),border_radius=8)
+                    surface.blit(self.small.render(label,True,(161,191,207)),(rect.x+10,rect.y+9))
+                    value_surface=self.tiny.render(str(value),True,(230,248,255))
+                    surface.blit(value_surface,(rect.right-value_surface.get_width()-28,rect.y+11))
+                    pygame.draw.polygon(surface,(112,223,233),[(rect.right-17,rect.y+15),(rect.right-9,rect.y+15),(rect.right-13,rect.y+21)])
+                elif row[0]=="switch":self._draw_switch(surface,rect,row[2],row[3])
+                elif row[0]=="action":
+                    pygame.draw.rect(surface,(20,75,91,190),rect.inflate(-4,-5),border_radius=9)
+                    surface.blit(self.small.render(row[2],True,(221,245,250)),(rect.x+10,rect.y+9))
+                    pygame.draw.circle(surface,(104,225,235),(rect.right-17,rect.centery),4)
+                elif row[0]=="info":
+                    surface.blit(self.tiny.render(row[1],True,(142,175,194)),(rect.x+8,rect.y+12))
             y+=self.row_height
         surface.set_clip(old_clip)
-        footer=self.small.render("TAB: kapat  |  Kaydır: paneli gez",True,(105,165,185))
-        surface.blit(footer,(self.rect.x+12,self.rect.bottom-20))
-    def _checkbox(self,surface,rect,label,checked):
-        box=pygame.Rect(rect.x+7,rect.y+7,17,17)
-        pygame.draw.rect(surface,(20,55,70),box,border_radius=3)
-        pygame.draw.rect(surface,(60,210,220) if checked else (90,125,140),box,1,border_radius=3)
-        if checked:
-            pygame.draw.line(surface,(110,255,220),(box.x+3,box.y+9),(box.x+7,box.y+13),2)
-            pygame.draw.line(surface,(110,255,220),(box.x+7,box.y+13),(box.x+14,box.y+4),2)
-        surface.blit(self.small.render(str(label)[:34],True,(195,230,238)),(rect.x+32,rect.y+7))
+        surface.blit(self.tiny.render("TAB  ·  KAPAT     SCROLL  ·  GEZİN",True,(112,160,180)),(self.rect.x+18,self.rect.bottom-25))
     def hit_test(self,pos):
-        if not self.open or not self.rect.collidepoint(pos):return None
-        for rect,row in getattr(self,"row_rects",[]):
+        if not self.open:return None
+        for rect,index in self.tab_rects:
+            if rect.collidepoint(pos):return ("tab",index)
+        if not self.rect.collidepoint(pos):return None
+        for rect,row in self.row_rects:
             if rect.collidepoint(pos):
                 if row[0]=="scene":return ("scene",row[1])
+                if row[0]=="theme":return ("theme",row[1])
                 if row[0]=="effect":return ("effect",row[1])
                 if row[0]=="plugin":return ("plugin",row[1])
-                if row[0]=="atmosphere":return ("atmosphere",)
+                if row[0]=="atmosphere":return ("atmosphere",row[1])
+                if row[0]=="selector":return ("selector",row[1])
+                if row[0]=="switch":return ("switch",row[1])
                 if row[0]=="action":return ("action",row[1])
         return None
     def scroll_by(self,amount):
-        if not self.open:return
-        content=len(self.rows)*self.row_height
-        visible=max(0,self.rect.height-50)
-        self.scroll=max(0,min(max(0,content-visible),self.scroll-int(amount)*self.row_height))
+        if self.open:self.scroll=max(0,self.scroll-int(amount)*self.row_height)
