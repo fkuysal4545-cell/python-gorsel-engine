@@ -1,6 +1,7 @@
 import os
 import subprocess
 import sys
+import shutil
 from pathlib import Path
 
 ROOT=Path(__file__).resolve().parent
@@ -27,6 +28,12 @@ def main():
     output=ROOT/"dist"/"PhloxStudio.exe"
     if not output.is_file():
         raise FileNotFoundError(output)
+    plugin_source=ROOT/"plugins"
+    plugin_target=output.parent/"plugins"
+    plugin_target.mkdir(parents=True,exist_ok=True)
+    if plugin_source.is_dir():
+        for source in plugin_source.glob("*.py"):
+            shutil.copy2(source,plugin_target/source.name)
     print(output)
 
 if __name__=="__main__":
