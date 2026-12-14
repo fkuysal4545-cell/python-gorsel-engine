@@ -147,24 +147,39 @@ class ContourReveal:
     def _draw_trace(self,surface,target,offset):
         points_budget=int(self.total_points*self.trace_progress)
         consumed=0
-        scale_x=target[0]/self.original.shape[1]
-        scale_y=target[1]/self.original.shape[0]
-        endpoints=[]
-        for path in self.contours:
-            if consumed>=points_budget:
-                break
-            count=min(len(path),points_budget-consumed)
-            if count>=2:
-                sampled=path[:count]
-                mapped=np.empty_like(sampled)
-                mapped[:,0]=np.rint(sampled[:,0]*scale_x+offset[0]).astype(np.int32)
-                mapped[:,1]=np.rint(sampled[:,1]*scale_y+offset[1]).astype(np.int32)
-                pygame.draw.lines(surface,(20,210,230),False,mapped.tolist(),1)
-                endpoints.append(tuple(mapped[-1]))
-            consumed+=len(path)
-        for endpoint in endpoints:
-            pygame.draw.circle(surface,(210,255,255),endpoint,3)
-            pygame.draw.circle(surface,(45,230,255),endpoint,8,1)
+        height,width=self.original.shape[:2]
+        edge=np.zeros((height,width),dtype=np.uint8)
+        try:
+            import cv2
+            for path in self.contours:
+                if consumed>=points_budget:break
+                count=min(len(path),points_budget-consumed)
+                if count>=2:
+                    cv2.polylines(edge,[path[:count].reshape(-1,1,2)],False,255,1,cv2.LINE_AA)
+                consumed+=len(path)
+            outer=cv2.GaussianBlur(edge,(0,0),sigmaX=9.0)
+            inner=cv2.GaussianBlur(edge,(0,0),sigmaX=2.2)
+        except ImportError:
+            from PIL import Image,ImageDraw,ImageFilter
+            mask=Image.new("L",(width,height),0)
+            painter=ImageDraw.Draw(mask)
+            for path in self.contours:
+                if consumed>=points_budget:break
+                count=min(len(path),points_budget-consumed)
+                if count>=2:painter.line([tuple(map(int,p)) for p in path[:count]],fill=255,width=1)
+                consumed+=len(path)
+            edge=np.asarray(mask,dtype=np.uint8)
+            outer=np.asarray(mask.filter(ImageFilter.GaussianBlur(9)),dtype=np.uint8)
+            inner=np.asarray(mask.filter(ImageFilter.GaussianBlur(2)),dtype=np.uint8)
+        layers=[]
+        for blur,color,alpha in ((outer,(18,105,255),150),(inner,(15,205,255),190),(edge,(220,255,255),255)):
+            rgba=np.empty((height,width,4),dtype=np.uint8)
+            rgba[:,:,:3]=color
+            rgba[:,:,3]=(blur.astype(np.uint16)*alpha//255).astype(np.uint8)
+            image=pygame.image.frombuffer(rgba.tobytes(),(width,height),"RGBA").copy()
+            image=pygame.transform.smoothscale(image,target)
+            layers.append(image)
+        for layer in layers:surface.blit(layer,offset)
 
     def _draw_fill(self,surface,target,offset):
         if self.fill_progress<=0:
