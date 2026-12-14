@@ -816,7 +816,7 @@ class VisualEngine:
                         percent=min(99,int(exporter.frames/max(1,target*exporter.fps)*100)) if target else 0
                         label=self._publisher_font.render(f'Rendering: {percent:02d}%',True,(100,245,220))
                         self.screen.blit(label,(self.w-label.get_width()-18,18))
-                if not is_master:
+                if type(self.active_scene).__name__!="MasterShowcase":
                     tint=pygame.Surface(self.screen.get_size(),pygame.SRCALPHA)
                     tint.fill((*self.theme_manager.current["primary"],18))
                     self.screen.blit(tint,(0,0))
