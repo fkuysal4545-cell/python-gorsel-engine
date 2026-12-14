@@ -18,7 +18,8 @@ class SettingsStore:
             data=json.loads(self.path.read_text(encoding="utf-8"))
             if isinstance(data,dict):
                 self.values.update(data)
-                effects=dict(self.values.get("effects",{}))
+                raw_effects=self.values.get("effects")
+                effects=dict(raw_effects) if isinstance(raw_effects,dict) else {}
                 if isinstance(data.get("effects"),dict):
                     effects.update(data["effects"])
                 else:
