@@ -74,8 +74,10 @@ def color_ascii(frame,cell=(6,8),font_path=None):
     lum=sample[:,:,0]*.2126+sample[:,:,1]*.7152+sample[:,:,2]*.0722
     ramp=" .'\u0060^,:;Il!i><~+_-?][}{1)(|\\\\/tfjrxnuvczXYUJCLQ0OZmwqpdbkhao*#MW&8%B@$"
     canvas=Image.new("RGB",(w,h),(3,5,9));draw=ImageDraw.Draw(canvas)
-    try:font=ImageFont.truetype(font_path, max(7,cw))
-    except (OSError,TypeError):font=ImageFont.load_default()
+    if font_path:
+        try:font=ImageFont.truetype(font_path,max(7,cw))
+        except OSError:font=ImageFont.load_default()
+    else:font=ImageFont.load_default()
     for yy in range(rows):
         for xx in range(cols):
             idx=min(len(ramp)-1,int(lum[yy,xx]/255*(len(ramp)-1)))
