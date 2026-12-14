@@ -763,8 +763,8 @@ class VisualEngine:
     def _load_image_file(self,path):
         from PIL import Image
         source=Image.open(path).convert("RGB")
-        source.thumbnail((self.w,self.h),Image.Resampling.LANCZOS)
         self.set_scene(None)
+        source.thumbnail((self.w,self.h),Image.Resampling.LANCZOS)
         fitted=pygame.image.fromstring(source.tobytes(),source.size,"RGB").convert()
         self.image_surface=pygame.Surface((self.w,self.h)).convert()
         self.image_surface.fill((0,0,0))
