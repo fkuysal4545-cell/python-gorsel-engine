@@ -420,6 +420,10 @@ class VisualEngine:
         self._audio_onset = None
         self._audio_last_onset = 0.0
         self._director_last_trigger = 0.0
+        self._shock_phase = 0.0
+        self.lyrics_hud = None
+        self._media_stop = __import__("threading").Event()
+        self._media_thread = None
 
     def _set_scene_native_size(self, size):
         width, height = int(size[0]), int(size[1])
@@ -569,6 +573,7 @@ class VisualEngine:
                 auto_chance = float(getattr(self.active_scene, "glitch_auto_chance", 0.025))
         self.post.update(dt, auto_chance=auto_chance)
         self.plugin_manager.update(dt)
+        self._update_audio_effects(dt)
         return steps
 
 
@@ -728,6 +733,91 @@ class VisualEngine:
         except Exception as exc:
             self.hot_reload_error = f"ModernGL atmosphere: {type(exc).__name__}: {exc}"
 
+    def _update_audio_effects(self,dt):
+        effects=self.settings.values.get("effects",{})
+        active=bool(effects.get("Bas Şok Dalgası") or effects.get("Otomatik Yönetmen"))
+        if not active:
+            if self.audio_capture is not None:
+                self.audio_capture.stop()
+                self.audio_capture=None
+            self.stem_state.update({"bass":0.0,"onset":False})
+            return
+        if self.audio_capture is None:
+            try:
+                from audio.onset import SpectralFluxOnset
+                from audio.loopback import LoopbackCapture
+                self._audio_onset=SpectralFluxOnset()
+                self.audio_capture=LoopbackCapture(onset=self._audio_onset)
+                self.audio_capture.start()
+            except Exception as exc:
+                self.hot_reload_error=f"Audio loopback: {type(exc).__name__}: {exc}"
+                return
+        state=self.audio_capture.snapshot()
+        energy=max(0.0,min(1.0,float(state.get("energy",0.0))*10.0))
+        onset=bool(state.get("onset",False))
+        self.stem_state.update({"bass":energy,"onset":onset,"audio_available":state.get("available",False)})
+        self._shock_phase=max(0.0,self._shock_phase-max(0.0,float(dt))*0.75)
+        if onset:
+            self._shock_phase=1.0
+            if effects.get("Otomatik Yönetmen"):
+                modes=("Snowfall","Rainier Mood","Matrix Rain","God Rays")
+                current=self.settings.values.get("atmosphere","Kapalı")
+                position=modes.index(current) if current in modes else -1
+                self.settings.values["atmosphere"]=modes[(position+1)%len(modes)]
+                self.post.trigger_glitch(4)
+                self._director_last_trigger=pygame.time.get_ticks()/1000.0
+        if state.get("error"):
+            self.hot_reload_error=f"Audio loopback: {state['error']}"
+
+    def _start_media_metadata_worker(self):
+        if self._media_thread is not None and self._media_thread.is_alive(): return
+        self._media_stop.clear()
+        def worker():
+            import asyncio
+            loop=asyncio.new_event_loop()
+            asyncio.set_event_loop(loop)
+            try:
+                while not self._media_stop.is_set():
+                    try:
+                        loop.run_until_complete(self.media_hud.refresh_windows())
+                        if self.media_hud.available and self.lyrics_hud is not None:
+                            self.lyrics_hud.set_track(self.media_hud.title,self.media_hud.artist)
+                    except Exception: pass
+                    self._media_stop.wait(4.0)
+            finally: loop.close()
+        self._media_thread=__import__("threading").Thread(target=worker,name="media-metadata",daemon=True)
+        self._media_thread.start()
+
+    def post_process(self,surface,dt=0.0):
+        effects=self.settings.values.get("effects",{})
+        if effects.get("Bas Şok Dalgası") and self._shock_phase>0.0:
+            try:
+                from effects.v9_pipeline import bass_shockwave
+                frame=pygame.surfarray.array3d(surface).transpose(1,0,2)
+                warped=bass_shockwave(frame,self._shock_phase,max(0.15,float(self.stem_state.get("bass",0.0))))
+                pygame.surfarray.blit_array(surface,warped.transpose(1,0,2))
+            except Exception as exc: self.hot_reload_error=f"Bass shockwave: {type(exc).__name__}: {exc}"
+        if effects.get("Canlı Kod Paneli"):
+            try:
+                if self.code_panel is None:
+                    from core.code_panel import LiveCodePanel
+                    self.code_panel=LiveCodePanel()
+                self.code_panel.draw(surface,self.active_scene,self.clock.get_fps(),effects)
+            except Exception as exc: self.hot_reload_error=f"Code panel: {type(exc).__name__}: {exc}"
+        if effects.get("Kinetik Şarkı Sözleri"):
+            try:
+                from audio.media_hud import MediaHUD
+                from audio.lyrics_hud import LyricsHUD
+                if self.media_hud is None:
+                    self.media_hud=MediaHUD()
+                    self.lyrics_hud=LyricsHUD()
+                    self._start_media_metadata_worker()
+                self.lyrics_hud.enabled=True
+                self.lyrics_hud.update(dt,energy=float(self.stem_state.get("bass",0.0)),playback_seconds=self.media_hud.position if self.media_hud.available else None)
+                self.media_hud.draw(surface)
+                self.lyrics_hud.draw(surface,energy=float(self.stem_state.get("bass",0.0)))
+            except Exception as exc: self.hot_reload_error=f"Lyrics HUD: {type(exc).__name__}: {exc}"
+        elif self.lyrics_hud is not None: self.lyrics_hud.enabled=False
     def _load_gallery_entry(self,entry_id):
         data=self.gallery.load(entry_id)
         saved=data.get("settings",{})
@@ -1136,17 +1226,11 @@ class VisualEngine:
                 if not getattr(self.active_scene,"source_path",None):
                     self.plugin_manager.draw(self.scene_surface)
                 clean_hud=bool(self.settings.values.get("clean_export",True) and (self.clean_capture or (self.active_scene is not None and getattr(self.active_scene,"recording",False)) or self.global_exporter is not None))
-                if v9_effects.get("Canlı Kod Paneli",False) and not clean_hud and self.active_scene is not None and not getattr(self.active_scene,"embedded_code_panel",False):
-                    try:
-                        if self.code_panel is None:
-                            from core.code_panel import LiveCodePanel
-                            self.code_panel=LiveCodePanel()
-                        self.code_panel.draw(self.scene_surface,self.active_scene,self.clock.get_fps(),v9_effects)
-                    except Exception as exc:self.hot_reload_error=f"Code panel: {type(exc).__name__}: {exc}"
                 if self.settings.values.get("watermark",True) and not clean_hud:
                     mark=self._publisher_font.render("Engine by Phlox",True,(150,190,205))
                     mark.set_alpha(125)
                     self.scene_surface.blit(mark,(self.w-mark.get_width()-16,self.h-28))
+                self.post_process(self.scene_surface,dt)
                 effects=self.settings.values.get("effects",{})
                 if self.global_exporter is not None:
                     try:
@@ -1192,6 +1276,10 @@ class VisualEngine:
                 except Exception:pass
                 self.global_exporter=None
             self.wallpaper_publisher.close(wait=True)
+            self._media_stop.set()
+            if self._media_thread is not None and self._media_thread.is_alive(): self._media_thread.join(0.5)
+            if self.audio_capture is not None: self.audio_capture.stop()
+            if self.lyrics_hud is not None: self.lyrics_hud.close()
             if self.gpu_shader is not None:self.gpu_shader.close()
             if self.atmosphere_shader is not None:self.atmosphere_shader.close()
             if self.rain_glass is not None:self.rain_glass.close()
