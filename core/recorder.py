@@ -237,7 +237,7 @@ class VideoRecorder:
         process, self.process = self.process, None
         try:
             if self.capture_mode == "screen":
-                process.stdin.write(b"q\\n")
+                process.stdin.write(b"q\n")
                 process.stdin.flush()
                 process.stdin.close()
             else:
