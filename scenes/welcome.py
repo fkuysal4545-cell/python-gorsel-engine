@@ -16,6 +16,9 @@ class WelcomeScene(Scene):
         self.mono = pygame_font("JetBrainsMono-Regular.ttf", 13)
         self._cache_key = None
         self._cache = None
+        saved_path=getattr(engine,"current_image_path",None)
+        if saved_path and Path(saved_path).is_file():
+            self.load_image(saved_path)
 
     def load_image(self, path):
         source = Path(path)
@@ -26,6 +29,7 @@ class WelcomeScene(Scene):
             loaded = pygame.image.load(str(source)).convert()
             self.image = loaded
             self.path = str(source.resolve())
+            self.engine.current_image_path=self.path
             self.error = ""
             self._cache_key = None
             return True
