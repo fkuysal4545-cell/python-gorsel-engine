@@ -126,7 +126,7 @@ class V61ReleaseTests(unittest.TestCase):
         engine._studio_action(("selector","format"))
         self.assertEqual(engine.screen.get_size(),(540,960))
         engine._studio_action(("selector","format"))
-        self.assertEqual(engine.screen.get_size(),(960,640))
+        self.assertEqual(engine.screen.get_size(),(960,540))
         pygame.quit()
         pygame.init()
         pygame.display.set_mode((1,1))
