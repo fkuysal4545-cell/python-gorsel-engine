@@ -2,6 +2,7 @@ import os
 os.environ.setdefault("SDL_VIDEODRIVER","dummy")
 os.environ.setdefault("SDL_AUDIODRIVER","dummy")
 import tempfile
+import queue
 import unittest
 from pathlib import Path
 import pygame
@@ -26,6 +27,7 @@ class V61ReleaseTests(unittest.TestCase):
             image=Image.open(path)
             self.assertEqual(image.size,(256,256))
             self.assertEqual(image.format,"ICO")
+            self.assertTrue({16,32,64,256}.issubset({size[0] for size in image.ico.sizes()}))
 
     def test_settings_export_preferences_roundtrip(self):
         with tempfile.TemporaryDirectory() as folder:
@@ -58,6 +60,14 @@ class V61ReleaseTests(unittest.TestCase):
     def test_ffmpeg_resolver_is_optional_and_non_crashing(self):
         result=get_ffmpeg_exe()
         self.assertTrue(result is None or isinstance(result,str))
+
+    def test_manual_wallpaper_capture_stops_on_second_toggle(self):
+        publisher=WallpaperPublisher()
+        publisher.state="capturing"
+        publisher._capture_queue=queue.Queue()
+        self.assertTrue(publisher.stop())
+        self.assertEqual(publisher.state,"processing")
+        self.assertIsNone(publisher._capture_queue.get_nowait())
 
 if __name__=="__main__":
     unittest.main()
