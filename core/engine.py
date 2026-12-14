@@ -992,7 +992,7 @@ class VisualEngine:
                         if self.code_panel is None:
                             from core.code_panel import LiveCodePanel
                             self.code_panel=LiveCodePanel()
-                        self.code_panel.draw(self.scene_surface,self.active_scene,self.clock.get_fps())
+                        self.code_panel.draw(self.scene_surface,self.active_scene,self.clock.get_fps(),v9_effects)
                     except Exception as exc:self.hot_reload_error=f"Code panel: {type(exc).__name__}: {exc}"
                 if type(self.active_scene).__name__!="ASCIIEyeScene" and self.settings.values.get("watermark",True) and not clean_hud:
                     mark=self._publisher_font.render("Engine by Phlox",True,(150,190,205))

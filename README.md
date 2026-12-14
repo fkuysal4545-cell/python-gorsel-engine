@@ -36,7 +36,7 @@ Beş sekme:
 - **Yağmurlu Pencere Camı:** GLSL shader kaynağı ve OpenCV remap tabanlı CPU uyumlu kırılma yolu.
 - **Kim Asendorf Pixel Sorting:** Bas seviyesi eşik üstüne çıktığında parlak pikselleri dikey yönde kaydırır.
 - **Bas Şok Dalgası:** Merkezden dışa yayılan kromatik sapma ve görüntü yer değiştirmesi.
-- **Canlı Kod Paneli:** Etkin sahnenin gerçek Python kaynak dosyasını satır numarası ve sözdizimi renkleriyle alt panelde gösterir. Kayıt temiz modu açıkken dışa aktarılan kareye eklenmez.
+- **Canlı Kod Paneli:** Etkin sahnenin veya seçili fotoğraf efektinin gerçek Python kaynak dosyasını satır numarası ve sözdizimi renkleriyle alt panelde gösterir. Kayıt temiz modu açıkken dışa aktarılan kareye eklenmez.
 
 ## Kısayollar
 

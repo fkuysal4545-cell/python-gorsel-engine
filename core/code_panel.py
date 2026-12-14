@@ -40,16 +40,23 @@ class LiveCodePanel:
         self.small=pygame.font.SysFont("consolas",12)
         self._key=None
         self._image=None
-    def source_for(self,scene):
+    def source_for(self,scene,effects=None):
+        effects=effects or {}
+        root=Path(__file__).resolve().parent.parent
+        selected=None
+        if effects.get("Kim Asendorf Pixel Sorting"):selected=root/"effects"/"pixel_sort.py"
+        elif effects.get("Yağmurlu Pencere Camı"):selected=root/"effects"/"raindrop_glass.py"
+        elif effects.get("Bas Şok Dalgası"):selected=root/"effects"/"v9_pipeline.py"
+        elif effects.get("Bayer Dithering"):selected=root/"core"/"engine.py"
         try:
-            path=Path(inspect.getsourcefile(type(scene))).resolve()
+            path=selected or Path(inspect.getsourcefile(type(scene))).resolve()
             return path,path.read_text(encoding="utf-8",errors="replace")
         except Exception:
             return None,"Source code is unavailable for this scene."
     def scroll_by(self,amount):
         self.offset=max(0,self.offset-int(amount)*3)
-    def draw(self,surface,scene,fps=60):
-        path,source=self.source_for(scene)
+    def draw(self,surface,scene,fps=60,effects=None):
+        path,source=self.source_for(scene,effects)
         try:
             key=(str(path),path.stat().st_mtime_ns,surface.get_width())
         except OSError:

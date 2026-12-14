@@ -9,6 +9,7 @@ import pygame
 from core.color_lut import THEMES,apply_lut,build_lut
 from core.soft_atmosphere import MODES,SoftAtmosphere
 from core.studio import GlassControlPanel,StudioMenu,load_tr_font
+from core.code_panel import LiveCodePanel
 from core.wallpaper_publisher import WallpaperPublisher
 from effects.v9_pipeline import EFFECTS,rain_refraction,depth_parallax,bass_shockwave,analog_tape,curved_crt,color_ascii,bayer_dither,FeedbackTunnel,bloom
 from effects.raindrop_glass import RAINDROP_FRAG,apply_rain_glass
@@ -84,10 +85,14 @@ class V10StudioTests(unittest.TestCase):
         self.assertFalse(Path("core/dpg_studio.py").exists())
         self.assertNotIn("dearpygui",Path("requirements.txt").read_text(encoding="utf-8").lower())
         self.assertNotIn("dpg_studio",Path("core/engine.py").read_text(encoding="utf-8"))
-    def test_live_code_panel_is_an_optional_module(self):
-        source=Path("core/code_panel.py").read_text(encoding="utf-8")
-        self.assertIn("class LiveCodePanel",source)
-        self.assertIn("running",source)
+    def test_live_code_panel_can_show_active_effect_source(self):
+        panel=LiveCodePanel()
+        path,source=panel.source_for(object(),{"Kim Asendorf Pixel Sorting":True})
+        self.assertEqual(path.name,"pixel_sort.py")
+        self.assertIn("def apply_pixel_sort",source)
+        panel_source=Path("core/code_panel.py").read_text(encoding="utf-8")
+        self.assertIn("def build_code_image",panel_source)
+        self.assertIn("running",panel_source)
     def test_no_dpg_and_v10_documentation(self):
         readme=Path("README.md").read_text(encoding="utf-8")
         self.assertIn("V10.0",readme)
