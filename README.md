@@ -1,4 +1,4 @@
-# Phlox Visual Studio — V10.0 Source-Faithful Renderers
+# Phlox Visual Studio — V12.0 Final
 
 Phlox is a single-window Pygame visual engine. V10.0 focuses on integrating verifiable source renderers without redrawing or simplifying their scene algorithms. Original NumPy/Pillow RGB frames are passed into the engine at their declared native dimensions; the display layer preserves their aspect ratio instead of stretching or cropping them.
 
@@ -42,7 +42,7 @@ Each LUT is a cached 33×33×33 RGB cube. The original theme is an identity tran
 - Optional Live Code Panel. It reads the actual active scene/effect source path, displays line numbers and syntax colors, and scrolls with the active code. Original scenes that already include their own code panel retain that panel rather than receiving a duplicate.
 
 ### Atmospheres
-Kapalı, Derinlik Algılı Sinematik Kar, Gece Yağmuru & Su Sıçraması, Matrix Dijital Kod Yağmuru, Sıcak Köz & Ateş Kıvılcımları, Kozmik Yıldızlar & Meteorlar, Büyülü Ateşböcekleri & Bokeh, Hacimsel Işık Hüzmeleri (God Rays), Rüzgarda Savrulan Sakura Yaprakları, Şimşekli Fırtına, Yüzen Kül Sisi (Ash) and Tron Siberpunk Izgara.
+Kapalı, Snowfall, Rainier Mood, Matrix Rain and God Rays. All four active atmospheres are GLSL fragment programs executed through ModernGL on both photo and scene frames.
 
 ## Recording and shortcuts
 
@@ -86,7 +86,6 @@ On Windows, `KUR_VE_EXE_YAP.bat` installs dependencies, preflights the source re
 - Star Nest (`XlfGRj`): original shader identifies MIT licensing in its source header.
 - Black hole (`tsBXW3`): Shadertoy default CC BY-NC-SA 3.0 Unported terms apply; attribution, non-commercial use and share-alike requirements must be preserved.
 - The numbered `-zel-deneme` source files are from the user's own repository and are retained unchanged.
-- **Cyber Crawler** is an original procedural scene built with the repository's `effects/fabrik.py:fabrik_step` solver; it is not represented as a port of Slava Rybin's artwork.
 - The inspected `divyashrma18` repositories have no licence files at the inspected revisions. Their code/assets are not copied. Obtain permission before redistributing their source.
 
 See [the full source/licence audit](docs/THIRD_PARTY_SOURCES.md) and [engineering learnings](docs/LEARNINGS.md).
@@ -94,10 +93,12 @@ See [the full source/licence audit](docs/THIRD_PARTY_SOURCES.md) and [engineerin
 - Preview-only Gaussian blur tuning lives in `scenes/renderers/`; the byte-for-byte original files under `third_party/` remain untouched and continue to be the source references for attribution and the live code panel.
 
 
-## V11 atmospheric shaders and source frame adapters
+## V12 render and post-process pipeline
 
-The atmosphere selector now exposes seven ModernGL fragment programs: Snowfall, Rainier Mood, Matrix Rain, God Rays, Sakura, Storm and Tron Grid. The selected program is applied after scene/photo rendering. If ModernGL or a compatible standalone GL context is unavailable, the pipeline leaves the source frame unchanged and reports the fallback state.
+The studio starts with `active_scene = None` and a black canvas; saved scene names are not restored on launch. The Cyber Crawler scene and its dedicated FABRIK module have been removed. The scene library includes Neon Contour Sketch, which caches OpenCV Canny contours from the loaded photo, orders contour paths with a nearest-neighbor endpoint walk and reveals the paths with two Gaussian bloom layers.
+
+Clownfish, Plush Kitten and Ocean Drive preview copies use half-density character grids and preview Gaussian blur radii; F10/F12 switches to the untouched full-resolution source modules. The four ModernGL atmosphere shaders are Snowfall, Rainier Mood, Matrix Rain and God Rays. The selected program is applied after scene/photo rendering. If ModernGL or a compatible standalone GL context is unavailable, the pipeline leaves the source frame unchanged and reports the fallback state.
 
 The Zel Deneme 1.py and 2.py concepts are hosted as engine-owned frame producers in `scenes/experimental_sources.py`; they do not create a second Pygame window or event loop. Missing `kar.jpg` artwork is replaced by a deterministic procedural winter texture, with ASCII conversion for the kaleidoscope scene. Windows media-session support is optional and its watcher is stopped when the scene exits.
 
-Cyber Crawler is an engine scene whose articulated leg chains are solved with the existing `effects.fabrik:fabrik_step` implementation.
+The `Canlı Kod Paneli`, `Kinetik Şarkı Sözleri`, `Bas Şok Dalgası` and `Otomatik Yönetmen` controls are composed by the engine's final `post_process` stage. Audio-driven features use system loopback capture when enabled.
