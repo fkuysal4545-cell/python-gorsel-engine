@@ -28,6 +28,7 @@ class ContourRevealScene(Scene):
         self.reveal.update(dt)
 
     def draw(self,surface):
+        self.reveal.set_theme(self.engine.settings.values.get('theme','CYBERPUNK'))
         self.reveal.draw(surface)
         font=pygame.font.Font(None,18)
         status="F10 WALLPAPER EXPORT  F11 BORDERLESS PREVIEW  DROP PHOTO"
