@@ -14,6 +14,7 @@ from core.timeline import Timeline
 from core.wallpaper_publisher import WallpaperPublisher
 from core.studio import SettingsStore, StudioMenu
 from core.plugin_loader import PluginManager
+from core.themes import ThemeManager
 
 BAYER_4X4 = (
     np.array([
@@ -312,7 +313,7 @@ class VisualEngine:
         pygame.init()
         self.settings = SettingsStore()
         self.fps = int(fps)
-        self.export_format = self.settings.values.get('export_format','portrait')
+        self.export_format = self.settings.values.get('export_format','landscape')
         if self.export_format == 'portrait': width,height=540,960
         self.w = int(width)
         self.h = int(height)
@@ -359,6 +360,7 @@ class VisualEngine:
         self._publisher_font = pygame.font.Font(None, 22)
         self.studio_menu = StudioMenu()
         self.plugin_manager = PluginManager(self)
+        self.theme_manager = ThemeManager(self.settings.values.get("theme","CYBERPUNK"))
         self._atmosphere_time = 0.0
         self.stem_state = {}
 
@@ -650,6 +652,7 @@ class VisualEngine:
                 from core.studio import StudioMenu
                 key=StudioMenu.THEME_KEYS[index[1]]
                 self.settings.values["theme"]=key
+                self.theme_manager.select(key)
                 if scene is not None and hasattr(scene,"theme") and hasattr(scene.theme,"select"):scene.theme.select(key)
                 self.settings.save()
                 return
@@ -685,12 +688,6 @@ class VisualEngine:
             if kind=="plugin":
                 plugin=self.plugin_manager.plugins.get(index[1])
                 if plugin is not None:self.plugin_manager.set_enabled(index[1],not plugin.enabled)
-                return
-            if kind=="atmosphere":
-                choices=StudioMenu.ATMOSPHERES
-                current=self.settings.values.get("atmosphere","Kapalı")
-                self.settings.values["atmosphere"]=choices[(choices.index(current)+1)%len(choices)] if current in choices else choices[0]
-                self.settings.save()
                 return
             if kind=="action":
                 action=index[1]
@@ -819,8 +816,12 @@ class VisualEngine:
                         percent=min(99,int(exporter.frames/max(1,target*exporter.fps)*100)) if target else 0
                         label=self._publisher_font.render(f'Rendering: {percent:02d}%',True,(100,245,220))
                         self.screen.blit(label,(self.w-label.get_width()-18,18))
+                if not is_master:
+                    tint=pygame.Surface(self.screen.get_size(),pygame.SRCALPHA)
+                    tint.fill((*self.theme_manager.current["primary"],18))
+                    self.screen.blit(tint,(0,0))
                 self.plugin_manager.draw(self.screen)
-                self._draw_atmosphere(self.screen,dt)
+                if type(self.active_scene).__name__!="ASCIIEyeScene":self._draw_atmosphere(self.screen,dt)
                 effects=self.settings.values.get("effects",{})
                 is_master=type(self.active_scene).__name__=="MasterShowcase" if self.active_scene is not None else False
                 if effects.get("VHS Glitch",False) and not is_master:
