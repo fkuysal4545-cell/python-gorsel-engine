@@ -240,7 +240,8 @@ class WallpaperPublisher:
 
     def poll(self):
         with self._lock:
-            return {"state":self.state,"status":self.status,"error":self.error,"release_path":str(self.release_path) if self.release_path else None,"captured_frames":len(self.frames)}
+            progress=min(100,int(self.elapsed/max(0.001,self.duration)*100)) if self.duration else 0
+            return {"state":self.state,"status":self.status,"error":self.error,"release_path":str(self.release_path) if self.release_path else None,"captured_frames":len(self.frames),"progress":progress}
 
     def close(self, wait=False):
         queue_ref=None
