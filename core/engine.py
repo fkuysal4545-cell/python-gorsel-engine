@@ -501,6 +501,16 @@ class VisualEngine:
         if self.active_scene is None:
             return False
         scene_name = type(self.active_scene).__name__
+        profile=self.settings.values
+        duration=profile.get("duration","12s")
+        if duration=="Manuel":
+            duration=12
+        else:
+            duration=int(str(duration).rstrip("s"))
+        sizes={"720p":(1280,720),"1080p":(1920,1080),"2K":(2560,1440),"4K":(3840,2160)}
+        self.wallpaper_publisher.width,self.wallpaper_publisher.height=sizes.get(profile.get("quality","1080p"),(1920,1080))
+        self.wallpaper_publisher.fps=int(profile.get("export_fps",60))
+        self.wallpaper_publisher.duration=float(duration)
         return self.wallpaper_publisher.start(scene_name)
 
     def _studio_action(self, index):
@@ -608,6 +618,7 @@ class VisualEngine:
                     if self.active_scene is not None:
                         self.active_scene.handle_event(event)
                 self.step(dt)
+                self.clean_capture=bool(self.wallpaper_publisher.state=="capturing" and self.settings.values.get("clean_export",True))
                 if self.active_scene is not None:
                     self.active_scene.draw(self.screen)
                 else:
