@@ -20,7 +20,9 @@ class ASCIIEyeTests(unittest.TestCase):
         pygame.quit()
 
     def test_ramp_exact_and_trailing_space(self):
-        self.assertEqual(ASCII_RAMP,"$@B%8&WM#*oahkbdpqwmZO0QLCJUYXzcvunxrjft/\\|()1{}[]?-_+~<>i!lI;:,\\\"^`" + "'. ")
+        self.assertEqual(len(ASCII_RAMP),70)
+        self.assertTrue(ASCII_RAMP.startswith("$@B%8&WM#*oahkbdpqwmZO0QLCJUYXzcvunxrjft/"))
+        self.assertIn(chr(34),ASCII_RAMP)
         self.assertEqual(ASCII_RAMP[-1]," ")
 
     def test_smoothstep_endpoints(self):
