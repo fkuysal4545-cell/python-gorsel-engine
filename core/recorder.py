@@ -159,6 +159,8 @@ class VideoRecorder:
         except Exception:
             pass
         region = self.client_area_for_pid(target_pid)
+        if target_pid and region is None:
+            raise RuntimeError("Harici sahnenin görünür pencere alanı bulunamadı. Sahnenin penceresini açıp yeniden deneyin.")
         if region is None:
             x = user32.GetSystemMetrics(76)
             y = user32.GetSystemMetrics(77)
