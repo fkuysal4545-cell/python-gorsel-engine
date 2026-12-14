@@ -62,6 +62,12 @@ class MasterShowcase(Scene):
         self.mesh_colors=[(30,95,130),(30,95,130),(20,155,190),(20,155,190),(55,115,190),(55,115,190)]
         self.media_thread=None; self.media_stop=threading.Event()
 
+    def on_resize(self,width,height):
+        self.positions[:,0]%=max(1,width)
+        self.positions[:,1]%=max(1,height)
+        self.rain_drops[:,0]%=max(1,width)
+        self.rain_drops[:,1]%=max(1,height)
+
     def seed_all(self):
         random.seed(self.seed); np.random.seed(self.seed)
 
@@ -131,7 +137,7 @@ class MasterShowcase(Scene):
         self.presets.apply(preset)
         name=self.presets.current['palette']
         if name in self.theme.names:
-            self.theme.index=self.theme.names.index(name)
+            self.theme.select(name)
         effects=self.presets.current['effects']
         self.media_loader.set_effects(ascii_mode=effects.get('ascii',False),snow=effects.get('snow',True),post=effects.get('post',True))
         self.vhs=effects.get('vhs',False)
