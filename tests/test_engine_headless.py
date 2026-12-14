@@ -21,13 +21,11 @@ class QAProbeScene(Scene):
 
 
 class HeadlessEngineTests(unittest.TestCase):
-    @classmethod
-    def setUpClass(cls):
+    def setUp(self):
         pygame.init()
         pygame.display.set_mode((1, 1))
 
-    @classmethod
-    def tearDownClass(cls):
+    def tearDown(self):
         pygame.quit()
 
     def test_frame_is_not_black(self):
@@ -39,7 +37,6 @@ class HeadlessEngineTests(unittest.TestCase):
         pixels = pygame.surfarray.array3d(engine.screen)
         self.assertGreater(float(np.std(pixels)), 0.0)
         self.assertGreater(int(pixels.max()), 0)
-        pygame.quit()
 
     def test_dt_is_clamped_and_substeps_bounded(self):
         pygame.init()
@@ -51,7 +48,6 @@ class HeadlessEngineTests(unittest.TestCase):
         self.assertLessEqual(engine.last_frame_dt, 0.05)
         self.assertLessEqual(steps, 8)
         self.assertLessEqual(engine.last_substep_count, 8)
-        pygame.quit()
 
     def test_repeated_step_memory_is_bounded(self):
         pygame.init()
@@ -69,7 +65,6 @@ class HeadlessEngineTests(unittest.TestCase):
         second = tracemalloc.get_traced_memory()[0]
         tracemalloc.stop()
         self.assertLess(second - first, 256 * 1024)
-        pygame.quit()
 
 
 if __name__ == "__main__":
