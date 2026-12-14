@@ -624,7 +624,7 @@ def draw_minimap(img, p, t):
 
 
 # =============================================================== frame
-def render(t, preview_fast=False):
+def render(t):
     p = params(t)
     img = np.zeros((H, W, 3), np.float32)
     sy = draw_sky(img, p, t)
@@ -652,7 +652,7 @@ def render(t, preview_fast=False):
     Yl = 0.55 * img.max(axis=2) + 0.45 * (0.30 * img[..., 0] + 0.55 * img[..., 1] + 0.15 * img[..., 2])
     cY = cv2.resize(Yl, (C, R), interpolation=cv2.INTER_AREA)
     cRGB = cv2.resize(img, (C, R), interpolation=cv2.INTER_AREA)
-    Lb = cv2.GaussianBlur(cY, (0, 0), 1.2 if preview_fast else 2.0)
+    Lb = cv2.GaussianBlur(cY, (0, 0), 2.0)
     L = np.clip(np.maximum(cY + 0.55 * (cY - Lb), 0) ** 0.85 * 1.15, 0, 1.4)
     # title
     flash = 0.0
@@ -674,7 +674,7 @@ def render(t, preview_fast=False):
     idx = idx_density(np.clip(L, 0, 1.4), t)
     idx = np.where(scr, idx_random(t, 18), idx)
     L = np.where(scr, 0.95, L)
-    cRGBs = cv2.GaussianBlur(cRGB, (0, 0), 0.8 if preview_fast else 1.2)
+    cRGBs = cv2.GaussianBlur(cRGB, (0, 0), 1.2)
     mx = np.maximum(cRGBs.max(axis=2, keepdims=True), 0.10)
     chroma = np.clip(cRGBs / mx, 0, 1) ** 1.35
     bright = np.clip(0.30 + 1.05 * L, 0, 1.25)[..., None]
@@ -692,7 +692,7 @@ def render(t, preview_fast=False):
     h2 = cv2.resize(main, (W // 2, H // 2), interpolation=cv2.INTER_AREA)
     h4 = cv2.resize(h2, (W // 4, H // 4), interpolation=cv2.INTER_AREA)
     up = lambda a: cv2.resize(a, (W, H), interpolation=cv2.INTER_LINEAR)
-    bl = 0.16 * up(cv2.GaussianBlur(h2, (0, 0), 1.5 if preview_fast else 2.0)) + 0.22 * up(cv2.GaussianBlur(h2, (0, 0), 4.0 if preview_fast else 7.0)) + 0.30 * up(cv2.GaussianBlur(h4, (0, 0), 6.0 if preview_fast else 10.0))
+    bl = 0.16 * up(cv2.GaussianBlur(h2, (0, 0), 2.0)) + 0.22 * up(cv2.GaussianBlur(h2, (0, 0), 7.0)) + 0.30 * up(cv2.GaussianBlur(h4, (0, 0), 10.0))
     out = 1.0 - (1.0 - np.clip(main, 0, 1)) * (1.0 - np.clip(bl, 0, 0.9))
     out *= (0.96 + 0.04 * np.cos(np.arange(H) * 2 * math.pi / 3.0))[:, None, None].astype(np.float32)
     vig = 1 - 0.35 * (((XX - 360) / 420) ** 2 + ((YY - 330) / 480) ** 2)
@@ -829,9 +829,9 @@ def panel(t, frame, nrays, S):
 fnt_t = ImageFont.truetype(F_MONO, 13)
 
 
-def frame_image(fi, preview_fast=False):
+def frame_image(fi):
     t = fi / FPS
-    art, nrays, S = render(t, preview_fast=preview_fast)
+    art, nrays, S = render(t)
     pil = Image.fromarray(art)
     d = ImageDraw.Draw(pil)
     d.ellipse((593, 26, 601, 34), fill=(255, 96, 140))
