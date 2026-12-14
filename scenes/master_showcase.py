@@ -41,6 +41,9 @@ class MasterShowcase(Scene):
         self.media=MediaHUD()
         self.media_loader=MediaLoader()
         self.media_error=None
+        self.rain_density=0.0
+        self.rain_drops=np.column_stack((np.random.uniform(0,engine.w,240),np.random.uniform(0,engine.h,240))).astype(np.float32)
+        self._vocal_cooldown=0.0
         self.audio=LoopbackCapture(self.onset,callback=self.stems.process)
         self.exporter=None
         self.shader=ShaderPipeline()
@@ -92,7 +95,10 @@ class MasterShowcase(Scene):
                 self.media_error=str(exc)
         if e.type==pygame.KEYDOWN:
             if e.key==pygame.K_F5: self.new_seed()
-            elif e.key==pygame.K_t: self.theme.next()
+            elif e.key==pygame.K_t:
+                self.theme.next()
+                self.engine.settings.values['theme']=self.theme.names[self.theme.index]
+                self.engine.settings.save()
             elif e.key==pygame.K_d: self.dither=not self.dither
             elif e.key==pygame.K_g: self.glitch=not self.glitch
             elif e.key==pygame.K_v: self.vhs=not self.vhs
@@ -132,9 +138,15 @@ class MasterShowcase(Scene):
         self.vhs=effects.get('vhs',False)
         self.dither=effects.get('dither',False)
         self.glitch=self.presets.current['glitch_strength']>0.0
+        self.rain_density=self.presets.current['rain_density']
+        image_path=self.presets.current['background_image']
+        if image_path:
+            self.media_loader.load(image_path)
+        self.engine.settings.values['theme']=self.theme.names[self.theme.index]
+        self.engine.settings.save()
 
     def export_preset(self):
-        self.presets.apply({'name':'Paylasilan Preset','palette':self.theme.names[self.theme.index],'snow_density':0.35 if self.media_loader.snow_enabled else 0.0,'rain_density':0.0,'glitch_strength':0.5 if self.glitch else 0.0,'effects':{'ascii':self.media_loader.ascii_mode,'snow':self.media_loader.snow_enabled,'post':self.media_loader.post_enabled,'vhs':self.vhs,'dither':self.dither}})
+        self.presets.apply({'name':'Paylasilan Preset','palette':self.theme.names[self.theme.index],'snow_density':0.35 if self.media_loader.snow_enabled else 0.0,'rain_density':self.rain_density,'glitch_strength':0.5 if self.glitch else 0.0,'effects':{'ascii':self.media_loader.ascii_mode,'snow':self.media_loader.snow_enabled,'post':self.media_loader.post_enabled,'vhs':self.vhs,'dither':self.dither}})
         return self.presets.save()
 
     def update(self,dt):
@@ -155,16 +167,27 @@ class MasterShowcase(Scene):
         self.matrix.set_source("audio",min(1.0,self.audio_energy*5))
         values=self.matrix.update(dt,{"zoom":1.0,"speed":1.0})
         self.rotation+=dt*values["speed"]*self.director_state["particle_speed"]
-        self.positions+=self.velocities*dt*values["speed"]
+        self.positions+=self.velocities*dt*values["speed"]*self.director_state["particle_speed"]
         self.positions[:,0]%=self.engine.w; self.positions[:,1]%=self.engine.h
         self.velocities+=np.column_stack((np.sin(self.positions[:,1]*.008+self.time),np.cos(self.positions[:,0]*.007-self.time))).astype(np.float32)*dt*13
         self.velocities*=.995
+        self.rain_drops[:,1]+=dt*620
+        expired=self.rain_drops[:,1]>self.engine.h
+        self.rain_drops[expired,0]=np.random.uniform(0,self.engine.w,int(expired.sum()))
+        self.rain_drops[expired,1]=0
+        self._vocal_cooldown=max(0.0,self._vocal_cooldown-dt)
+        if self.stem_state.get('vocals',0.0)>.78 and self._vocal_cooldown<=0:
+            self.theme.next()
+            self._vocal_cooldown=2.5
         if self.glitch and audio_state["onset"]: self.engine.post.trigger_glitch(5)
         if self.director.enabled and self.director_state["glitch"]>.65: self.engine.post.trigger_glitch(3)
 
     def draw(self,surface):
         c=self.theme.current
         surface.fill(c["background"])
+        rain_count=int(len(self.rain_drops)*self.rain_density)
+        for x,y in self.rain_drops[:rain_count].astype(np.int32):
+            pygame.draw.line(surface,(65,120,155),(int(x),int(y)),(int(x)-2,int(y)+12),1)
         self.grid.build(self.positions)
         pairs=self.grid.pairs(self.positions,82)
         for i,j in pairs[:2500]:
@@ -175,6 +198,11 @@ class MasterShowcase(Scene):
         r=int(min(surface.get_size())*.16*(1+.05*math.sin(self.time*2))*self.director_state["zoom"])
         self.engine.renderer.render_mesh(surface,self.vertices,self.faces,self.mesh_colors,rot=(self.rotation*.63,self.rotation,self.rotation*.31),offset=(0,0,4.8),wireframe=True,outline=c["accent"])
         render_metaballs(surface,self.time,resolution=(150,94))
+        if self.director.enabled and self.director_state['tunnel']>.08:
+            pulse=self.director_state['tunnel']
+            for ring in range(7):
+                radius=int((ring+1)*min(surface.get_size())*.075*(1+pulse*.7)+math.sin(self.time*4+ring)*8)
+                pygame.draw.circle(surface,c['accent'],center,radius,1)
         for k in range(3): pygame.draw.circle(surface,c["accent"],center,int(r*(1+k*.16)),1)
         for i in range(12):
             a=self.rotation+i*math.tau/12
@@ -225,6 +253,10 @@ def main():
     else:
         scene=MasterShowcase(engine)
     engine.set_scene(scene)
+    if hasattr(scene,'theme'):
+        saved_theme=engine.settings.values.get('theme')
+        if saved_theme in scene.theme.names:
+            scene.theme.index=scene.theme.names.index(saved_theme)
     if hasattr(scene,'director'):
         scene.director.enabled=bool(engine.settings.values.get('director',False))
         scene.lyrics.enabled=bool(engine.settings.values.get('lyrics',False))
