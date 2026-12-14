@@ -699,6 +699,9 @@ class VisualEngine:
         if hasattr(scene,"lyrics"):scene.lyrics.enabled=bool(effects.get("Kinetik Şarkı Sözleri",False))
         self.settings.values["watermark"]=bool(effects.get("Phlox Filigranı",effects.get("Engine by Phlox Filigranı",True)))
 
+    def _draw_atmosphere(self, surface, dt):
+        return self._apply_gpu_atmosphere(surface, dt)
+
     def _apply_gpu_atmosphere(self, surface, dt):
         mode = self.settings.values.get("atmosphere", "Kapalı")
         if mode == "Kapalı":
@@ -1082,7 +1085,7 @@ class VisualEngine:
                 active_v9=[name for name in ("Kim Asendorf Pixel Sorting","3D Derinlik Paralaksı","Bas Şok Dalgası","Sinematik VHS","Kavisli CRT","Renkli ASCII","Bayer Dithering","Ping-Pong Işık Tüneli") if v9_effects.get(name,False)]
                 if not self.current_image_path:
                     active_v9=[name for name in active_v9 if name!="3D Derinlik Paralaksı"]
-                self._apply_gpu_atmosphere(self.scene_surface, dt)
+                self._draw_atmosphere(self.scene_surface,dt)
                 if v9_effects.get("Yağmurlu Pencere Camı",False):
                     try:
                         if self.rain_glass is None:
