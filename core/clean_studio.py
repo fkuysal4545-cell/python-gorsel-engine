@@ -140,11 +140,13 @@ class CleanStudio:
                                        target_pid=target_pid, aspect_mode=self.aspect_mode)
             self.notify("Saf pencere görüntüsü kaydediliyor · 60 FPS hedefi", 4)
         except Exception as exc:
+            self.bar = True
             self.notify("Ekran kaydı başlatılamadı: " + str(exc), 6)
 
     def stop_recording(self):
         try:
             path = self.recorder.stop()
+            self.bar = True
             if path and path.is_file():
                 if self.audio_enabled and self.recorder.audio_error:
                     self.notify("Video kaydedildi, sistem sesi alınamadı.", 6)
