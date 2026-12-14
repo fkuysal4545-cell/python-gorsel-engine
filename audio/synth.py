@@ -54,6 +54,10 @@ class SynthEngine:
         envelope[-release_count:] = np.linspace(1.0, 0.0, release_count, dtype=np.float32)
         samples = np.clip(wave * envelope * self.volume * np.clip(energy, 0.15, 1.8), -1.0, 1.0)
         pcm = np.asarray(samples * 32767.0, dtype=np.int16)
+        mixer_info = pygame.mixer.get_init()
+        mixer_channels = mixer_info[2] if mixer_info else 1
+        if mixer_channels > 1:
+            pcm = np.repeat(pcm[:, None], mixer_channels, axis=1)
         return pygame.sndarray.make_sound(pcm.copy())
 
     def play_note(self, midi_note, energy=1.0):
