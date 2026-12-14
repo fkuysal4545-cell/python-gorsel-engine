@@ -373,6 +373,7 @@ class VisualEngine:
         self.global_exporter = None
         self.theme_manager = ThemeManager(self.settings.values.get("theme","CYBERPUNK"))
         self._atmosphere_time = 0.0
+        self._atmosphere_surface=pygame.Surface((self.w,self.h),pygame.SRCALPHA).convert_alpha()
         self.stem_state = {}
 
     def set_scene(self, scene):
@@ -600,8 +601,10 @@ class VisualEngine:
         if mode=="Kapalı":return
         self._atmosphere_time+=dt
         width,height=surface.get_size()
-        overlay=pygame.Surface((width,height),pygame.SRCALPHA)
-        rng=random.Random(42)
+        if self._atmosphere_surface.get_size()!=(width,height):
+            self._atmosphere_surface=pygame.Surface((width,height),pygame.SRCALPHA).convert_alpha()
+        overlay=self._atmosphere_surface
+        overlay.fill((0,0,0,0))
         count=max(35,width*height//18000)
         if mode=="Loş Kar":
             for i in range(count):
