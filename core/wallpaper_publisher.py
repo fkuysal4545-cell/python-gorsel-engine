@@ -36,7 +36,8 @@ class WallpaperPublisher:
 
     @staticmethod
     def slugify(value):
-        text=re.sub(r"[^a-zA-Z0-9_-]+","_",str(value).strip()).strip("_").lower()
+        value=re.sub(r"(?<!^)(?=[A-Z])","_",str(value).strip())
+        text=re.sub(r"[^a-zA-Z0-9_-]+","_",value).strip("_").lower()
         return text or "creative_scene"
 
     @staticmethod
@@ -206,7 +207,7 @@ class WallpaperPublisher:
             metadata_path=folder/"project.json"
             self._write_mp4(video_path,self._loop_frames(payloads))
             self._write_preview(preview_path,payloads)
-            title=str(scene_name).replace("_"," ").replace("."," ").strip().title()
+            title=re.sub(r"(?<!^)(?=[A-Z])"," ",str(scene_name)).replace("_"," ").replace("."," ").strip().title()
             metadata=self.project_metadata(title,video_path.name)
             metadata_path.write_text(json.dumps(metadata,ensure_ascii=False,indent=2),encoding="utf-8")
             with self._lock:

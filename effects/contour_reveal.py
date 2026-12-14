@@ -129,7 +129,7 @@ class ContourReveal:
         consumed=0
         scale_x=target[0]/self.original.shape[1]
         scale_y=target[1]/self.original.shape[0]
-        endpoint=None
+        endpoints=[]
         for path in self.contours:
             if consumed>=points_budget:
                 break
@@ -140,11 +140,11 @@ class ContourReveal:
                 mapped[:,0]=np.rint(sampled[:,0]*scale_x+offset[0]).astype(np.int32)
                 mapped[:,1]=np.rint(sampled[:,1]*scale_y+offset[1]).astype(np.int32)
                 pygame.draw.lines(surface,(20,210,230),False,mapped.tolist(),1)
-                endpoint=tuple(mapped[-1])
+                endpoints.append(tuple(mapped[-1]))
             consumed+=len(path)
-        if endpoint:
-            pygame.draw.circle(surface,(210,255,255),endpoint,4)
-            pygame.draw.circle(surface,(45,230,255),endpoint,10,1)
+        for endpoint in endpoints:
+            pygame.draw.circle(surface,(210,255,255),endpoint,3)
+            pygame.draw.circle(surface,(45,230,255),endpoint,8,1)
 
     def _draw_fill(self,surface,target,offset):
         if self.fill_progress<=0:

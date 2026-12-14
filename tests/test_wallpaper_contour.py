@@ -100,4 +100,12 @@ class EngineWallpaperControlsTests(unittest.TestCase):
         engine.active_scene=scene
         self.assertTrue(engine._start_wallpaper_capture())
         self.assertEqual(engine.wallpaper_publisher.poll()["state"],"capturing")
-        engine.wallpaper_publisher.close()
+        engine.wallpaper_publisher.close(wait=True)
+
+    def test_f11_borderless_preview_toggles_and_restores_size(self):
+        engine=VisualEngine(160,120,fps=24)
+        original=(engine.w,engine.h)
+        self.assertTrue(engine.toggle_borderless_preview())
+        self.assertTrue(engine.borderless_preview)
+        self.assertFalse(engine.toggle_borderless_preview())
+        self.assertEqual((engine.w,engine.h),original)
