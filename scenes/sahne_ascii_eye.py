@@ -133,7 +133,10 @@ class ASCIIEyeScene(Scene):
             pixels[:,:,1]+=iris_glow*8.0
             pixels[:,:,2]+=iris_glow*2.0
             rgb=np.clip(pixels,0,255).astype(np.uint8)
-            pygame.surfarray.blit_array(surface,rgb)
+            eye_surface=pygame.surfarray.make_surface(rgb)
+            if eye_surface.get_size()!=surface.get_size():
+                eye_surface=pygame.transform.smoothscale(eye_surface,surface.get_size())
+            surface.blit(eye_surface,(0,0))
 
         if self.invert_mix>.03 and not rendered_gpu:
             overlay=pygame.Surface(surface.get_size(),pygame.SRCALPHA)
