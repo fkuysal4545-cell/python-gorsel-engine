@@ -90,3 +90,5 @@ On Windows, `KUR_VE_EXE_YAP.bat` installs dependencies, preflights the source re
 - The inspected `divyashrma18` repositories have no licence files at the inspected revisions. Their code/assets are not copied. Obtain permission before redistributing their source.
 
 See [the full source/licence audit](docs/THIRD_PARTY_SOURCES.md) and [engineering learnings](docs/LEARNINGS.md).
+
+- Preview-only Gaussian blur tuning lives in `scenes/renderers/`; the byte-for-byte original files under `third_party/` remain untouched and continue to be the source references for attribution and the live code panel.
