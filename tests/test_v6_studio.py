@@ -54,6 +54,6 @@ class V6StudioTests(unittest.TestCase):
         pygame.init()
         pygame.display.set_mode((1,1))
     def test_studio_menu_headless(self):
-        menu=StudioMenu();menu.toggle();menu.draw(pygame.Surface((400,450)),SettingsStore().values,[]);self.assertEqual(menu.hit_test(next(rect.center for rect,row in menu.row_rects if row[0]=="scene")),("scene",0))
+        menu=StudioMenu();menu.toggle();menu.draw(pygame.Surface((400,450)),SettingsStore().values,[]);self.assertEqual(menu.hit_test(next(rect.center for rect,row in menu.row_rects if row[0]=="scene")),("scene",0));self.assertEqual(len(menu.TABS),4);self.assertEqual(len(menu.THEMES),10);self.assertEqual(len(menu.ATMOSPHERES),10)
 
 if __name__=="__main__":unittest.main()
