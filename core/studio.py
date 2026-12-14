@@ -24,7 +24,7 @@ def load_tr_font(size,bold=False):
 
 class SettingsStore:
     DEFAULTS={
-        "scene":"ClownfishScene","color_theme":"Orijinal (Temasız)","theme":"ORIGINAL",
+        "scene":None,"color_theme":"Orijinal (Temasız)","theme":"ORIGINAL",
         "director":False,"lyrics":False,"fullscreen":False,"clean_export":True,
         "duration":"12s","quality":"1080p","export_fps":60,"export_format":"landscape",
         "fit_mode":"Fit","audio_source":"Sistem Sesi","watermark":True,"image_zoom":1.0,
@@ -169,7 +169,7 @@ class GlassControlPanel:
                     pygame.draw.rect(surface,(23,65,82,210),rect.inflate(-4,-5),border_radius=8)
                     surface.blit(self.small.render(row[-1],True,(224,242,248)),(rect.x+10,rect.y+10))
                 elif kind=="scene":
-                    active=settings.get("scene")==("ASCIIEyeScene","BlackHoleScene","CyberCrawlerScene","LiquidChromeScene","ContourRevealScene","OceanDriveScene","GlowingLiliesScene","UpsideDownScene","GothamNoirScene","TitanOmnitrixScene")[row[1]]
+                    active=settings.get("scene")==("ClownfishScene","CrimsonEyeSourceScene","BlackHoleScene","StarNestScene","ChristmasCatMusicBoxScene","ASCIIHeart30LanguagesScene","PlushKitten3DScene","OceanDrive1986SourceScene","TwoOfUsScene")[row[1]]
                     self._draw_toggle(surface,rect,row[2],active)
                 elif kind=="theme":
                     active=settings.get("color_theme","Orijinal (Temasız)")==row[2]
