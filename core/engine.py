@@ -843,7 +843,7 @@ class VisualEngine:
                     tint=pygame.Surface(self.screen.get_size(),pygame.SRCALPHA)
                     tint.fill((*self.theme_manager.current["primary"],18))
                     self.screen.blit(tint,(0,0))
-                self.plugin_manager.draw(self.screen)
+                if type(self.active_scene).__name__ not in ("MasterShowcase","ASCIIEyeScene"):self.plugin_manager.draw(self.screen)
                 if type(self.active_scene).__name__!="ASCIIEyeScene":self._draw_atmosphere(self.screen,dt)
                 is_master=type(self.active_scene).__name__=="MasterShowcase" if self.active_scene is not None else False
                 clean_hud=bool(self.clean_capture or (self.active_scene is not None and getattr(self.active_scene,"recording",False)) or self.global_exporter is not None)
