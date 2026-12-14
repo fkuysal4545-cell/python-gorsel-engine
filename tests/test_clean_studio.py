@@ -169,6 +169,7 @@ def test_image_binding_after_python_restarts_scene(tmp_path):
 
     studio = CleanStudio.__new__(CleanStudio)
     studio.engine = EngineStub()
+    studio.force_wide = False
     studio.pending_image_path = None
     studio.pending_preview = None
     studio.notice = ""
