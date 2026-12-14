@@ -18,8 +18,14 @@ class SettingsStore:
             data=json.loads(self.path.read_text(encoding="utf-8"))
             if isinstance(data,dict):
                 self.values.update(data)
-                effects=self.values.get("effects")
-                if not isinstance(effects,dict):self.values["effects"]={}
+                effects=dict(self.values.get("effects",{}))
+                if isinstance(data.get("effects"),dict):
+                    effects.update(data["effects"])
+                else:
+                    effects["Otomatik Yönetmen"]=bool(self.values.get("director",False))
+                    effects["Kinetik Şarkı Sözleri"]=bool(self.values.get("lyrics",False))
+                    effects["Engine by Phlox Filigranı"]=bool(self.values.get("watermark",True))
+                self.values["effects"]=effects
         except (OSError,ValueError,TypeError):pass
         return dict(self.values)
     def save(self):
@@ -88,7 +94,8 @@ class StudioMenu:
                     label=self.small.render(row[1],True,(70,220,225))
                     surface.blit(label,(rect.x+5,rect.y+5))
                 elif row[0]=="scene":
-                    active=settings.get("scene","MasterShowcase").lower().replace(" ","") in (row[2].lower().replace(" ",""),"mastershowcase" if row[1]==0 else "")
+                    scene_names=("MasterShowcase","ContourRevealScene","FractalNatureScene","ASCIIEyeScene")
+                    active=settings.get("scene","MasterShowcase")==scene_names[row[1]]
                     self._checkbox(surface,rect,row[2],active)
                 elif row[0]=="effect":
                     self._checkbox(surface,rect,row[1],row[2])
