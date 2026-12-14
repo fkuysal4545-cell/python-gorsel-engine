@@ -18,30 +18,32 @@ Tek tıkla kurulum ve EXE derlemesi için `KUR_VE_EXE_YAP.bat` dosyasına çift 
 
 | Tuş / hareket | İşlev |
 |---|---|
-| TAB | Fareyle kontrol panelini aç / kapat |
-| I | ASCII Eye ters ton modunu aç / kapat |
-| R | Contour Reveal animasyonunu baştan başlat |
-| W | Engine by Phlox filigranını aç / kapat |
-| N | Medya kar efektini aç / kapat |
-| F5 | Yeni rastgele seed |
-| F9 | Ping-pong görüntü geri beslemesini aç / kapat |
-| F10 | Wallpaper Engine paketi yakalamayı başlat / bitir |
-| F11 | Kenarlıksız masaüstü önizlemesi |
-| F12 | MP4 kaydını başlat / bitir |
+| TAB | Dört sekmeli kontrol panelini aç / kapat |
 | SPACE | Zaman çizelgesini duraklat / sürdür |
+| F10 | Wallpaper Engine paketini başlat / bitir |
+| F11 | Kenarlıksız tam ekran önizlemesi |
+| F12 | MP4 kaydını başlat / bitir |
 | ESC | Uygulamadan çık |
-| Fare tekerleği | Medya önizlemesinde yakınlaştır / uzaklaştır |
+| Fare tekerleği | Desteklenen medya önizlemesinde yakınlaştır / uzaklaştır |
 | Sürükle-Bırak | Görsel veya JSON preset yükle |
-| M / L | Otomatik Yönetmen / Kinetik Şarkı Sözleri |
-| D / G / V / H | Bayer / Glitch / VHS / GPU shader |
-| A / P / T | ASCII / medya post efekti / tema değiştir |
+
+Sahne, tema, efekt, atmosfer ve kayıt tercihleri için harf kısayolu gerekmez; TAB panelindeki sekmeler ve anahtarlar kullanılır.
+
+## Dört sekmeli Frosted Glass kontrol paneli
+
+- **Sahneler:** Master Showcase, Contour Reveal, Fraktal Doğa, ASCII Eye ve plugins/ klasöründeki eklentiler.
+- **Temalar:** Cyberpunk Neon, Gothic Noir, Matrix Terminal, Amber CRT, Vaporwave Sunset, Arctic Frost, Blood Moon, Retro GameBoy, Solar Flare ve Midnight Synth.
+- **Efekt & Atmosfer:** Dokuz efekt anahtarı ve Kapalı, Loş Kar, Siberpunk Yağmur, Matrix Dijital Yağmuru, Ateş Kıvılcımları, Kozmik Yıldızlar, Büyülü Ateşböcekleri, Sinematik Işık Hüzmeleri, Sakura / Kızıl Yapraklar, Şimşek ve Fırtına modları.
+- **Kayıt & Dışa Aktar:** Yatay 16:9 PC / Dikey 9:16 Reels-TikTok, 12/20/30/60 saniye veya Manuel, 720p/1080p/2K/4K, 30/60 FPS, temiz kayıt, görsel/preset seçimi, MP4 ve Wallpaper Engine çıktısı.
+
+Panel, sahne görüntüsünün düşük çözünürlükte küçültülüp yeniden büyütülmesiyle elde edilen gerçek zamanlı yumuşatılmış arka planı, koyu yarı saydam katmanı, ince kenarlığı ve toggle anahtarlarını kullanır.
 
 
-## V6.1 Phlox marka ve paketleme
+## V6.2 Phlox Studio UI ve paketleme
 
 - Pencere başlığı `Phlox Visual Studio // V6.0` olarak ayarlanır.
 - Çok boyutlu neon geometrik ICO, `assets/generate_icon.py` tarafından Pillow ile oluşturulur ve `assets/phlox_icon.ico` olarak kaydedilir.
-- Pencere ikonu Pygame'e yüklenir; TAB menüsünde PHLOX VISUAL STUDIO başlığı ve açılıp kapanabilen Engine by Phlox imzası bulunur.
+- Pencere ikonu Pygame'e yüklenir; TAB panelinde dört sekmeli buzlu cam kontrol arayüzü ve açılıp kapanabilen Engine by Phlox imzası bulunur.
 - `core/ffmpeg_utils.py`, önce `imageio_ffmpeg.get_ffmpeg_exe()`, sonra PATH FFmpeg yolunu dener.
 - `run_engine.py`, konsolsuz PyInstaller modunda stdout/stderr None ise güvenli stream sağlar.
 - `build_exe.py`, `PhloxStudio.exe` üretir ve pygame, numpy, OpenCV, soundcard, WinRT, ModernGL, imageio-ffmpeg ve syncedlyrics verilerini toplamayı dener.
@@ -49,7 +51,7 @@ Tek tıkla kurulum ve EXE derlemesi için `KUR_VE_EXE_YAP.bat` dosyasına çift 
 
 ## Kayıt ayarları
 
-TAB menüsünde temiz kayıt, 12/20/30/60 saniye veya Manuel süre, 720p/1080p/2K/4K kalite, 30/60 FPS, Fill/Fit ve ses kaynağı tercihi bulunur. Ayarlar `settings.json` içine kaydedilir. Temiz kayıt açıkken Master Showcase HUD, FPS ve kod açıklama panelini dışa aktarılan görüntüden çıkarır. Süreli MP4 kayıtları hedef kare sayısına ulaşınca otomatik kapanır.
+TAB > Kayıt & Dışa Aktar sekmesinde kadraj, temiz kayıt, 12/20/30/60 saniye veya Manuel süre, 720p/1080p/2K/4K kalite ve 30/60 FPS seçilir. Dikey kadraj seçildiğinde uygulama önizleme penceresi 540x960 boyutuna geçer; MP4 ve Wallpaper Engine çıktısı seçilen yönü korur. Ayarlar `settings.json` içine kaydedilir. Temiz kayıt açıkken Master Showcase HUD, FPS ve kod açıklama panelini dışa aktarılan görüntüden çıkarır. Süreli MP4 kayıtları hedef kare sayısına ulaşınca otomatik kapanır.
 
 Not: Manuel MP4 kaydı F12 ile başlatılıp tekrar F12 ile bitirilir. Sistem sesi loopback kaydı desteklenen Windows ses cihazına bağlıdır. Ses kaynağı menüsündeki Mikrofon/Oto-Ritim tercihlerinin kaynak yönlendirmesi bu sürümde henüz ayrı capture backend'lerine bağlanmış değildir.
 
@@ -68,7 +70,7 @@ F10 seçili süre/kalite/FPS ayarlarıyla sahne yakalar ve `wallpaper_release/<s
 - `core/presets.py`: JSON preset yükleme/doğrulama/dışa aktarma; örnekler `presets/` içinde.
 - `core/auto_director.py`: ses kontrol değerlerinden kamera ve efekt parametreleri.
 - `effects/fractals.py`, `scenes/sahne_fraktal.py`: L-System ve Mandelbulb tabanlı fraktal sahne.
-- `scenes/sahne_ascii_eye.py`: NumPy vektörize 3D göz/iris gölgelendirmesi, yumuşak fare takibi, otomatik göz kırpma, amber ASCII rampası ve I ile ters ton modu. TAB > Sahne Değiştir üzerinden erişilir; F10/F12 motor kayıt akışını kullanır.
+- `scenes/sahne_ascii_eye.py`: NumPy vektörize 3D göz/iris gölgelendirmesi, yumuşak fare takibi, otomatik göz kırpma ve amber ASCII rampası. TAB > Sahneler üzerinden erişilir; F12 MP4 kaydını kullanır.
 - `core/studio.py`: kalıcı ayarlar ve PyInstaller resource path.
 - `core/exporter.py`: kare/FPS tabanlı MP4 ve FFmpeg ses mux.
 
