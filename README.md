@@ -63,6 +63,7 @@ F10 seçili süre/kalite/FPS ayarlarıyla sahne yakalar ve `wallpaper_release/<s
 - `core/presets.py`: JSON preset yükleme/doğrulama/dışa aktarma; örnekler `presets/` içinde.
 - `core/auto_director.py`: ses kontrol değerlerinden kamera ve efekt parametreleri.
 - `effects/fractals.py`, `scenes/sahne_fraktal.py`: L-System ve Mandelbulb tabanlı fraktal sahne.
+- `scenes/sahne_ascii_eye.py`: NumPy vektörize 3D göz/iris gölgelendirmesi, yumuşak fare takibi, otomatik göz kırpma, amber ASCII rampası ve I ile ters ton modu. TAB > Sahne Değiştir üzerinden erişilir; F10/F12 motor kayıt akışını kullanır.
 - `core/studio.py`: kalıcı ayarlar ve PyInstaller resource path.
 - `core/exporter.py`: kare/FPS tabanlı MP4 ve FFmpeg ses mux.
 
