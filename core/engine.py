@@ -826,9 +826,6 @@ class VisualEngine:
                 from scenes.experimental_sources import (
                     ASCIIKaleidoscopeScene, LastNightOfYearScene, CyberCrawlerScene,
                 )
-                from scenes.experimental_sources import (
-                    ASCIIKaleidoscopeScene, LastNightOfYearScene, CyberCrawlerScene,
-                )
                 from scenes.sahne_black_hole import BlackHoleScene
                 from scenes.sahne_star_nest import StarNestScene
                 classes=(
@@ -938,6 +935,7 @@ class VisualEngine:
                 ClownfishScene, CrimsonEyeSourceScene, BlackHoleScene, StarNestScene,
                 ChristmasCatMusicBoxScene, ASCIIHeart30LanguagesScene,
                 PlushKitten3DScene, OceanDrive1986SourceScene, TwoOfUsScene,
+                ASCIIKaleidoscopeScene, LastNightOfYearScene, CyberCrawlerScene,
             ]
             current=type(scene)
             position=next((i for i,item in enumerate(scenes) if item is current),-1)
