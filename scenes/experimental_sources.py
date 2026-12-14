@@ -94,6 +94,9 @@ class _SourceFrameScene(Scene):
         self.scene_frame.blit(self.background, (0, 0))
         for x, y, speed, size, alpha in self.snow:
             pygame.draw.rect(self.scene_frame, (205, 220, 240), (int(x), int(y), size, size))
+        if getattr(self, "current_song", ""):
+            song = pygame.font.SysFont("consolas", 12, bold=True).render("♪ " + self.current_song[:46], True, (210, 238, 220))
+            self.scene_frame.blit(song, (14, 14))
         if self.glitch:
             for _ in range(3):
                 gy = self.rng.randrange(0, self.scene_height - 20)
