@@ -549,6 +549,7 @@ class VisualEngine:
         scene=self.active_scene
         if scene is None:return
         scene.vhs=bool(effects.get("VHS Glitch",False))
+        scene.glitch=bool(effects.get("VHS Glitch",False))
         scene.dither=bool(effects.get("Bayer Dithering",False))
         scene.feedback=bool(effects.get("Ping-Pong Tünel",False))
         if hasattr(scene,"shader_enabled"):
@@ -568,23 +569,65 @@ class VisualEngine:
         width,height=surface.get_size()
         overlay=pygame.Surface((width,height),pygame.SRCALPHA)
         rng=random.Random(42)
+        count=max(35,width*height//18000)
         if mode=="Loş Kar":
-            for _ in range(max(30,width*height//18000)):
-                x=rng.randrange(width);y=(rng.randrange(height)+int(self._atmosphere_time*22))%height
-                pygame.draw.circle(overlay,(185,215,235,rng.randrange(35,100)),(x,y),rng.choice((1,1,2)))
-        elif mode in ("Siberpunk Yağmur","Matrix Yağmuru"):
-            color=(60,210,230,95) if mode=="Siberpunk Yağmur" else (55,255,115,105)
-            for _ in range(max(35,width*height//14000)):
-                x=rng.randrange(width);y=(rng.randrange(height)+int(self._atmosphere_time*260))%height
-                pygame.draw.line(overlay,color,(x,y),(x-2,y+12),1)
+            for i in range(count):
+                x=(i*73+int(self._atmosphere_time*(8+i%13)))%width
+                y=(i*127+int(self._atmosphere_time*(18+i%22)))%height
+                pygame.draw.circle(overlay,(185,215,235,75),(x,y),1+(i%4==0))
+        elif mode in ("Siberpunk Yağmur","Matrix Dijital Yağmuru"):
+            color=(60,210,230,100) if mode=="Siberpunk Yağmur" else (55,255,115,115)
+            for i in range(count*2):
+                x=(i*47+int(self._atmosphere_time*17))%width
+                y=(i*83+int(self._atmosphere_time*240))%height
+                pygame.draw.line(overlay,color,(x,y),(x-3,y+15),1)
         elif mode=="Ateş Kıvılcımları":
-            for _ in range(max(25,width*height//20000)):
-                x=rng.randrange(width);y=height-((rng.randrange(height)+int(self._atmosphere_time*95))%height)
-                pygame.draw.circle(overlay,(255,rng.randrange(90,210),45,rng.randrange(55,150)),(x,y),rng.choice((1,2,3)))
+            for i in range(count):
+                x=(i*97+int(math.sin(self._atmosphere_time+i)*18))%width
+                y=height-((i*131+int(self._atmosphere_time*(55+i%45)))%height)
+                pygame.draw.circle(overlay,(255,120+i%90,35,110),(x,y),1+i%3)
         elif mode=="Kozmik Yıldızlar":
-            for _ in range(max(45,width*height//12000)):
-                x=rng.randrange(width);y=rng.randrange(height)
-                pygame.draw.circle(overlay,(130,165,255,rng.randrange(35,125)),(x,y),rng.choice((1,1,2)))
+            for i in range(count*2):
+                x=(i*139)%width
+                y=(i*83)%height
+                pulse=int(45+45*(.5+.5*math.sin(self._atmosphere_time*1.7+i)))
+                pygame.draw.circle(overlay,(145,175,255,pulse),(x,y),1+i%2)
+        elif mode=="Büyülü Ateşböcekleri":
+            for i in range(max(18,count//2)):
+                x=int((i*97+math.sin(self._atmosphere_time*.55+i)*38)%width)
+                y=int((i*67+math.cos(self._atmosphere_time*.42+i*1.7)*30)%height)
+                pulse=int(35+125*(.5+.5*math.sin(self._atmosphere_time*2.1+i)))
+                pygame.draw.circle(overlay,(130,255,170,pulse//3),(x,y),9)
+                pygame.draw.circle(overlay,(185,255,190,pulse),(x,y),2)
+        elif mode=="Sinematik Işık Hüzmeleri":
+            origin=(width//2,-height//5)
+            for i in range(13):
+                spread=int((i-6)*width*.085)
+                points=[origin,(width//2+spread,-height//5),(width//2+spread*2,height)]
+                pygame.draw.polygon(overlay,(135,190,255,12+int(8*(.5+.5*math.sin(self._atmosphere_time+i)))),points)
+        elif mode=="Sakura / Kızıl Yapraklar":
+            for i in range(count//2+12):
+                x=int((i*89+math.sin(self._atmosphere_time*.7+i)*42)%width)
+                y=int((i*113+self._atmosphere_time*(24+i%23))%height)
+                cx,cy=x,y
+                color=(245,120+i%65,150,125)
+                pygame.draw.ellipse(overlay,color,(cx-4,cy-2,9,5))
+                pygame.draw.line(overlay,(255,205,210,100),(cx-3,cy),(cx+3,cy),1)
+        elif mode=="Şimşek ve Fırtına":
+            phase=self._atmosphere_time%6.5
+            flash=0
+            if .22<phase<.34:flash=95
+            elif .41<phase<.47:flash=55
+            if flash:
+                overlay.fill((170,205,255,flash))
+                x=int(width*(.36+.08*math.sin(self._atmosphere_time*3)))
+                points=[(x,0),(x-18,height//5),(x+8,height//5+18),(x-22,height//2),(x+26,height//2-12),(x+5,height)]
+                pygame.draw.lines(overlay,(230,245,255,245),False,points,3)
+                pygame.draw.lines(overlay,(145,210,255,130),False,points,8)
+            for i in range(count):
+                x=(i*43+int(self._atmosphere_time*95))%width
+                y=(i*97+int(self._atmosphere_time*330))%height
+                pygame.draw.line(overlay,(155,190,225,90),(x,y),(x-3,y+12),1)
         surface.blit(overlay,(0,0))
 
     def _studio_action(self, index):
