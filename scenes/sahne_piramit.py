@@ -184,3 +184,14 @@ class CyberpunkPyramidScene(Scene):
 
 def np_any_inactive(active):
     return bool((~active).any())
+
+
+def main():
+    from core.engine import VisualEngine
+    engine = VisualEngine(960, 640, "NEON PYRAMID // Creative Coding Engine V3.0", fps=30)
+    engine.set_scene(CyberpunkPyramidScene(engine))
+    engine.run()
+
+
+if __name__ == "__main__":
+    main()
