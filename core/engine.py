@@ -877,16 +877,20 @@ class VisualEngine:
                         action=self.studio_menu.hit_test(event.pos)
                         if action is not None:
                             self._studio_action(action)
+                    elif event.type == pygame.MOUSEBUTTONDOWN and event.button == 3 and self.studio_menu.open and self.studio_menu.tab==4:
+                        action=self.studio_menu.hit_test(event.pos)
+                        if action is not None and action[0] in ("gallery_load","gallery_delete"):
+                            self._studio_action(("gallery_delete",action[1]))
                     elif event.type == pygame.MOUSEBUTTONDOWN and event.button == 1:
                         self.mouse_dragging = True
-                        self.mouse_position = event.pos
+                        self.mouse_position = (int(event.pos[0]*self.w/max(1,self.screen.get_width())),int(event.pos[1]*self.h/max(1,self.screen.get_height())))
                     elif event.type == pygame.MOUSEBUTTONUP and event.button == 1:
                         self.mouse_dragging = False
                     elif event.type == pygame.MOUSEMOTION:
-                        self.mouse_position = event.pos
+                        self.mouse_position = (int(event.pos[0]*self.w/max(1,self.screen.get_width())),int(event.pos[1]*self.h/max(1,self.screen.get_height())))
                         if self.mouse_dragging:
                             dx, dy = self.mouse_delta
-                            self.mouse_delta = (dx + event.rel[0], dy + event.rel[1])
+                            self.mouse_delta = (dx + event.rel[0]*self.w/max(1,self.screen.get_width()), dy + event.rel[1]*self.h/max(1,self.screen.get_height()))
                     if self.active_scene is not None:
                         if event.type!=pygame.KEYDOWN or event.key==pygame.K_F12:
                             if not (event.type==pygame.MOUSEWHEEL and self.studio_menu.open and self.studio_menu.rect.collidepoint(pygame.mouse.get_pos())):
@@ -894,9 +898,9 @@ class VisualEngine:
                 self.step(dt)
                 self.clean_capture=bool((self.wallpaper_publisher.state=="capturing" or self.global_exporter is not None) and self.settings.values.get("clean_export",True))
                 if self.active_scene is not None:
-                    self.active_scene.draw(self.screen)
+                    self.active_scene.draw(self.scene_surface)
                 else:
-                    self.screen.fill((0, 0, 0))
+                    self.scene_surface.fill((0,0,0))
                 if self.active_scene is not None and getattr(self.active_scene,'recording',False):
                     exporter=getattr(self.active_scene,'exporter',None)
                     if exporter is not None:
@@ -904,31 +908,31 @@ class VisualEngine:
                         target={'12s':12,'20s':20,'30s':30,'60s':60}.get(duration,0)
                         percent=min(99,int(exporter.frames/max(1,target*exporter.fps)*100)) if target else 0
                         label=self._publisher_font.render(f'Rendering: {percent:02d}%',True,(100,245,220))
-                        self.screen.blit(label,(self.w-label.get_width()-18,18))
+                        self.scene_surface.blit(label,(self.w-label.get_width()-18,18))
                 if type(self.active_scene).__name__ not in ("MasterShowcase","ASCIIEyeScene"):
-                    tint=pygame.Surface(self.screen.get_size(),pygame.SRCALPHA)
+                    tint=pygame.Surface(self.scene_surface.get_size(),pygame.SRCALPHA).convert_alpha()
                     tint.fill((*self.theme_manager.current["primary"],18))
-                    self.screen.blit(tint,(0,0))
-                if type(self.active_scene).__name__ not in ("MasterShowcase","ASCIIEyeScene"):self.plugin_manager.draw(self.screen)
-                if type(self.active_scene).__name__!="ASCIIEyeScene":self._draw_atmosphere(self.screen,dt)
+                    self.scene_surface.blit(tint,(0,0))
+                if type(self.active_scene).__name__ not in ("MasterShowcase","ASCIIEyeScene"):self.plugin_manager.draw(self.scene_surface)
+                if type(self.active_scene).__name__!="ASCIIEyeScene":self._draw_atmosphere(self.scene_surface,dt)
                 is_master=type(self.active_scene).__name__=="MasterShowcase" if self.active_scene is not None else False
                 clean_hud=bool(self.settings.values.get("clean_export",True) and (self.clean_capture or (self.active_scene is not None and getattr(self.active_scene,"recording",False)) or self.global_exporter is not None))
                 if not is_master and type(self.active_scene).__name__!="ASCIIEyeScene" and self.settings.values.get("watermark",True) and not clean_hud:
                     mark=self._publisher_font.render("Engine by Phlox",True,(150,190,205))
                     mark.set_alpha(125)
-                    self.screen.blit(mark,(self.w-mark.get_width()-16,self.h-28))
+                    self.scene_surface.blit(mark,(self.w-mark.get_width()-16,self.h-28))
                 effects=self.settings.values.get("effects",{})
                 if effects.get("VHS Glitch",False) and not is_master and type(self.active_scene).__name__!="ASCIIEyeScene":
                     self.post.trigger_glitch(1)
-                    self.post.apply_vhs_glitch(self.screen)
+                    self.post.apply_vhs_glitch(self.scene_surface)
                 if effects.get("Bayer Dithering",False) and not is_master and type(self.active_scene).__name__!="ASCIIEyeScene":
                     palette=getattr(getattr(self.active_scene,"theme",None),"current",{}).get("palette",((0,0,0),(70,180,210),(245,245,255)))
-                    self.post.apply_bayer_dither(self.screen,palette,22)
-                if effects.get("CRT Çizgileri",False) and not is_master and type(self.active_scene).__name__!="ASCIIEyeScene":self.post.apply_crt(self.screen)
-                if effects.get("Ping-Pong Tünel",False) and not is_master and type(self.active_scene).__name__!="ASCIIEyeScene":self.post.apply_feedback(self.screen,True)
+                    self.post.apply_bayer_dither(self.scene_surface,palette,22)
+                if effects.get("CRT Çizgileri",False) and not is_master and type(self.active_scene).__name__!="ASCIIEyeScene":self.post.apply_crt(self.scene_surface)
+                if effects.get("Ping-Pong Tünel",False) and not is_master and type(self.active_scene).__name__!="ASCIIEyeScene":self.post.apply_feedback(self.scene_surface,True)
                 if self.global_exporter is not None:
                     try:
-                        self.global_exporter.write(self.screen)
+                        self.global_exporter.write(self.scene_surface)
                         duration=self.settings.values.get("duration","12s")
                         target={"12s":12,"20s":20,"30s":30,"60s":60}.get(duration,0)
                         if target and self.global_exporter.frames>=target*self.global_exporter.fps:
@@ -939,15 +943,24 @@ class VisualEngine:
                         except Exception:pass
                         self.global_exporter=None
                         self.hot_reload_error=f"MP4: {type(exc).__name__}: {exc}"
-                self.wallpaper_publisher.capture(self.screen,dt)
-                self.studio_menu.draw(self.screen,self.settings.values,self.plugin_manager.snapshot())
+                self.wallpaper_publisher.capture(self.scene_surface,dt)
+                if self.studio_menu.open and self.studio_menu.tab==4:
+                    self._gallery_frame=self.scene_surface.copy()
+                self.screen.fill((0,0,0))
+                if self.scene_surface.get_size()==self.screen.get_size():
+                    self.screen.blit(self.scene_surface,(0,0))
+                else:
+                    pygame.transform.smoothscale(self.scene_surface,self.screen.get_size(),self._present_surface)
+                    self.screen.blit(self._present_surface,(0,0))
+                gallery_rows=self.gallery_entries if self.studio_menu.tab==4 else None
+                self.studio_menu.draw(self.screen,self.settings.values,self.plugin_manager.snapshot(),gallery_rows)
                 publish_state = self.wallpaper_publisher.poll()
                 if publish_state["state"] in ("capturing", "processing", "complete", "error"):
                     label = self._publisher_font.render(f"WALLPAPER {publish_state.get('progress',0):02d}%  " + publish_state["status"][:80], True, (110, 245, 225))
-                    panel = pygame.Surface((min(self.w - 20, label.get_width() + 24), 34), pygame.SRCALPHA)
+                    panel = pygame.Surface((min(self.screen.get_width() - 20, label.get_width() + 24), 34), pygame.SRCALPHA).convert_alpha()
                     panel.fill((2, 8, 18, 190))
-                    self.screen.blit(panel, (10, self.h - 44))
-                    self.screen.blit(label, (20, self.h - 37))
+                    self.screen.blit(panel, (10, self.screen.get_height() - 44))
+                    self.screen.blit(label, (20, self.screen.get_height() - 37))
                 pygame.display.flip()
                 self.frame_count += 1
         finally:
