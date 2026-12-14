@@ -41,3 +41,10 @@ Verified lessons from the Python Görsel Engine project. Measured results and de
 - Interactive controls: left mouse hold = speed-reactive vortex, right mouse hold = gravity well, double left click = expanding shockwave.
 - Authored starting parameters: 8,000 particles, field scale 0.0032, drag 0.992 per nominal 60 Hz frame, speed cap 245 px/s. These are initial artistic settings, not benchmark-proven optima. Actual FPS and memory must be measured on the target GPU/CPU before making performance claims.
 - Added headless coverage for field finiteness, numerical divergence, force modes, 8,000-particle update/draw and mouse interactions. CI result must be inspected before claiming cloud validation.
+
+
+### Follow-up numerical review
+
+- The scalar vorticity sign was checked against the definition ∂v_y/∂x − ∂v_x/∂y and corrected. The headless numerical test now compares the analytic expression with centered finite differences.
+- Particle raster accumulation now uses a reusable uint32 accumulation buffer before clamping to uint8. Direct accumulation into uint8 could wrap on dense pixels instead of saturating, producing incorrect dark speckles.
+- The scene keeps a static background grid visible by additive compositing of the persistent particle trail. The full-size bloom target is cached to avoid allocating a new full-resolution Surface each frame.
