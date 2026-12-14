@@ -95,7 +95,7 @@ See [the full source/licence audit](docs/THIRD_PARTY_SOURCES.md) and [engineerin
 
 ## V12 render and post-process pipeline
 
-The studio starts with `active_scene = None` and a black canvas; saved scene names are not restored on launch. The Cyber Crawler scene and its dedicated FABRIK module have been removed. The scene library includes Neon Contour Sketch, which caches OpenCV Canny contours from the loaded photo, orders contour paths with a nearest-neighbor endpoint walk and reveals the paths with two Gaussian bloom layers.
+The studio starts with `active_scene = None` and a black canvas; saved scene names are not restored on launch. The Cyber Crawler scene and its scene implementation have been removed; the reusable FABRIK inverse-kinematics helper remains available to legacy solver tests. The scene library includes Neon Contour Sketch, which caches OpenCV Canny contours from the loaded photo, orders contour paths with a nearest-neighbor endpoint walk and reveals the paths with two Gaussian bloom layers.
 
 Clownfish, Plush Kitten and Ocean Drive preview copies use half-density character grids and preview Gaussian blur radii; F10/F12 switches to the untouched full-resolution source modules. The four ModernGL atmosphere shaders are Snowfall, Rainier Mood, Matrix Rain and God Rays. The selected program is applied after scene/photo rendering. If ModernGL or a compatible standalone GL context is unavailable, the pipeline leaves the source frame unchanged and reports the fallback state.
 
