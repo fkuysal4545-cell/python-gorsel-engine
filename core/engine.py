@@ -402,7 +402,6 @@ class VisualEngine:
         self._publisher_font = pygame.font.Font(None, 22)
         self.studio_menu = StudioMenu()
         self.code_panel = None
-        self.soft_atmosphere = None
         self.v9_pipeline = None
         self.gpu_shader = None
         self.atmosphere_shader = None
