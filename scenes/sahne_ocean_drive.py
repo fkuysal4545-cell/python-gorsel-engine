@@ -29,7 +29,7 @@ class OceanDriveScene(Scene):
                 cv_line=(int(cx-w*.13),sy,int(cx+w*.13),sy)
                 if self.cv2 is not None:self.cv2.line(sky,(cv_line[0],cv_line[1]),(cv_line[2],cv_line[3]),(10,8,30),max(1,int(h*.008)))
                 else:pygame.draw.line(surface,(10,8,30),cv_line[:2],cv_line[2:],2)
-        glow=(sun* np.array([1.0,.28,.35],np.float32)[None,None,:]*255)
+        glow=(sun[...,None]*np.array([1.0,.28,.35],np.float32)[None,None,:]*255)
         sky=np.clip(sky.astype(np.float32)+glow,0,255).astype(np.uint8)
         road=sky.copy()
         for row in range(horizon,h):
