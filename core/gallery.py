@@ -73,8 +73,10 @@ class GalleryVault:
         folder = self.root / entry_id
         folder.mkdir(parents=True, exist_ok=False)
         try:
-            thumb = pygame.transform.smoothscale(surface, self.thumbnail_size)
-            pygame.image.save(thumb, str(folder / "thumb.png"))
+            scale=min(self.thumbnail_size[0]/surface.get_width(),self.thumbnail_size[1]/surface.get_height())
+            size=(max(1,int(surface.get_width()*scale)),max(1,int(surface.get_height()*scale)))
+            thumb=pygame.transform.smoothscale(surface,size)
+            pygame.image.save(thumb,str(folder/"thumb.png"))
             media_loader = getattr(scene, "media_loader", None)
             image_path = getattr(media_loader, "source_path", None)
             payload = {
