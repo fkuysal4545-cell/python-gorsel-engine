@@ -1,0 +1,45 @@
+from pathlib import Path
+from urllib.request import Request, urlopen
+import shutil
+import pygame
+
+ROOT = Path(__file__).resolve().parent
+FONT_DIR = ROOT / "fonts"
+FONTS = {
+    "Inter-Medium.ttf": "https://raw.githubusercontent.com/google/fonts/main/ofl/inter/Inter%5Bopsz%2Cwght%5D.ttf",
+    "JetBrainsMono-Regular.ttf": "https://raw.githubusercontent.com/google/fonts/main/ofl/jetbrainsmono/JetBrainsMono%5Bwght%5D.ttf",
+}
+
+def download_fonts(timeout=8):
+    FONT_DIR.mkdir(parents=True, exist_ok=True)
+    results = {}
+    for name, url in FONTS.items():
+        target = FONT_DIR / name
+        if target.is_file() and target.stat().st_size > 10000:
+            results[name] = target
+            continue
+        try:
+            request = Request(url, headers={"User-Agent": "PhloxVisualStudio/7.0"})
+            with urlopen(request, timeout=timeout) as response:
+                data = response.read()
+            if len(data) < 10000:
+                raise ValueError("font response was unexpectedly small")
+            target.write_bytes(data)
+            results[name] = target
+        except Exception:
+            results[name] = None
+    return results
+
+def resolve_font(name):
+    path = FONT_DIR / name
+    return str(path) if path.is_file() else None
+
+def pygame_font(name, size):
+    path = resolve_font(name)
+    try:
+        return pygame.font.Font(path, size) if path else pygame.font.Font(None, size)
+    except (OSError, pygame.error):
+        return pygame.font.Font(None, size)
+
+if __name__ == "__main__":
+    download_fonts()
