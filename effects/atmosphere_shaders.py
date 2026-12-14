@@ -159,7 +159,7 @@ class AtmosphereShaders:
             self.ctx = moderngl.create_standalone_context(require=330)
             self.buffer = self.ctx.buffer(np.array([-1,-1,1,-1,-1,1,1,1], dtype="f4").tobytes())
             for name, fragment in FRAGMENTS.items():
-                program = self.ctx.program(vertex_shader=VERTEX, fragment_shader=fragment)
+                program = self.ctx.program(vertex_shader=VERTEX, fragment_shader="#version 330\\n" + fragment)
                 program["sourceTex"].value = 0
                 self.programs[name] = program
                 self.vaos[name] = self.ctx.vertex_array(program, [(self.buffer, "2f", "in_pos")])
