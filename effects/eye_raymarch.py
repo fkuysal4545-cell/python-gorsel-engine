@@ -36,7 +36,7 @@ void main() {
         vec3 p = ro + rd*t;
         vec3 n = normalize(p);
         float lid = 0.19 + 0.72*sqrt(max(0.0, 1.0-p.x*p.x));
-        float aperture = smoothstep(lid+0.025, lid-0.025, abs(p.y)+blink*0.82);
+        float aperture = 1.0-smoothstep(lid-0.025, lid+0.025, abs(p.y)+blink*0.82);
         vec2 iris_p = p.xy - look*0.19;
         float r = length(iris_p);
         float angle = atan(iris_p.y, iris_p.x);
