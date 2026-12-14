@@ -31,7 +31,7 @@ class ContourRevealScene(Scene):
         self.reveal.draw(surface)
         font=pygame.font.Font(None,18)
         status="F10 WALLPAPER EXPORT  F11 BORDERLESS PREVIEW  DROP PHOTO"
-        surface.blit(font.render(status,True,(80,205,220)),(18,18))
+        if not getattr(self.engine,"clean_capture",False):surface.blit(font.render(status,True,(80,205,220)),(18,18))
         if self.error:
             surface.blit(font.render(self.error[:100],True,(255,100,120)),(18,40))
 
