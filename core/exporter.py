@@ -1,15 +1,17 @@
 import shutil
 import subprocess
 import wave
+import os
 from pathlib import Path
 import numpy as np
+from core.ffmpeg_utils import get_ffmpeg_exe
 
 class VideoExporter:
     def __init__(self, width=1080, height=1920, fps=60, output_dir="renders"):
         self.width=int(width); self.height=int(height); self.fps=int(fps)
         self.output_dir=Path(output_dir); self.process=None; self.writer=None
         self.path=None; self.video_path=None; self.audio_path=None; self.frames=0
-        self.backend=None; self.ffmpeg=shutil.which("ffmpeg"); self.audio_file=None
+        self.backend=None; self.ffmpeg=get_ffmpeg_exe(); self.audio_file=None
         if min(self.width,self.height,self.fps)<=0: raise ValueError("invalid export profile")
 
     def start(self, filename="showcase.mp4", audio_capture=None):
@@ -90,4 +92,7 @@ class VideoExporter:
             self.mux_error="FFmpeg unavailable; audio remains as WAV sidecar"
             result=self.video_path
         self.path=None
+        if os.name=="nt":
+            try: os.startfile(str(self.output_dir.resolve()))
+            except OSError: pass
         return result
