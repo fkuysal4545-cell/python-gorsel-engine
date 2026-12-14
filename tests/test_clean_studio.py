@@ -98,7 +98,9 @@ def test_missing_winrt_imports_receive_safe_dummy_modules(tmp_path):
     assert "winrt" in created
     try:
         from winrt.windows.media.control import GlobalSystemMediaTransportControlsSessionManager
-        async def request():\n            return await GlobalSystemMediaTransportControlsSessionManager.request_async()\n        result = asyncio.run(request())
+        async def request():
+            return await GlobalSystemMediaTransportControlsSessionManager.request_async()
+        result = asyncio.run(request())
         assert not result
     finally:
         for name in tuple(sys.modules):
