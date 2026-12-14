@@ -86,7 +86,7 @@ On Windows, `KUR_VE_EXE_YAP.bat` installs dependencies, preflights the source re
 - Star Nest (`XlfGRj`): original shader identifies MIT licensing in its source header.
 - Black hole (`tsBXW3`): Shadertoy default CC BY-NC-SA 3.0 Unported terms apply; attribution, non-commercial use and share-alike requirements must be preserved.
 - The numbered `-zel-deneme` source files are from the user's own repository and are retained unchanged.
-- Slava Rybin's **Crawlers** is an artwork reference; a verifiable original source-code repository was not found. The supplied FABRIK solver is preserved in `effects/fabrik.py`, but a visual crawler scene is deliberately not fabricated or attributed to Rybin.
+- **Cyber Crawler** is an original procedural scene built with the repository's `effects/fabrik.py:fabrik_step` solver; it is not represented as a port of Slava Rybin's artwork.
 - The inspected `divyashrma18` repositories have no licence files at the inspected revisions. Their code/assets are not copied. Obtain permission before redistributing their source.
 
 See [the full source/licence audit](docs/THIRD_PARTY_SOURCES.md) and [engineering learnings](docs/LEARNINGS.md).
