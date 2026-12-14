@@ -78,6 +78,8 @@ class V61ReleaseTests(unittest.TestCase):
         menu.draw(surface,settings,[])
         effect_rect=next(rect for rect,row in menu.row_rects if row[0]=="effect" and row[1]=="VHS Glitch")
         self.assertEqual(menu.hit_test(effect_rect.center),("effect","VHS Glitch"))
+        menu.scroll_by(-100)
+        menu.draw(surface,settings,[])
         atmosphere_rect=next(rect for rect,row in menu.row_rects if row[0]=="atmosphere" and row[1]=="Şimşek ve Fırtına")
         self.assertEqual(menu.hit_test(atmosphere_rect.center),("atmosphere","Şimşek ve Fırtına"))
         menu.tab=3
