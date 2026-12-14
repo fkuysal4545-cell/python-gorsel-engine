@@ -11,6 +11,7 @@ SCENE_MODULES=(
     "scenes.source_adapters",
     "scenes.sahne_black_hole",
     "scenes.sahne_star_nest",
+    "scenes.neon_contour_sketch",
 )
 
 def main():
