@@ -16,3 +16,8 @@
 - MediaLoader now offers cached-font ASCII conversion, deterministic snow overlay, and scanline post processing.
 - The showcase now renders a near-plane-clipped 3D wireframe mesh and a low-resolution CPU raymarched smooth-SDF metaball volume.
 - CI validates headless CPU paths. Physical Windows loopback devices, WinRT sessions, GPU drivers, FFmpeg codec availability and target-laptop frame time still require acceptance testing on the user's machine.
+
+- The portrait export path preserves source aspect ratio and letterboxes into 1080x1920 rather than stretching a landscape render.
+- FFmpeg stderr is sent to DEVNULL during raw-frame streaming to avoid pipe backpressure deadlocks; mux diagnostics are captured separately after encoding.
+- Spotify is selected by Windows media session AppUserModelID when present, with the active system media session as a safe fallback.
+- MediaLoader's optional post chain composes scanlines, chromatic dispersion and halation after ASCII/snow rendering.
