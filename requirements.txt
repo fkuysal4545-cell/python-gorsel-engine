@@ -3,4 +3,6 @@ numpy>=1.26
 Pillow>=10.0
 imageio-ffmpeg>=0.5.1
 soundcard>=0.4.3
+winrt-Windows.Media.Control; platform_system == "Windows"
+winrt-Windows.Foundation; platform_system == "Windows"
 pytest>=8.0

@@ -1,4 +1,4 @@
-# V13.1 Clean Studio
+# V13.2 Clean Studio
 
 Sade Python/Pygame oynatıcı ve Wallpaper Engine uyumlu MP4 üreticisi.
 
@@ -17,7 +17,11 @@ Seçilen .py dosyasının klasörü sahne çalışırken çalışma dizini (cwd)
 
 ## Görsel bağlama
 
-Çalışan sahneye JPG, JPEG, PNG veya WEBP sürükleyin ya da GÖRSEL BAĞLA düğmesini kullanın. Yeni görsel PHLOX_IMAGE_PATH ortam değişkenine yazılır; IMAGE_PATH, IMG_PATH, PHOTO_PATH ve SOURCE_IMAGE isimli modül değişkenleri varsa güncellenir ve sahne yeniden başlatılır. Var olmayan görsel dosya yolları için pygame.image.load ve dosya açma çağrıları bağlı görsele yönlendirilir.
+JPG, JPEG, PNG veya WEBP dosyasını Python dosyasından önce veya sonra sürükleyebilirsiniz. Önce görsel bırakılırsa stüdyo önizlemeyi gösterir ve yolu beklemede tutar; ardından .py dosyası bırakıldığında görsel otomatik bağlanarak sahne başlatılır. .py zaten çalışıyorsa yeni görsel anında bağlanır ve sahne yeniden başlatılır. GÖRSEL BAĞLA düğmesi de aynı sıradan bağımsız davranışı kullanır. Yeni görsel PHLOX_IMAGE_PATH ortam değişkenine yazılır; IMAGE_PATH, IMG_PATH, PHOTO_PATH ve SOURCE_IMAGE isimli modül değişkenleri varsa güncellenir ve sahne yeniden başlatılır. Var olmayan görsel dosya yolları için pygame.image.load ve dosya açma çağrıları bağlı görsele yönlendirilir. Örneğin sahne kar.jpg ister ancak bu dosya klasörde yoksa stüdyoya bağlı fotoğraf kullanılır.
+
+## Eksik opsiyonel modüller
+
+Kurulum listesi Windows medya oturumu API'si için winrt-Windows.Media.Control ve winrt-Windows.Foundation paketlerini içerir. Bu paketler yine de bulunamazsa ayrı süreçte çalışan sahnede kaynakta import edilen ve ortamda bulunmayan opsiyonel modüller için güvenli boş mock modüller hazırlanır. Böylece winrt import hatası tek başına sahneyi durdurmaz; gerçek medya oturumu verisi sunulmaz ve bu yedek modüller gerçek WinRT işlevlerinin yerine geçmez.
 
 ## Python dosyası arayüzleri
 

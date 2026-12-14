@@ -2,7 +2,8 @@ import os
 from pathlib import Path
 import numpy as np
 import pygame
-from core.drop_play import DropPlayEngine, resolve_image
+from core.drop_play import DropPlayEngine, resolve_image, install_missing_optional_modules
+from core.clean_studio import CleanStudio
 from core.recorder import VideoRecorder
 
 
@@ -86,3 +87,63 @@ def test_launcher_and_ui_expose_v131_features():
     assert "choose_folder" in ui and "GÖRSEL BAĞLA" in ui and "SES:" in ui
     assert "PHLOX_IMAGE_PATH" in Path("core/drop_play.py").read_text(encoding="utf-8")
     assert "_capture_system_audio" in recorder and "include_loopback=True" in recorder
+
+
+
+def test_missing_winrt_imports_receive_safe_dummy_modules(tmp_path):
+    import asyncio
+    import sys
+    source = "from winrt.windows.media.control import GlobalSystemMediaTransportControlsSessionManager\n"
+    created = install_missing_optional_modules(source, tmp_path)
+    assert "winrt" in created
+    try:
+        from winrt.windows.media.control import GlobalSystemMediaTransportControlsSessionManager
+        async def request():
+            return await GlobalSystemMediaTransportControlsSessionManager.request_async()
+        result = asyncio.run(request())
+        assert not result
+    finally:
+        for name in tuple(sys.modules):
+            if name == "winrt" or name.startswith("winrt."):
+                sys.modules.pop(name, None)
+
+
+def test_image_can_be_selected_before_python_file(tmp_path):
+    image = tmp_path / "preview.png"
+    pygame.image.save(pygame.Surface((12, 8), flags=pygame.SRCALPHA), str(image))
+
+    class EngineStub:
+        path = None
+
+    studio = CleanStudio.__new__(CleanStudio)
+    studio.engine = EngineStub()
+    studio.pending_image_path = None
+    studio.pending_preview = None
+    studio.notice = ""
+    studio.notice_until = 0.0
+    studio.bind_image(image)
+    assert studio.pending_image_path == str(image.resolve())
+    assert studio.pending_preview.get_size() == (12, 8)
+    assert "şimdi .py" in studio.notice
+
+
+def test_image_binding_after_python_restarts_scene(tmp_path):
+    image = tmp_path / "linked.png"
+    pygame.image.save(pygame.Surface((5, 5)), str(image))
+
+    class EngineStub:
+        path = tmp_path / "scene.py"
+        def bind_image(self, path):
+            self.bound = str(path)
+
+    studio = CleanStudio.__new__(CleanStudio)
+    studio.engine = EngineStub()
+    studio.pending_image_path = None
+    studio.pending_preview = None
+    studio.notice = ""
+    studio.notice_until = 0.0
+    studio.bind_image(image)
+    assert studio.engine.bound == str(image.resolve())
+    assert studio.pending_image_path == str(image.resolve())
+    assert studio.pending_preview is None
+    assert "sahne yenilendi" in studio.notice
