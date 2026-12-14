@@ -13,7 +13,7 @@ from core.auto_director import AutoDirector
 from effects.fractals import l_system,mandelbulb,mandelbulb_slice
 from core.studio import SettingsStore,StudioMenu
 from core.engine import VisualEngine
-from scenes.sahne_fraktal import FractalNatureScene
+from scenes.sahne_crawler import CyberCrawlerScene
 
 class V6StudioTests(unittest.TestCase):
     @classmethod
@@ -42,9 +42,9 @@ class V6StudioTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             store=SettingsStore(Path(tmp)/"settings.json");store.values["director"]=True;store.save()
             self.assertTrue(SettingsStore(Path(tmp)/"settings.json").values["director"])
-    def test_fractal_scene_headless(self):
+    def test_cyber_crawler_scene_headless(self):
         engine=VisualEngine(160,120,fps=24)
-        scene=FractalNatureScene(engine)
+        scene=CyberCrawlerScene(engine)
         engine.set_scene(scene)
         scene.update(1/60)
         scene.draw(engine.screen)
