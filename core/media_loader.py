@@ -1,6 +1,7 @@
 from pathlib import Path
 import numpy as np
 import pygame
+from effects.film_optics import apply_halation, apply_chromatic_dispersion
 
 class MediaLoader:
     def __init__(self, ascii_mode=False, snow=False, post=True):
@@ -92,4 +93,6 @@ class MediaLoader:
             for y in range(0, surface.get_height(), 4):
                 pygame.draw.line(overlay, (0, 0, 0, 38), (0, y), (surface.get_width(), y))
             surface.blit(overlay, (0, 0))
+            apply_chromatic_dispersion(surface, amount=1)
+            apply_halation(surface, threshold=205, strength=0.12, radius=14)
         return True
