@@ -36,6 +36,8 @@ class CleanStudio:
         root = Path(sys.executable).resolve().parent if getattr(sys, "frozen", False) else Path(__file__).resolve().parent.parent
         self.recorder = VideoRecorder(root / "exports")
         self.duration, self.quality = "15 sn", "1080p 60FPS"
+        self.aspect_mode = "cover"
+        self.force_wide = False
         self.audio_enabled = True
         self.bar, self.running = True, True
         self.font = make_font(18)
@@ -51,7 +53,7 @@ class CleanStudio:
 
     def load_file(self, path):
         try:
-            self.engine.load(path, self.pending_image_path)
+            self.engine.load(path, self.pending_image_path, force_wide=self.force_wide)
             self.pending_preview = None
             suffix = " · görsel bağlı" if self.pending_image_path else ""
             self.notify("Bağımsız süreç başlatıldı: " + Path(path).name + suffix)
@@ -105,7 +107,7 @@ class CleanStudio:
             self.pending_image_path = str(image_path)
             self.pending_preview = pygame.image.load(str(image_path)).copy()
             if self.engine.path:
-                self.engine.bind_image(image_path)
+                self.engine.bind_image(image_path, force_wide=self.force_wide)
                 self.pending_preview = None
                 self.notify("Görsel bağlandı, bağımsız süreç yeniden başlatıldı: " + image_path.name)
             else:
@@ -129,14 +131,22 @@ class CleanStudio:
 
     def start_recording(self):
         try:
-            self.recorder.start_screen(self.duration.replace(" sn", ""), self.quality, audio=self.audio_enabled)
-            self.notify("Masaüstü kaydı başladı · FFmpeg gdigrab · 60 FPS hedefi", 4)
+            target_pid = self.engine.adapter.process.pid if self.engine.adapter and self.engine.adapter.alive else None
+            self.bar = False
+            self.buttons = []
+            pygame.display.flip()
+            pygame.event.pump()
+            self.recorder.start_screen(self.duration.replace(" sn", ""), self.quality, audio=self.audio_enabled,
+                                       target_pid=target_pid, aspect_mode=self.aspect_mode)
+            self.notify("Saf pencere görüntüsü kaydediliyor · 60 FPS hedefi", 4)
         except Exception as exc:
+            self.bar = True
             self.notify("Ekran kaydı başlatılamadı: " + str(exc), 6)
 
     def stop_recording(self):
         try:
             path = self.recorder.stop()
+            self.bar = True
             if path and path.is_file():
                 if self.audio_enabled and self.recorder.audio_error:
                     self.notify("Video kaydedildi, sistem sesi alınamadı.", 6)
@@ -172,6 +182,9 @@ class CleanStudio:
         for item, width in zip(self.QUALITIES, (86, 58, 91)):
             x = self.button(x, width, item, item == self.quality, ("quality", item))
         x += 3
+        x = self.button(x, 105, "16:9 COVER", self.aspect_mode == "cover", ("aspect", "cover"))
+        x = self.button(x, 88, "ORANI KORU", self.aspect_mode == "fit", ("aspect", "fit"))
+        x = self.button(x, 100, "ZORLA 16:9", self.force_wide, ("force_wide",))
         x = self.button(x, 96, "■ DURDUR" if self.recorder.active else "● KAYIT", self.recorder.active,
                         ("stop" if self.recorder.active else "record",))
         x = self.button(x, 49, "DOSYA", False, ("open",))
@@ -196,6 +209,12 @@ class CleanStudio:
             self.duration = value[1]
         elif value[0] == "quality":
             self.quality = value[1]
+        elif value[0] == "aspect":
+            self.aspect_mode = value[1]
+        elif value[0] == "force_wide":
+            self.force_wide = not self.force_wide
+            if self.engine.path:
+                self.load_file(self.engine.path)
         elif value[0] == "record":
             self.start_recording()
         elif value[0] == "stop":

@@ -1,3 +1,5 @@
+import ctypes
+import ctypes.wintypes
 import os
 import subprocess
 import threading
@@ -25,21 +27,63 @@ class VideoRecorder:
         self.audio_path = None
         self.audio_error = None
         self.capture_mode = "frames"
+        self.aspect_mode = "cover"
+        self.capture_region = None
 
     @property
     def active(self):
         return self.process is not None
 
     @staticmethod
-    def screen_capture_command(size, output, ffmpeg=None, offset=(0, 0)):
+    def client_area_for_pid(pid):
+        if os.name != "nt" or not pid:
+            return None
+        user32 = ctypes.windll.user32
+        try:
+            user32.SetProcessDPIAware()
+        except Exception:
+            pass
+        matches = []
+        enum_callback_type = ctypes.WINFUNCTYPE(ctypes.c_bool, ctypes.c_void_p, ctypes.c_void_p)
+
+        @enum_callback_type
+        def visit(hwnd, extra):
+            if not user32.IsWindowVisible(hwnd) or user32.IsIconic(hwnd):
+                return True
+            owner = ctypes.c_ulong()
+            user32.GetWindowThreadProcessId(hwnd, ctypes.byref(owner))
+            if owner.value != int(pid):
+                return True
+            rect = ctypes.wintypes.RECT()
+            if not user32.GetClientRect(hwnd, ctypes.byref(rect)):
+                return True
+            width = rect.right - rect.left
+            height = rect.bottom - rect.top
+            if width < 2 or height < 2:
+                return True
+            point = ctypes.wintypes.POINT(0, 0)
+            if not user32.ClientToScreen(hwnd, ctypes.byref(point)):
+                return True
+            matches.append((width * height, (point.x, point.y, width, height)))
+            return True
+
+        user32.EnumWindows(visit, 0)
+        return max(matches, key=lambda item: item[0])[1] if matches else None
+
+    @staticmethod
+    def screen_capture_command(region, output, size, ffmpeg=None, aspect_mode="cover"):
         ffmpeg = ffmpeg or imageio_ffmpeg.get_ffmpeg_exe()
+        x, y, width, height = region
+        if aspect_mode == "fit":
+            vf = f"scale={size[0]}:{size[1]}:force_original_aspect_ratio=decrease,pad={size[0]}:{size[1]}:(ow-iw)/2:(oh-ih)/2:black,setsar=1"
+        else:
+            vf = f"scale={size[0]}:{size[1]}:force_original_aspect_ratio=increase,crop={size[0]}:{size[1]},setsar=1"
         return [ffmpeg, "-hide_banner", "-loglevel", "error", "-y",
-                "-f", "gdigrab", "-framerate", "60", "-draw_mouse", "1",
-                "-offset_x", str(offset[0]), "-offset_y", str(offset[1]), "-video_size", f"{size[0]}x{size[1]}",
-                "-i", "desktop", "-an", "-vf", f"scale={size[0]}:{size[1]}",
-                "-r", "60", "-fps_mode", "cfr", "-c:v", "libx264",
-                "-preset", "ultrafast", "-tune", "zerolatency", "-pix_fmt", "yuv420p",
-                "-crf", "16", "-movflags", "+faststart", str(output)]
+                "-f", "gdigrab", "-framerate", "60", "-draw_mouse", "0",
+                "-offset_x", str(x), "-offset_y", str(y), "-video_size", f"{width}x{height}",
+                "-i", "desktop", "-an", "-vf", vf, "-r", "60", "-fps_mode", "cfr",
+                "-c:v", "libx264", "-preset", "ultrafast", "-tune", "zerolatency",
+                "-pix_fmt", "yuv420p", "-crf", "16", "-movflags", "+faststart", str(output)]
 
     def _capture_system_audio(self):
         try:
@@ -80,8 +124,7 @@ class VideoRecorder:
             self.audio_thread.start()
 
     def _start_process(self, args):
-        options = {"stdin": subprocess.PIPE,
-                   "stdout": subprocess.DEVNULL, "stderr": subprocess.PIPE}
+        options = {"stdin": subprocess.PIPE, "stdout": subprocess.DEVNULL, "stderr": subprocess.PIPE}
         if os.name == "nt":
             options["creationflags"] = getattr(subprocess, "CREATE_NO_WINDOW", 0)
         self.process = subprocess.Popen(args, **options)
@@ -105,29 +148,37 @@ class VideoRecorder:
         self._start_process(args)
         self._start_audio(audio)
 
-    def start_screen(self, duration, quality, audio=False):
+    def start_screen(self, duration, quality, audio=False, target_pid=None, aspect_mode="cover"):
         if os.name != "nt":
-            raise OSError("Masaüstü gdigrab kaydı yalnızca Windows üzerinde kullanılabilir.")
+            raise OSError("Windows pencere yakalama yalnızca Windows üzerinde kullanılabilir.")
         if self.active:
             raise RuntimeError("Kayıt zaten açık.")
-        import ctypes
-        offset_x = ctypes.windll.user32.GetSystemMetrics(76)
-        offset_y = ctypes.windll.user32.GetSystemMetrics(77)
-        width = ctypes.windll.user32.GetSystemMetrics(78)
-        height = ctypes.windll.user32.GetSystemMetrics(79)
-        if width < 1 or height < 1:
-            raise RuntimeError("Windows ekran çözünürlüğü okunamadı.")
+        user32 = ctypes.windll.user32
+        try:
+            user32.SetProcessDPIAware()
+        except Exception:
+            pass
+        region = self.client_area_for_pid(target_pid)
+        if target_pid and region is None:
+            raise RuntimeError("Harici sahnenin görünür pencere alanı bulunamadı. Sahnenin penceresini açıp yeniden deneyin.")
+        if region is None:
+            x = user32.GetSystemMetrics(76)
+            y = user32.GetSystemMetrics(77)
+            width = user32.GetSystemMetrics(78)
+            height = user32.GetSystemMetrics(79)
+            region = (x, y, width, height)
+        if region[2] < 1 or region[3] < 1:
+            raise RuntimeError("Yakalanacak pencerenin iç alanı bulunamadı.")
         self.export_dir.mkdir(parents=True, exist_ok=True)
         self.duration = None if duration == "Manuel" else int(duration)
         requested = self.PRESETS.get(quality)
-        self.size = (width, height) if quality == "Orijinal Boyut" else requested
-        self.path = self.export_dir / ("CleanStudio_Screen_" + time.strftime("%Y%m%d_%H%M%S") + ".mp4")
+        self.size = requested or (region[2], region[3])
+        self.aspect_mode = aspect_mode
+        self.capture_region = region
+        self.path = self.export_dir / ("CleanStudio_" + time.strftime("%Y%m%d_%H%M%S") + ".mp4")
         self.capture_mode = "screen"
         ffmpeg = imageio_ffmpeg.get_ffmpeg_exe()
-        args = self.screen_capture_command((width, height), self.path, ffmpeg, (offset_x, offset_y))
-        if self.size != (width, height):
-            scale = args.index("-vf") + 1
-            args[scale] = f"scale={self.size[0]}:{self.size[1]}"
+        args = self.screen_capture_command(region, self.path, self.size, ffmpeg, aspect_mode)
         self._start_process(args)
         self._start_audio(audio)
 
@@ -140,7 +191,7 @@ class VideoRecorder:
         if self.capture_mode == "screen":
             if self.process.poll() is not None:
                 detail = self.process.stderr.read().decode("utf-8", "replace") if self.process.stderr else ""
-                raise RuntimeError(detail or "FFmpeg ekran yakalama süreci beklenmedik şekilde kapandı.")
+                raise RuntimeError(detail or "FFmpeg pencere yakalama süreci beklenmedik şekilde kapandı.")
             if self.duration is not None and self.elapsed() >= self.duration:
                 self.stop()
                 return True
