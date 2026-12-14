@@ -74,8 +74,8 @@ On Windows, `KUR_VE_EXE_YAP.bat` installs dependencies, preflights the source re
 
 ## Rendering and performance notes
 
-- Original source renderers keep their own native frame dimensions and RGB channel order. The engine scales only for window presentation; recording consumes the scene render surface. No engine-generated particle/atmosphere overlay is composited over a source-backed scene, so the original renderer remains the visible scene output.
-- Clownfish, Plush Kitten and Ocean Drive use a two-draw preview cache (`render_stride = 2`) and reduced Gaussian glow radii during live preview. Their original raymarching/coordinate grids remain unchanged. F10/F12 capture switches them to `render_stride = 1` and restores full blur radii; cached preview frames are not reused while capture is active. The Atmosphere tab is retained but does not alter these source scenes until a licensed source implementation is available.
+- Original source renderers keep their own native frame dimensions and RGB channel order. The engine scales only for window presentation; recording consumes the scene render surface. The optional GPU atmosphere shader is composited after scene/photo rendering without modifying the original source renderer.
+- Clownfish, Plush Kitten and Ocean Drive use a two-draw preview cache (`render_stride = 2`) and reduced Gaussian glow radii during live preview. Their original raymarching/coordinate grids remain unchanged. F10/F12 capture switches them to `render_stride = 1` and restores full blur radii; cached preview frames are not reused while capture is active.
 - The Shadertoy shaders require a working OpenGL 3.3 / ModernGL context. GPU rendering and framebuffer readback still have CPU overhead.
 - The 3D Plush Kitten and other NumPy/Pillow source renderers are CPU work. A 60 FPS cap is a target, not a measured guarantee. Performance must be benchmarked on the target Windows laptop and each scene.
 - Linux headless CI cannot verify Windows PyInstaller startup, the Shadertoy network texture download, GPU driver compatibility or sustained 60 FPS.
