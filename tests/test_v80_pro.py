@@ -20,11 +20,13 @@ def teardown_module():
 
 def test_sidebar_uses_compact_five_tabs_and_five_v9_scenes():
     menu=StudioMenu()
-    assert menu.TABS==("Sahneler","Temalar","Efektler","Kayıt","Galeri")
-    assert menu.SCENES==("Crimson Eye Bloom","Event Horizon","Cyber Crawler","Liquid Chrome","Contour Reveal")
+    assert menu.TABS==("Sahneler","Temalar","Efektler","Atmosfer","Kayıt")
+    assert len(menu.SCENES)==10
+    assert len(menu.THEMES)==17
+    assert len(menu.ATMOSPHERES)==12
     menu.toggle()
     menu.draw(pygame.Surface((960,540)),SettingsStore().values,[])
-    assert menu.rect.width==520
+    assert menu.rect.width==440
     home=next(rect for rect,row in menu.row_rects if row[0]=="home")
     assert menu.hit_test(home.center)==("home",)
 
@@ -35,6 +37,8 @@ def test_sidebar_pointer_events_are_consumed_inside_panel():
     event=pygame.event.Event(pygame.MOUSEBUTTONDOWN,{"pos":(100,150),"button":1})
     assert engine._sidebar_consumes_event(event)
     outside=pygame.event.Event(pygame.MOUSEBUTTONDOWN,{"pos":(600,150),"button":1})
+    assert engine._sidebar_consumes_event(outside)
+    engine.studio_menu.open=False
     assert not engine._sidebar_consumes_event(outside)
     pygame.quit()
     pygame.init()

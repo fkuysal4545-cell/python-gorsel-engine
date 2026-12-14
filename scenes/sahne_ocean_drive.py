@@ -24,7 +24,7 @@ class OceanDriveScene(Scene):
         dist=np.sqrt((xx-cx)**2+(yy-sun_y)**2)
         sun=np.clip((w*.13-dist)/3,0,1)
         for stripe in range(7):
-            sy=sun_y+stripe*max(3,int(h*.012))
+            sy=int(sun_y+stripe*max(3,int(h*.012)))
             if sy<horizon and stripe and stripe%2==1:
                 cv_line=(int(cx-w*.13),sy,int(cx+w*.13),sy)
                 if self.cv2 is not None:self.cv2.line(sky,(cv_line[0],cv_line[1]),(cv_line[2],cv_line[3]),(10,8,30),max(1,int(h*.008)))
