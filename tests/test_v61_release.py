@@ -44,12 +44,21 @@ class V61ReleaseTests(unittest.TestCase):
             self.assertEqual(loaded["audio_source"],"Mikrofon")
             self.assertFalse(loaded["watermark"])
 
-    def test_studio_menu_has_all_release_controls(self):
+    def test_sidebar_contains_scenes_effects_and_file_actions(self):
         menu=StudioMenu()
-        self.assertGreaterEqual(len(menu.ITEMS),14)
         menu.toggle()
-        self.assertEqual(menu.hit_test((30,124+13*40)),13)
-        menu.draw(pygame.Surface((480,720)))
+        settings=SettingsStore().values
+        menu.draw(pygame.Surface((480,720)),settings,[])
+        self.assertEqual(len(menu.SCENES),4)
+        self.assertEqual(len(menu.ATMOSPHERES),6)
+        self.assertEqual(len(menu.EFFECTS),9)
+        self.assertEqual(len(menu.ACTIONS),5)
+        effect_rect=next(rect for rect,row in menu.row_rects if row[0]=="effect" and row[1]=="VHS Glitch")
+        self.assertEqual(menu.hit_test(effect_rect.center),("effect","VHS Glitch"))
+        atmosphere_rect=next(rect for rect,row in menu.row_rects if row[0]=="atmosphere")
+        self.assertEqual(menu.hit_test(atmosphere_rect.center),("atmosphere",))
+        menu.scroll_by(-5)
+        self.assertGreaterEqual(menu.scroll,0)
 
     def test_wallpaper_metadata_is_branded_phlox(self):
         metadata=WallpaperPublisher.project_metadata("Phlox Test")
