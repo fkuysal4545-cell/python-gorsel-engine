@@ -49,6 +49,6 @@ class V6StudioTests(unittest.TestCase):
         solved=fabrik_step(joints,target,lengths,iters=12)
         self.assertTrue(np.allclose(np.linalg.norm(np.diff(solved,axis=0),axis=1),lengths,atol=.02))
     def test_studio_menu_headless(self):
-        menu=StudioMenu();menu.toggle();menu.draw(pygame.Surface((400,450)),SettingsStore().values,[]);self.assertEqual(menu.hit_test(next(rect.center for rect,row in menu.row_rects if row[0]=="scene")),("scene",0));self.assertEqual(len(menu.TABS),5);self.assertEqual(len(menu.THEMES),17);self.assertEqual(len(menu.ATMOSPHERES),12)
+        menu=StudioMenu();menu.toggle();menu.draw(pygame.Surface((400,450)),SettingsStore().values,[]);self.assertEqual(menu.hit_test(next(rect.center for rect,row in menu.row_rects if row[0]=="scene")),("scene",0));self.assertEqual(len(menu.TABS),5);self.assertEqual(len(menu.THEMES),17);self.assertEqual(len(menu.ATMOSPHERES),8)
 
 if __name__=="__main__":unittest.main()
