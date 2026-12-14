@@ -14,7 +14,7 @@ class PyInstallerBundleTests(unittest.TestCase):
 
     def test_only_verified_scene_modules_are_hidden_imports(self):
         source=(ROOT/"build_exe.py").read_text(encoding="utf-8")
-        for module in ("scenes.source_adapters","scenes.sahne_black_hole","scenes.sahne_star_nest"):
+        for module in ("scenes.source_adapters","scenes.sahne_black_hole","scenes.sahne_star_nest","scenes.neon_contour_sketch"):
             self.assertIn(module,source)
         for module in ("scenes.sahne_ascii_eye","scenes.sahne_crawler","scenes.sahne_liquid_chrome","scenes.welcome"):
             self.assertNotIn(module,source)
@@ -31,7 +31,9 @@ class PyInstallerBundleTests(unittest.TestCase):
     def test_bootstrap_uses_the_original_clownfish_renderer(self):
         source=(ROOT/"run_engine.py").read_text(encoding="utf-8")
         self.assertIn("from core.engine import VisualEngine",source)
-        self.assertIn("from scenes.source_adapters import ClownfishScene",source)
+        self.assertNotIn("ClownfishScene",source)
+        self.assertNotIn("set_scene(",source)
+        self.assertIn("VisualEngine",source)
         self.assertNotIn("dearpygui",source.lower())
 
     def test_batch_preflights_original_renderers_and_no_dpg(self):
