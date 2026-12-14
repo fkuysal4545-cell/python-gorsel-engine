@@ -926,7 +926,7 @@ class VisualEngine:
                         self.mouse_position = (int(event.pos[0]*self.w/max(1,self.screen.get_width())),int(event.pos[1]*self.h/max(1,self.screen.get_height())))
                     elif event.type == pygame.MOUSEBUTTONUP and event.button == 1:
                         self.mouse_dragging = False
-                        event_consumed=bool(self.studio_menu.open and self.studio_menu.rect.collidepoint(event.pos))
+                        event_consumed=bool(event_consumed or self.studio_menu.open)
                     elif event.type == pygame.MOUSEMOTION:
                         self.mouse_position = (int(event.pos[0]*self.w/max(1,self.screen.get_width())),int(event.pos[1]*self.h/max(1,self.screen.get_height())))
                         if self.mouse_dragging:
