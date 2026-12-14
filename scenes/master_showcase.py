@@ -27,7 +27,7 @@ class MasterShowcase(Scene):
         super().__init__(engine)
         self.seed=int(seed if seed is not None else time.time_ns() & 0xffffffff)
         self.seed_all()
-        self.theme=ThemeManager()
+        self.theme=ThemeManager(engine.settings.values.get("theme","CYBERPUNK"))
         self.matrix=ModulationMatrix()
         self.matrix.add_route("lfo","zoom",0.05,1,(0.9,1.1),0.2)
         self.matrix.add_route("mouse_speed","speed",0.7,1,(0.5,2.5),0.15)
@@ -105,19 +105,13 @@ class MasterShowcase(Scene):
             self.engine.settings.save()
         if e.type==pygame.KEYDOWN:
             if e.key==pygame.K_F5: self.new_seed()
-            elif e.key==pygame.K_t:
-                self.theme.next()
-                self.engine.settings.values['theme']=self.theme.names[self.theme.index]
-                self.engine.settings.save()
-            elif e.key==pygame.K_d: self.dither=not self.dither
-            elif e.key==pygame.K_g: self.glitch=not self.glitch
-            elif e.key==pygame.K_v: self.vhs=not self.vhs
-            elif e.key==pygame.K_F9: self.feedback=not self.feedback; self.engine.post.clear_feedback()
             elif e.key==pygame.K_F12:
                 try:
                     if not self.recording:
                         profile=self.engine.settings.values
-                        sizes={"720p":(720,1280),"1080p":(1080,1920),"2K":(1440,2560),"4K":(2160,3840)}
+                        portrait={"720p":(720,1280),"1080p":(1080,1920),"2K":(1440,2560),"4K":(2160,3840)}
+                        landscape={"720p":(1280,720),"1080p":(1920,1080),"2K":(2560,1440),"4K":(3840,2160)}
+                        sizes=portrait if profile.get("export_format","portrait")=="portrait" else landscape
                         width,height=sizes.get(profile.get("quality","1080p"),(1080,1920))
                         fps=int(profile.get("export_fps",60))
                         self.exporter=VideoExporter(width=width,height=height,fps=fps)
@@ -132,19 +126,6 @@ class MasterShowcase(Scene):
                 except Exception as exc:
                     self.export_error=str(exc); self.recording=False
             elif e.key==pygame.K_SPACE: self.engine.timeline.toggle_pause()
-            elif e.key==pygame.K_h: self.shader_enabled=not self.shader_enabled
-            elif e.key==pygame.K_a: self.media_loader.set_effects(ascii_mode=not self.media_loader.ascii_mode)
-            elif e.key==pygame.K_n: self.media_loader.set_effects(snow=not self.media_loader.snow_enabled)
-            elif e.key==pygame.K_p: self.media_loader.set_effects(post=not self.media_loader.post_enabled)
-            elif e.key==pygame.K_m:
-                self.director.enabled=not self.director.enabled
-                self.engine.settings.values['director']=self.director.enabled
-                self.engine.settings.save()
-            elif e.key==pygame.K_l:
-                self.lyrics.enabled=not self.lyrics.enabled
-                self.engine.settings.values['lyrics']=self.lyrics.enabled
-                self.engine.settings.save()
-            elif e.key==pygame.K_s: self.export_preset()
 
     def apply_preset(self,preset):
         self.presets.apply(preset)
@@ -195,7 +176,6 @@ class MasterShowcase(Scene):
         self.rain_drops[expired,1]=0
         self._vocal_cooldown=max(0.0,self._vocal_cooldown-dt)
         if self.stem_state.get('vocals',0.0)>.78 and self._vocal_cooldown<=0:
-            self.theme.next()
             self._vocal_cooldown=2.5
         if self.glitch and audio_state["onset"]: self.engine.post.trigger_glitch(5)
         if self.director.enabled and self.director_state["glitch"]>.65: self.engine.post.trigger_glitch(3)
@@ -232,7 +212,7 @@ class MasterShowcase(Scene):
         if not clean:
             surface.blit(self.small.render(f"SEED {self.seed}  FPS {self.engine.clock.get_fps():.0f}  THEME {self.theme.names[self.theme.index]}  AUDIO {audio_label}",True,c["primary"]),(24,50))
         if not clean:
-            surface.blit(self.small.render(f"F9 FEEDBACK {self.feedback}  D DITHER {self.dither}  G GLITCH {self.glitch}  V VHS {self.vhs}  H GPU {self.shader_enabled}  A/N/P MEDIA",True,c["accent"]),(24,74))
+            surface.blit(self.small.render(f"TAB CONTROL DECK  ·  MOUSE TO SELECT SCENES, THEMES AND EFFECTS",True,c["accent"]),(24,74))
         if not clean:
             for i,line in enumerate(("3D wireframe core / raymarched SDF metaballs / spatial hash","loopback spectral flux / Windows media session / modulator","GPU CRT shader / drag-drop media / ASCII snow optics")):
                 surface.blit(self.small.render(line,True,c["secondary"]),(24,surface.get_height()-76+i*18))
