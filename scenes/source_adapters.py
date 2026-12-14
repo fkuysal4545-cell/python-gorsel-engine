@@ -176,7 +176,7 @@ class ClownfishScene(_PreviewFrameCache, Scene):
         self.time += max(0.0, min(float(dt), 0.05))
 
     def draw(self, surface):
-        show_code = bool(self.engine.settings.values.get("effects", {}).get("Canlı Kod Paneli", False))
+        show_code = False
         def render(target, preview_fast):
             if preview_fast:
                 frame = self.module.frame(self.time, code=show_code, preview_fast=True)
