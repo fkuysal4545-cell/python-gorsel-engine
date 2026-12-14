@@ -38,6 +38,7 @@ class WallpaperPublisher:
     def slugify(value):
         value=re.sub(r"(?<!^)(?=[A-Z])","_",str(value).strip())
         text=re.sub(r"[^a-zA-Z0-9_-]+","_",value).strip("_").lower()
+        text=re.sub(r"_+","_",text)
         return text or "creative_scene"
 
     @staticmethod
