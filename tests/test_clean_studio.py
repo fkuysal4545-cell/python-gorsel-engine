@@ -93,7 +93,7 @@ def test_launcher_and_ui_expose_v131_features():
 def test_missing_winrt_imports_receive_safe_dummy_modules(tmp_path):
     import asyncio
     import sys
-    source = "from winrt.windows.media.control import GlobalSystemMediaTransportControlsSessionManager\\n"
+    source = "from winrt.windows.media.control import GlobalSystemMediaTransportControlsSessionManager\n"
     created = install_missing_optional_modules(source, tmp_path)
     assert "winrt" in created
     try:
