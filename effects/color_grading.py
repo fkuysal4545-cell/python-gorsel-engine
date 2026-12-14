@@ -19,7 +19,11 @@ def _grade_formula(rgb, theme, strength):
     original = np.clip(np.asarray(rgb, dtype=np.float32)[..., :3], 0, 255)
     lum = original[..., 0] * 0.2126 + original[..., 1] * 0.7152 + original[..., 2] * 0.0722
     normalized = lum / 255.0
-    tonal = np.clip((normalized - 0.5) * contrast + 0.5, 0.0, 1.0)
+    contrast_curve = np.clip((normalized - 0.5) * contrast + 0.5, 0.0, 1.0)
+    linear = np.power(normalized, 2.2)
+    filmic = (linear * (2.51 * linear + 0.03)) / np.maximum(linear * (2.43 * linear + 0.59) + 0.14, 1e-6)
+    filmic = np.clip(filmic / 1.04, 0.0, 1.0)
+    tonal = np.clip(contrast_curve * 0.68 + filmic * 0.32, 0.0, 1.0)
     low_weight = np.clip(1.0 - normalized * 2.0, 0.0, 1.0)[..., None]
     high_weight = np.clip((normalized - 0.45) * 1.82, 0.0, 1.0)[..., None]
     mid_weight = np.clip(1.0 - low_weight - high_weight, 0.0, 1.0)
