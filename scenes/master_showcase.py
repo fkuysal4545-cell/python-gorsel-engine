@@ -285,6 +285,9 @@ def main():
     elif scene_name=='FractalNatureScene':
         from scenes.sahne_fraktal import FractalNatureScene
         scene=FractalNatureScene(engine)
+    elif scene_name=='ASCIIEyeScene':
+        from scenes.sahne_ascii_eye import ASCIIEyeScene
+        scene=ASCIIEyeScene(engine)
     else:
         scene=MasterShowcase(engine)
     engine.set_scene(scene)
