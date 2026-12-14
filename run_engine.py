@@ -1,5 +1,6 @@
 import os
 import sys
+from pathlib import Path
 
 class NullStream:
     encoding="utf-8"
@@ -17,8 +18,17 @@ if sys.stderr is None:
     sys.stderr=NullStream()
 
 os.environ.setdefault("PYTHONUTF8","1")
+ROOT=Path(getattr(sys,"_MEIPASS",Path(__file__).resolve().parent))
+root_text=str(ROOT)
+if root_text not in sys.path:
+    sys.path.insert(0,root_text)
 
-from scenes.master_showcase import main
+def main():
+    from core.engine import VisualEngine
+    from scenes.welcome import WelcomeScene
+    engine=VisualEngine(title="Phlox Visual Studio // V9.0 Ultimate Studio",fps=60)
+    engine.set_scene(WelcomeScene(engine))
+    engine.run()
 
 if __name__=="__main__":
     main()
