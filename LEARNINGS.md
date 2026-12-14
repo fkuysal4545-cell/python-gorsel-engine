@@ -45,3 +45,16 @@
 - L-system growth is bounded to avoid exponential memory blowups; Mandelbulb slices are intentionally low resolution for CPU fallback.
 - SettingsStore persists user choices separately from packaged resources; resource_path resolves PyInstaller onefile extraction paths.
 - The Studio menu is drawn and interacted with on the Pygame main thread; optional file selection uses tkinter and safely falls back if unavailable.
+
+
+## 2026-12-14 — V6.1 Phlox release packaging
+
+- Brand icon artwork is generated reproducibly with Pillow by `assets/generate_icon.py`; the Windows build invokes the generator before PyInstaller so the ICO exists and is included in the onefile bundle.
+- The window icon is decoded through Pillow and converted to a Pygame RGBA surface instead of depending on SDL_image ICO support.
+- `core/ffmpeg_utils.py` prefers imageio-ffmpeg's bundled executable and falls back to PATH.
+- Windowed startup installs null stdout/stderr streams before importing the engine.
+- Studio export preferences persist clean mode, duration, resolution, FPS, Fit/Fill, audio source, zoom and watermark settings.
+- Media zoom uses the mouse wheel and clips the rendered image to its preview viewport; Fit preserves the whole image, Fill crops overflow.
+- Loopback capture now supports default system output or default microphone; Oto-Ritim uses system loopback as its source.
+- Timed MP4 capture stops at the selected frame count. Manual MP4 capture remains toggled by F12.
+- CI validates generated ICO dimensions, preset settings, menu entries, metadata branding and optional FFmpeg lookup. Actual PyInstaller packaging, Windows device capture and GPU behavior still require a Windows acceptance run.
