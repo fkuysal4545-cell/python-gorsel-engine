@@ -38,6 +38,11 @@ Konsolsuz başlatmak için `baslat.bat` dosyasına çift tıkla.
 | G | Ses onset tetiklemeli glitch |
 | V | VHS |
 | H | GPU shader katmanını aç/kapat |
+| A | Sürükle-bırak medyada ASCII aç/kapat |
+| N | Medya kar yağışını aç/kapat |
+| P | Medya post-processing aç/kapat |
+
+Görsel dosyayı vitrin penceresine sürükleyip bırak: JPG, PNG ve GIF desteklenir.
 | SPACE | Timeline duraklat / devam |
 | ESC | Çıkış |
 
