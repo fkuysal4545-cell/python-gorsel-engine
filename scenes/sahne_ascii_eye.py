@@ -29,6 +29,9 @@ class ASCIIEyeScene(Scene):
         self.pupil_target=np.zeros(2,dtype=np.float32)
         self.font=pygame.font.SysFont("consolas",9,bold=True)
         self.small=pygame.font.SysFont("consolas",14,bold=True)
+        self.exporter=None
+        self.recording=False
+        self.export_error=None
         self._grid_x,self._grid_y=np.meshgrid(np.linspace(-1.0,1.0,self.columns,dtype=np.float32),np.linspace(-1.0,1.0,self.rows,dtype=np.float32),indexing="ij")
 
     def update(self,dt):
@@ -110,18 +113,64 @@ class ASCIIEyeScene(Scene):
             overlay=pygame.Surface(surface.get_size(),pygame.SRCALPHA)
             overlay.fill((255,168,70,int(24*self.invert_mix)))
             surface.blit(overlay,(0,0))
-        if not getattr(self.engine,"clean_capture",False):
+        clean=(self.recording or getattr(self.engine,"clean_capture",False)) and self.engine.settings.values.get("clean_export",True)
+        if not clean:
             surface.blit(self.small.render("PHLOX // ASCII EYE",True,(255,194,105)),(22,18))
             surface.blit(self.font.render("I: INVERT   TAB: STUDIO   MOVE MOUSE: TRACK",True,(164,103,45)),(22,surface.get_height()-28))
+        if self.recording and self.exporter:
+            try:
+                self.exporter.write(surface)
+                duration=self.engine.settings.values.get("duration","12s")
+                target={"12s":12,"20s":20,"30s":30,"60s":60}.get(duration,0)
+                if target and self.exporter.frames>=target*self.exporter.fps:
+                    self.exporter.close()
+                    self.exporter=None
+                    self.recording=False
+            except Exception as exc:
+                self.export_error=str(exc)
+                try:
+                    self.exporter.close()
+                except Exception:
+                    pass
+                self.exporter=None
+                self.recording=False
 
     def handle_event(self,event):
         if event.type==pygame.KEYDOWN and event.key==pygame.K_i:
             self.inverted=not self.inverted
+        elif event.type==pygame.KEYDOWN and event.key==pygame.K_F12:
+            try:
+                if not self.recording:
+                    from core.exporter import VideoExporter
+                    profile=self.engine.settings.values
+                    sizes={"720p":(720,1280),"1080p":(1080,1920),"2K":(1440,2560),"4K":(2160,3840)}
+                    width,height=sizes.get(profile.get("quality","1080p"),(1080,1920))
+                    self.exporter=VideoExporter(width=width,height=height,fps=int(profile.get("export_fps",60)))
+                    self.exporter.start("ascii_eye.mp4")
+                    self.recording=True
+                else:
+                    output_dir=self.exporter.output_dir
+                    self.exporter.close()
+                    self.exporter=None
+                    self.recording=False
+                    if __import__("os").name=="nt":
+                        try:
+                            __import__("os").startfile(str(output_dir.resolve()))
+                        except OSError:
+                            pass
+            except Exception as exc:
+                self.export_error=str(exc)
+                self.recording=False
         elif event.type==pygame.MOUSEMOTION:
             self.engine.mouse_position=event.pos
 
     def on_exit(self):
-        return None
+        if self.exporter:
+            try:
+                self.exporter.close()
+            finally:
+                self.exporter=None
+                self.recording=False
 
 
 def main():
