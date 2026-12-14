@@ -38,6 +38,7 @@ class VideoRecorder:
             options["creationflags"] = getattr(subprocess, "CREATE_NO_WINDOW", 0)
         self.process = subprocess.Popen(args, **options)
         self.started = time.monotonic()
+        self.frames_written = 0
         self.error = None
 
     def elapsed(self):
@@ -47,7 +48,11 @@ class VideoRecorder:
         if not self.active:
             return False
         frame = surface if surface.get_size() == self.size else pygame.transform.smoothscale(surface, self.size)
-        self.process.stdin.write(pygame.image.tostring(frame, "RGB"))
+        payload = pygame.image.tostring(frame, "RGB")
+        target_frames = max(1, int(self.elapsed() * 60))
+        while getattr(self, "frames_written", 0) < target_frames:
+            self.process.stdin.write(payload)
+            self.frames_written = getattr(self, "frames_written", 0) + 1
         if self.duration is not None and self.elapsed() >= self.duration:
             self.stop()
             return True
