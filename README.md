@@ -1,4 +1,4 @@
-# Python Görsel Engine V6.0 Studio Edition
+# Phlox Visual Studio — V6.1 Release
 
 Modüler Python/Pygame creative-coding motoru. V6.0 Studio Edition; loopback ses analizi, Windows medya HUD, isteğe bağlı ModernGL shader, sesli MP4 dışa aktarımı, medya efektleri, 3D tel kafes ve CPU SDF metaball katmanlarını bir araya getirir.
 
@@ -12,7 +12,7 @@ py -3.12 -m pip install -r requirements-media.txt
 python -m scenes.master_showcase
 ```
 
-Temel kurulumda donanım bağımlılıkları yoksa CPU/headless fallback kullanılır. Windows loopback için soundcard; GPU shader için ModernGL ve çalışan OpenGL 3.3 context gerekir. Windows medya oturumu için uyumlu WinRT paketleri gerekir. FFmpeg PATH üzerinde bulunursa H.264 video + AAC ses mux edilir. FFmpeg yoksa OpenCV video ve WAV sidecar üretilir.
+Temel kurulumda donanım bağımlılıkları yoksa CPU/headless fallback kullanılır. Windows loopback için soundcard; GPU shader için ModernGL ve çalışan OpenGL 3.3 context gerekir. Windows medya oturumu için uyumlu WinRT paketleri gerekir. `imageio-ffmpeg` paketinin gömülü FFmpeg ikilisi önceliklidir; bulunamazsa PATH üzerindeki FFmpeg denenir. H.264 video + AAC ses mux edilir. FFmpeg yoksa OpenCV video ve WAV sidecar üretilir.
 
 Konsolsuz başlatmak için `baslat.bat` dosyasına çift tıkla.
 
@@ -36,7 +36,8 @@ Konsolsuz başlatmak için `baslat.bat` dosyasına çift tıkla.
 | L | Kinetik söz HUD |
 | S | Paylaşılabilir JSON preset dışa aktar |
 | F9 | Feedback |
-| F10 | Wallpaper Engine yayın paketi üret (12 saniye yakalama) |
+| F10 | Wallpaper Engine yayın paketi üret |
+| F11 | Kenarlıksız masaüstü önizleme |
 | F11 | Kenarlıksız masaüstü önizleme |
 | F12 | MP4 kaydını başlat / bitir |
 | T | Tema değiştir |
@@ -70,7 +71,7 @@ python -m pytest -q
 
 GitHub Actions aynı headless CPU testlerini Python 3.12 üzerinde çalıştırır.
 
-## V6.0 Studio Edition
+## V6.1 Release — Phlox
 
 - `audio/stem_separator.py`: gerçek zamanlı FFT çok bantlı enerji kontrol sinyalleri üretir. DRUMS/BASS/VOCALS/MELODY yaratıcı kontrol kanallarıdır; bu modül kaynak ayıran ML tabanlı gerçek stem separation değildir.
 - `audio/lyrics_hud.py`: LRC ayrıştırma, isteğe bağlı `syncedlyrics` araması ve kinetik parçacık tipografisi. Windows medya oturumundan playback position alınmadığı için senkronizasyon yaklaşık yerel saatle ilerler.
@@ -78,9 +79,15 @@ GitHub Actions aynı headless CPU testlerini Python 3.12 üzerinde çalıştır�
 - `core/auto_director.py`: stem kanallarından kamera, glitch, tünel ve parçacık parametreleri üretir.
 - `effects/fractals.py` ve `scenes/sahne_fraktal.py`: L-system büyümesi ve düşük çözünürlüklü Mandelbulb kesiti.
 - `core/studio.py`: TAB menüsü, kalıcı `settings.json` ve PyInstaller `resource_path()`.
-- `build_exe.py`: Windows'ta `python build_exe.py` ile `dist/PythonVisualEngine.exe` üretir.
+- `build_exe.py`: Windows'ta `python build_exe.py
+```
 
-## V6.0 kurulum ve derleme
+Tek tıkla kurulum/derleme için proje kökündeki `KUR_VE_EXE_YAP.bat` dosyasını çalıştır. Sonuç `dist/PhloxStudio.exe` olur.
+
+```powershell
+python build_exe.py` ile `dist/PhloxStudio.exe` üretir. Build sırasında Pillow ile çok boyutlu neon Phlox ICO ikonu oluşturulur.
+
+## V6.1 tek tıkla Windows kurulumu ve derleme
 
 ```powershell
 py -3.12 -m pip install -r requirements.txt
@@ -90,6 +97,14 @@ python build_exe.py
 ```
 
 Stem kanalları çok bantlı FFT kontrol sinyalleridir; gerçek vokal/enstrüman ayırımı için ek bir ML modeli gerekir. Kinetik sözlerin Spotify playback timestamp'i ile kilitlenmesi medya sağlayıcısının konum API'sine bağlıdır. Paketlenmiş exe için ses, WinRT, OpenGL ve FFmpeg entegrasyonları hedef Windows makinede ayrıca doğrulanmalıdır.
+
+## Phlox V6.1 paketleme
+
+- Pencere başlığı: `Phlox Visual Studio // V6.0`; pencere ikonu build sırasında `assets/generate_icon.py` tarafından `assets/phlox_icon.ico` olarak üretilir.
+- TAB menüsünde Phlox Studio markası, temiz kayıt, süre, kalite, FPS, görsel sığdırma, ses kaynağı ve filigran seçenekleri bulunur. Seçimler `settings.json` içinde kalıcıdır.
+- `run_engine.py`, `--windowed` derlemede `stdout`/`stderr` None olduğunda güvenli akış nesnesi kullanır.
+- `core/ffmpeg_utils.py`, `imageio_ffmpeg.get_ffmpeg_exe()` yolunu önceliklendirir.
+- `KUR_VE_EXE_YAP.bat`, tanımlı Python 3.12 yolunu, ardından `py -3.12` veya `python` komutunu dener.
 
 ## Kabul testi sınırları
 
