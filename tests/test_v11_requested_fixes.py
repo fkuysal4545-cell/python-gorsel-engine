@@ -41,7 +41,7 @@ def test_home_action_clears_scene_and_scene_toggle_uses_real_class_name():
     menu.tab = 0
     engine.settings.values["scene"] = "CrimsonEyeSourceScene"
     rows = menu._build_rows(engine.settings.values, [])
-    active = [row for row in rows if row[0] == "scene" and row[2] == "Blood Moon"]
+    active = [row for row in rows if row[0] == "scene" and row[2] == "Crimson Eye"]
     assert active
     assert active[0][1] == 1
     engine._studio_action(("home",))
