@@ -32,10 +32,13 @@ def main():
         command.extend(["--collect-all",package])
     for module in SCENE_MODULES:
         command.extend(["--hidden-import",module])
-    for folder in ("presets","assets","third_party","effects/shaders"):
+    extra_args=sys.argv[1:]
+    explicit_data={extra_args[index+1].rsplit(";",1)[-1] for index,arg in enumerate(extra_args[:-1]) if arg=="--add-data"}
+    for folder in ("presets","assets","scenes","third_party","effects/shaders"):
         source=ROOT/folder
-        if source.is_dir():
+        if source.is_dir() and folder not in explicit_data:
             command.extend(["--add-data",f"{source}{separator}{folder}"])
+    command.extend(extra_args)
     command.append(str(ROOT/"run_engine.py"))
     result=subprocess.run(command,cwd=ROOT)
     if result.returncode:
