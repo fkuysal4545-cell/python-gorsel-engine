@@ -49,14 +49,32 @@ class ASCIIEyeScene(Scene):
             self.raymarch=None
         self._raymarch_surface=None
         self._grid_x,self._grid_y=np.meshgrid(np.linspace(-1.0,1.0,self.columns,dtype=np.float32),np.linspace(-1.0,1.0,self.rows,dtype=np.float32),indexing="ij")
+        self.beat_phase=0.0
+        self.click_glitch=0.0
+        self.setup()
+
+    def setup(self):
+        x,y=self._grid_x,self._grid_y
+        radius=np.sqrt(x*x+y*y)
+        angle=np.arctan2(y,x)
+        veins=np.maximum(0.0,np.sin(angle*29.0+radius*31.0+np.sin(angle*7.0)*2.0))
+        veins*=np.clip((radius-.58)/.28,0.0,1.0)
+        pores=.5+.5*np.sin(x*173.0+np.sin(y*119.0)*2.0)*np.sin(y*157.0)
+        self._veins=np.ascontiguousarray(veins.astype(np.float32))
+        self._lid_pores=np.ascontiguousarray(pores.astype(np.float32))
+        self.lut=AMBER_PALETTE.copy()
+        self.character_atlas={char:self.font.render(char,True,(255,255,255)).copy() for char in ASCII_RAMP}
 
     def on_resize(self,width,height):
         self.rows=max(90,min(360,int(self.columns*height/max(1,width))))
         self._grid_x,self._grid_y=np.meshgrid(np.linspace(-1.0,1.0,self.columns,dtype=np.float32),np.linspace(-1.0,1.0,self.rows,dtype=np.float32),indexing="ij")
+        self.setup()
 
     def update(self,dt):
         dt=min(max(float(dt),0.0),0.05)
         self.time+=dt
+        self.beat_phase+=dt*(2.0+float(getattr(self.engine,"stem_state",{}).get("bass",0.0))*7.0)
+        self.click_glitch=max(0.0,self.click_glitch-dt*3.8)
         mouse=np.asarray(self.engine.mouse_position,dtype=np.float32)
         w,h=max(1,self.engine.w),max(1,self.engine.h)
         self.pupil_target[:]=(np.clip((mouse[0]-w*.5)/(w*.5),-1,1)*.34,np.clip((mouse[1]-h*.5)/(h*.5),-1,1)*.27)
@@ -102,8 +120,11 @@ class ASCIIEyeScene(Scene):
         iris=(.42+.34*fibers+.24*rings)*np.clip(1.0-ir/.36*.42,0,1)
         value=.42+.42*z+.16*np.maximum(0.0,-sx*.7-sy*.4)
         value+=.10*np.exp(-((sx+.42)**2+(sy+.44)**2)/.035)
+        value+=self._veins*.075*np.clip((ir-.34)/.16,0.0,1.0)
+        value-=self._lid_pores*.018*np.clip((np.abs(y)-half_height+.12)/.12,0.0,1.0)
         value=np.where(ir<.36,.27+iris*.62,value)
-        value=np.where(ir<.145,.015+.025*z,value)
+        pupil_radius=.145+.012*(.5+.5*math.sin(self.beat_phase))
+        value=np.where(ir<pupil_radius,.015+.025*z,value)
         catchlight=((ix+.085)**2+(iy+.105)**2)<.0018
         value=np.where(catchlight,1.0,value)
         outside=np.clip(.12+.20*(1.0-np.abs(y))+.08*np.sin(x*18.0+self.time*.5),0,.42)
@@ -116,6 +137,9 @@ class ASCIIEyeScene(Scene):
         inverted=np.clip(1.0-value*.96,0,1)
         mixed=value*(1.0-self.invert_mix)+inverted*self.invert_mix
         return np.where(ir<.145,mixed*(1.0-self.invert_mix),mixed)
+
+    def render_live(self,surface):
+        return self.draw(surface)
 
     def draw(self,surface):
         surface.fill((5,7,13))
@@ -157,6 +181,12 @@ class ASCIIEyeScene(Scene):
             overlay=pygame.Surface(surface.get_size(),pygame.SRCALPHA)
             overlay.fill((255,168,70,int(18*self.invert_mix)))
             surface.blit(overlay,(0,0))
+        if self.click_glitch>0.0:
+            glitch=pygame.Surface(surface.get_size(),pygame.SRCALPHA)
+            for band in range(7):
+                yy=int((band*83+self.time*190)%surface.get_height())
+                pygame.draw.rect(glitch,(255,25,55,int(70*self.click_glitch)),(0,yy,surface.get_width(),2+band%3))
+            surface.blit(glitch,(0,0))
         theme=self.engine.theme_manager.current
         tint=pygame.Surface(surface.get_size(),pygame.SRCALPHA)
         tint.fill((*theme["primary"],18))
@@ -200,7 +230,9 @@ class ASCIIEyeScene(Scene):
                 self.recording=False
 
     def handle_event(self,event):
-        if event.type==pygame.KEYDOWN and pygame.K_1<=event.key<=pygame.K_8:
+        if event.type==pygame.MOUSEBUTTONDOWN and event.button==1:
+            self.click_glitch=1.0
+        elif event.type==pygame.KEYDOWN and pygame.K_1<=event.key<=pygame.K_8:
             self.eye_style=event.key-pygame.K_1
         elif event.type==pygame.KEYDOWN and event.key==pygame.K_a:
             self.ascii_mode=not self.ascii_mode

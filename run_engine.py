@@ -26,7 +26,7 @@ if root_text not in sys.path:
 def main():
     from core.engine import VisualEngine
     from scenes.welcome import WelcomeScene
-    engine=VisualEngine(title="Phlox Visual Studio // V9.0 Ultimate Studio",fps=60)
+    engine=VisualEngine(title="Phlox Visual Studio // V10.0 Glass Studio",fps=60)
     engine.set_scene(WelcomeScene(engine))
     engine.run()
 

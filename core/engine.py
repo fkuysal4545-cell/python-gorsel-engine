@@ -12,7 +12,7 @@ from core.studio import resource_path
 
 from core.timeline import Timeline
 from core.wallpaper_publisher import WallpaperPublisher
-from core.studio import SettingsStore, StudioMenu
+from core.studio import SettingsStore, GlassControlPanel as StudioMenu
 from core.plugin_loader import PluginManager
 from core.themes import ThemeManager
 
@@ -354,7 +354,7 @@ class VisualEngine:
         self.scene_surface = pygame.Surface((self.w, self.h)).convert()
         self._present_surface = pygame.Surface((self.w, self.h)).convert()
         self._gallery_frame = None
-        pygame.display.set_caption('Phlox Visual Studio // V6.3')
+        pygame.display.set_caption('Phlox Visual Studio // V10.0')
         try:
             from PIL import Image
             with Image.open(resource_path('assets/phlox_icon.ico')) as icon_image:
@@ -399,10 +399,10 @@ class VisualEngine:
         self._windowed_size = (self.w, self.h)
         self._publisher_font = pygame.font.Font(None, 22)
         self.studio_menu = StudioMenu()
-        self.dpg_studio = None
+        self.code_panel = None
+        self.soft_atmosphere = None
         self.v9_pipeline = None
         self.gpu_shader = None
-        self.soft_atmosphere = None
         self._recording_started_at = None
         self._sidebar_pointer_capture = False
         self.plugin_manager = PluginManager(self)
@@ -572,7 +572,7 @@ class VisualEngine:
             except pygame.error:self.screen = pygame.display.set_mode((width, height), pygame.RESIZABLE)
             self._present_surface=pygame.Surface((width,height)).convert()
             self.borderless_preview = False
-        pygame.display.set_caption('Phlox Visual Studio // V6.3')
+        pygame.display.set_caption('Phlox Visual Studio // V10.0')
         if self.active_scene is not None:
             callback = getattr(self.active_scene, "on_resize", None)
             if callable(callback):
@@ -638,74 +638,13 @@ class VisualEngine:
     def _draw_atmosphere(self,surface,dt):
         mode=self.settings.values.get("atmosphere","Kapalı")
         if mode=="Kapalı":return
-        self._atmosphere_time+=dt
-        output_size=surface.get_size()
-        width,height=output_size[0]*2,output_size[1]*2
-        if self._atmosphere_surface.get_size()!=(width,height):
-            self._atmosphere_surface=pygame.Surface((width,height),pygame.SRCALPHA).convert_alpha()
-        overlay=self._atmosphere_surface
-        overlay.fill((0,0,0,0))
-        count=max(35,width*height//72000)
-        if mode=="Loş Kar":
-            for i in range(count):
-                x=(i*73+int(self._atmosphere_time*(8+i%13)))%width
-                y=(i*127+int(self._atmosphere_time*(18+i%22)))%height
-                pygame.draw.circle(overlay,(185,215,235,75),(x,y),1+(i%4==0))
-        elif mode in ("Siberpunk Yağmur","Matrix Dijital Yağmuru"):
-            color=(60,210,230,100) if mode=="Siberpunk Yağmur" else (55,255,115,115)
-            for i in range(count*2):
-                x=(i*47+int(self._atmosphere_time*17))%width
-                y=(i*83+int(self._atmosphere_time*240))%height
-                pygame.draw.line(overlay,color,(x,y),(x-3,y+15),1)
-        elif mode=="Ateş Kıvılcımları":
-            for i in range(count):
-                x=(i*97+int(math.sin(self._atmosphere_time+i)*18))%width
-                y=height-((i*131+int(self._atmosphere_time*(55+i%45)))%height)
-                pygame.draw.circle(overlay,(255,120+i%90,35,110),(x,y),1+i%3)
-        elif mode=="Kozmik Yıldızlar":
-            for i in range(count*2):
-                x=(i*139)%width
-                y=(i*83)%height
-                pulse=int(45+45*(.5+.5*math.sin(self._atmosphere_time*1.7+i)))
-                pygame.draw.circle(overlay,(145,175,255,pulse),(x,y),1+i%2)
-        elif mode=="Büyülü Ateşböcekleri":
-            for i in range(max(18,count//2)):
-                x=int((i*97+math.sin(self._atmosphere_time*.55+i)*38)%width)
-                y=int((i*67+math.cos(self._atmosphere_time*.42+i*1.7)*30)%height)
-                pulse=int(35+125*(.5+.5*math.sin(self._atmosphere_time*2.1+i)))
-                pygame.draw.circle(overlay,(130,255,170,pulse//3),(x,y),9)
-                pygame.draw.circle(overlay,(185,255,190,pulse),(x,y),2)
-        elif mode=="Sinematik Işık Hüzmeleri":
-            origin=(width//2,-height//5)
-            for i in range(13):
-                spread=int((i-6)*width*.085)
-                points=[origin,(width//2+spread,-height//5),(width//2+spread*2,height)]
-                pygame.draw.polygon(overlay,(135,190,255,12+int(8*(.5+.5*math.sin(self._atmosphere_time+i)))),points)
-        elif mode=="Sakura / Kızıl Yapraklar":
-            for i in range(count//2+12):
-                x=int((i*89+math.sin(self._atmosphere_time*.7+i)*42)%width)
-                y=int((i*113+self._atmosphere_time*(24+i%23))%height)
-                cx,cy=x,y
-                color=(245,120+i%65,150,125)
-                pygame.draw.ellipse(overlay,color,(cx-4,cy-2,9,5))
-                pygame.draw.line(overlay,(255,205,210,100),(cx-3,cy),(cx+3,cy),1)
-        elif mode=="Şimşek ve Fırtına":
-            phase=self._atmosphere_time%6.5
-            flash=0
-            if .22<phase<.34:flash=95
-            elif .41<phase<.47:flash=55
-            if flash:
-                overlay.fill((170,205,255,flash))
-                x=int(width*(.36+.08*math.sin(self._atmosphere_time*3)))
-                points=[(x,0),(x-18,height//5),(x+8,height//5+18),(x-22,height//2),(x+26,height//2-12),(x+5,height)]
-                pygame.draw.lines(overlay,(230,245,255,245),False,points,3)
-                pygame.draw.lines(overlay,(145,210,255,130),False,points,8)
-            for i in range(count):
-                x=(i*43+int(self._atmosphere_time*95))%width
-                y=(i*97+int(self._atmosphere_time*330))%height
-                pygame.draw.line(overlay,(155,190,225,90),(x,y),(x-3,y+12),1)
-        antialiased=pygame.transform.smoothscale(overlay,output_size)
-        surface.blit(antialiased,(0,0))
+        try:
+            from core.soft_atmosphere import SoftAtmosphere
+            if self.soft_atmosphere is None:self.soft_atmosphere=SoftAtmosphere(surface.get_size(),scale=2)
+            self.soft_atmosphere.resize(surface.get_size())
+            overlay=self.soft_atmosphere.render(mode,dt)
+            if overlay is not None:surface.blit(overlay,(0,0))
+        except Exception as exc:self.hot_reload_error=f"Atmosphere: {type(exc).__name__}: {exc}"
 
     def _load_gallery_entry(self,entry_id):
         data=self.gallery.load(entry_id)
@@ -728,7 +667,12 @@ class VisualEngine:
         from scenes.sahne_black_hole import BlackHoleScene
         from scenes.sahne_crawler import CyberCrawlerScene
         from scenes.sahne_liquid_chrome import LiquidChromeScene
-        classes={"ContourRevealScene":ContourRevealScene,"ASCIIEyeScene":ASCIIEyeScene,"BlackHoleScene":BlackHoleScene,"CyberCrawlerScene":CyberCrawlerScene,"LiquidChromeScene":LiquidChromeScene,"WelcomeScene":WelcomeScene}
+        from scenes.sahne_ocean_drive import OceanDriveScene
+        from scenes.sahne_glowing_lilies import GlowingLiliesScene
+        from scenes.sahne_upside_down import UpsideDownScene
+        from scenes.sahne_gotham_noir import GothamNoirScene
+        from scenes.sahne_titan_omnitrix import TitanOmnitrixScene
+        classes={"ContourRevealScene":ContourRevealScene,"ASCIIEyeScene":ASCIIEyeScene,"BlackHoleScene":BlackHoleScene,"CyberCrawlerScene":CyberCrawlerScene,"LiquidChromeScene":LiquidChromeScene,"OceanDriveScene":OceanDriveScene,"GlowingLiliesScene":GlowingLiliesScene,"UpsideDownScene":UpsideDownScene,"GothamNoirScene":GothamNoirScene,"TitanOmnitrixScene":TitanOmnitrixScene,"WelcomeScene":WelcomeScene}
         scene_class=classes.get(data.get("scene"),WelcomeScene)
         scene=scene_class(self)
         self.theme_manager.select(self.settings.values.get("theme","CYBERPUNK"))
@@ -752,7 +696,7 @@ class VisualEngine:
         if event.type not in (pygame.MOUSEBUTTONDOWN,pygame.MOUSEBUTTONUP,pygame.MOUSEMOTION,pygame.MOUSEWHEEL):
             return False
         position=getattr(event,"pos",pygame.mouse.get_pos())
-        return self.studio_menu.rect.collidepoint(position)
+        return True
 
     def _studio_action(self, index):
         scene=self.active_scene
@@ -772,7 +716,12 @@ class VisualEngine:
                 from scenes.sahne_crawler import CyberCrawlerScene
                 from scenes.sahne_liquid_chrome import LiquidChromeScene
                 from scenes.sahne_contour_reveal import ContourRevealScene
-                classes=(ASCIIEyeScene,BlackHoleScene,CyberCrawlerScene,LiquidChromeScene,ContourRevealScene)
+                from scenes.sahne_ocean_drive import OceanDriveScene
+                from scenes.sahne_glowing_lilies import GlowingLiliesScene
+                from scenes.sahne_upside_down import UpsideDownScene
+                from scenes.sahne_gotham_noir import GothamNoirScene
+                from scenes.sahne_titan_omnitrix import TitanOmnitrixScene
+                classes=(ASCIIEyeScene,BlackHoleScene,CyberCrawlerScene,LiquidChromeScene,ContourRevealScene,OceanDriveScene,GlowingLiliesScene,UpsideDownScene,GothamNoirScene,TitanOmnitrixScene)
                 selected=classes[index[1]]
                 if scene is not None and type(scene) is selected:
                     from scenes.welcome import WelcomeScene
@@ -785,10 +734,12 @@ class VisualEngine:
                         self.set_scene(selected(self))
                 return
             if kind=="theme":
-                key=StudioMenu.THEME_KEYS[index[1]]
-                self.settings.values["theme"]=key
-                self.theme_manager.select(key)
-                if scene is not None and hasattr(scene,"theme") and hasattr(scene.theme,"select"):scene.theme.select(key)
+                key=StudioMenu.THEMES[index[1]]
+                self.settings.values["color_theme"]=key
+                from core.themes import cinematic_theme_key
+                theme_key=cinematic_theme_key(key)
+                self.settings.values["theme"]=theme_key
+                self.theme_manager.select(theme_key)
                 self.settings.save()
                 return
             if kind=="atmosphere":
@@ -917,38 +868,6 @@ class VisualEngine:
             self.settings.values['watermark']=not self.settings.values.get('watermark',True)
             self.settings.save()
 
-    def _process_dpg_commands(self):
-        if self.dpg_studio is None or not self.dpg_studio.created:return
-        for kind,value in self.dpg_studio.poll():
-            if kind=="scene":
-                from scenes.welcome import WelcomeScene
-                from scenes.sahne_ascii_eye import ASCIIEyeScene
-                from scenes.sahne_black_hole import BlackHoleScene
-                from scenes.sahne_crawler import CyberCrawlerScene
-                from scenes.sahne_liquid_chrome import LiquidChromeScene
-                from scenes.sahne_contour_reveal import ContourRevealScene
-                classes=(ASCIIEyeScene,BlackHoleScene,CyberCrawlerScene,LiquidChromeScene,ContourRevealScene)
-                if value==5:self.set_scene(WelcomeScene(self))
-                elif 0<=int(value)<len(classes):
-                    selected=classes[int(value)]
-                    if self.active_scene is not None and type(self.active_scene) is selected:self.set_scene(WelcomeScene(self))
-                    elif selected is ContourRevealScene:self.set_scene(selected(self,image_path=self.current_image_path))
-                    else:self.set_scene(selected(self))
-            elif kind=="theme":
-                self.settings.values["color_theme"]=str(value);self.settings.save()
-            elif kind=="atmosphere":
-                self.settings.values["atmosphere"]=str(value);self.settings.save()
-            elif kind=="effect":
-                name,enabled=value;self.settings.values.setdefault("effects",{})[name]=bool(enabled);self._sync_sidebar_effects();self.settings.save()
-            elif kind=="action":
-                if value=="file":self._studio_action(0)
-                elif value=="mp4":
-                    try:self._toggle_global_mp4()
-                    except Exception as exc:self.hot_reload_error=f"MP4: {type(exc).__name__}: {exc}"
-                elif value=="wallpaper":
-                    try:self._start_wallpaper_capture()
-                    except Exception as exc:self.wallpaper_publisher.error=f"{type(exc).__name__}: {exc}"
-
     def run(self):
         self.running = True
         try:
@@ -984,18 +903,13 @@ class VisualEngine:
                     elif event.type == pygame.KEYDOWN and event.key == pygame.K_F11:
                         self.toggle_borderless_preview()
                     elif event.type == pygame.KEYDOWN and event.key == pygame.K_TAB:
-                        if self.dpg_studio is None:
-                            try:
-                                from core.dpg_studio import DearPyGuiStudio
-                                candidate=DearPyGuiStudio(self)
-                                if candidate.create():self.dpg_studio=candidate;self.studio_menu.open=False
-                                else:self.studio_menu.toggle()
-                            except Exception:self.studio_menu.toggle()
-                        elif self.dpg_studio.created:
-                            self.dpg_studio.toggle();self.studio_menu.open=False
+                        self.studio_menu.toggle()
                     elif event.type == pygame.MOUSEWHEEL and self.studio_menu.open and self.studio_menu.rect.collidepoint(pygame.mouse.get_pos()):
                         event_consumed=True
                         self.studio_menu.scroll_by(event.y)
+                    elif event.type == pygame.MOUSEWHEEL and self.settings.values.get("effects",{}).get("Canlı Kod Paneli",False):
+                        event_consumed=True
+                        if self.code_panel is not None:self.code_panel.scroll_by(event.y)
                     elif event.type == pygame.MOUSEBUTTONDOWN and event.button == 1 and self.studio_menu.open and self.studio_menu.rect.collidepoint(event.pos):
                         event_consumed=True
                         action=self.studio_menu.hit_test(event.pos)
@@ -1012,7 +926,7 @@ class VisualEngine:
                         self.mouse_position = (int(event.pos[0]*self.w/max(1,self.screen.get_width())),int(event.pos[1]*self.h/max(1,self.screen.get_height())))
                     elif event.type == pygame.MOUSEBUTTONUP and event.button == 1:
                         self.mouse_dragging = False
-                        event_consumed=bool(self.studio_menu.open and self.studio_menu.rect.collidepoint(event.pos))
+                        event_consumed=bool(event_consumed or self.studio_menu.open)
                     elif event.type == pygame.MOUSEMOTION:
                         self.mouse_position = (int(event.pos[0]*self.w/max(1,self.screen.get_width())),int(event.pos[1]*self.h/max(1,self.screen.get_height())))
                         if self.mouse_dragging:
@@ -1022,7 +936,6 @@ class VisualEngine:
                         if event.type!=pygame.KEYDOWN or event.key in (pygame.K_F12,pygame.K_a,pygame.K_g,pygame.K_1,pygame.K_2,pygame.K_3,pygame.K_4,pygame.K_5,pygame.K_6,pygame.K_7,pygame.K_8):
                             if not (event.type==pygame.MOUSEWHEEL and self.studio_menu.open and self.studio_menu.rect.collidepoint(pygame.mouse.get_pos())):
                                 self.active_scene.handle_event(event)
-                self._process_dpg_commands()
                 self.step(dt)
                 self.clean_capture=bool((self.wallpaper_publisher.state=="capturing" or self.global_exporter is not None) and self.settings.values.get("clean_export",True))
                 if self.active_scene is not None:
@@ -1038,7 +951,7 @@ class VisualEngine:
                         pygame.surfarray.blit_array(self.scene_surface,graded.transpose(1,0,2))
                     except Exception as exc:self.hot_reload_error=f"Color LUT: {type(exc).__name__}: {exc}"
                 v9_effects=self.settings.values.get("effects",{})
-                active_v9=[name for name in ("Yağmurlu Pencere Camı","3D Derinlik Paralaksı","Bas Şok Dalgası","Sinematik VHS","Kavisli CRT","Renkli ASCII","Bayer Dithering","Ping-Pong Işık Tüneli") if v9_effects.get(name,False)]
+                active_v9=[name for name in ("Yağmurlu Pencere Camı","Kim Asendorf Pixel Sorting","3D Derinlik Paralaksı","Bas Şok Dalgası","Sinematik VHS","Kavisli CRT","Renkli ASCII","Bayer Dithering","Ping-Pong Işık Tüneli") if v9_effects.get(name,False)]
                 if active_v9 and self.current_image_path:
                     try:
                         from effects.v9_pipeline import V9ImagePipeline
@@ -1074,6 +987,13 @@ class VisualEngine:
                 if type(self.active_scene).__name__ not in ("MasterShowcase","ASCIIEyeScene"):self.plugin_manager.draw(self.scene_surface)
                 if type(self.active_scene).__name__!="ASCIIEyeScene":self._draw_atmosphere(self.scene_surface,dt)
                 clean_hud=bool(self.settings.values.get("clean_export",True) and (self.clean_capture or (self.active_scene is not None and getattr(self.active_scene,"recording",False)) or self.global_exporter is not None))
+                if v9_effects.get("Canlı Kod Paneli",False) and not clean_hud and self.active_scene is not None:
+                    try:
+                        if self.code_panel is None:
+                            from core.code_panel import LiveCodePanel
+                            self.code_panel=LiveCodePanel()
+                        self.code_panel.draw(self.scene_surface,self.active_scene,self.clock.get_fps(),v9_effects)
+                    except Exception as exc:self.hot_reload_error=f"Code panel: {type(exc).__name__}: {exc}"
                 if type(self.active_scene).__name__!="ASCIIEyeScene" and self.settings.values.get("watermark",True) and not clean_hud:
                     mark=self._publisher_font.render("Engine by Phlox",True,(150,190,205))
                     mark.set_alpha(125)
@@ -1101,8 +1021,6 @@ class VisualEngine:
                         self.global_exporter=None
                         self.hot_reload_error=f"MP4: {type(exc).__name__}: {exc}"
                 self.wallpaper_publisher.capture(self.scene_surface,dt)
-                if self.studio_menu.open and self.studio_menu.tab==4:
-                    self._gallery_frame=self.scene_surface.copy()
                 self.screen.fill((0,0,0))
                 if self.scene_surface.get_size()==self.screen.get_size():
                     self.screen.blit(self.scene_surface,(0,0))
@@ -1118,8 +1036,10 @@ class VisualEngine:
                     elapsed=max(0,(pygame.time.get_ticks()-self._recording_started_at)//1000)
                     label=self._publisher_font.render(f"● KAYIT DEVAM EDİYOR   {elapsed//60:02d}:{elapsed%60:02d}",True,(255,78,88))
                     panel=pygame.Surface((label.get_width()+24,label.get_height()+12),pygame.SRCALPHA).convert_alpha();panel.fill((24,5,12,210))
-                    self.screen.blit(panel,(self.screen.get_width()-panel.get_width()-16,14));self.screen.blit(label,(self.screen.get_width()-panel.get_width()-4,20))
-                if self.dpg_studio is not None and self.dpg_studio.created:self.dpg_studio.render()
+                    panel_x=(self.screen.get_width()-panel.get_width())//2
+                    self.screen.blit(panel,(panel_x,14));self.screen.blit(label,(panel_x+12,20))
+                else:
+                    self._recording_started_at=None
                 if publish_state["state"] in ("capturing", "processing", "complete", "error"):
                     label = self._publisher_font.render(f"WALLPAPER {publish_state.get('progress',0):02d}%  " + publish_state["status"][:80], True, (110, 245, 225))
                     panel = pygame.Surface((min(self.screen.get_width() - 20, label.get_width() + 24), 34), pygame.SRCALPHA).convert_alpha()
@@ -1136,7 +1056,6 @@ class VisualEngine:
                 except Exception:pass
                 self.global_exporter=None
             self.wallpaper_publisher.close(wait=True)
-            if self.dpg_studio is not None:self.dpg_studio.close()
             if self.gpu_shader is not None:self.gpu_shader.close()
             try:
                 self.settings.save()

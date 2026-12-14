@@ -145,3 +145,16 @@
 - GitHub Actions validates deterministic CPU behavior and imports; actual ModernGL driver rendering, Windows DearPyGui viewport behavior, target-machine visual acceptance and sustained FPS must be tested on the Windows laptop before release claims.
 
 - WelcomeScene now owns optional LoopbackCapture/StemSeparator, AutoDirector, LyricsHUD and a background Windows media-session poller. Audio and WinRT metadata polling stay off the Pygame drawing thread; HUD drawing remains on the main thread. Windows playback metadata and lyrics lookup remain dependent on available session data and optional syncedlyrics.
+
+
+## 2026-12-14 — V10.0 Glass Studio integration
+
+- The DearPyGui native viewport and its command bridge were removed. Studio controls are rendered inside the main Pygame window; Windows Segoe UI/Arial fonts are preferred for Turkish glyph coverage.
+- GlassControlPanel is a 440 px right-side acrylic panel with five tabs. While open, all pointer events are consumed by the UI layer; panel scrolling and hit testing use the same clipped content geometry.
+- The theme selector exposes the untouched original look first, followed by sixteen cinematic grades. LUT data is generated as cached 33³ RGB cubes; the scene accent palette maps each cinematic grade to a compatible studio palette.
+- Ocean Drive, Glowing Lilies, Upside Down, Gotham Noir and Titan Omnitrix are registered alongside the existing V9 GPU/IK scenes. The Ocean Drive implementation uses a compact perspective raster and optional OpenCV line drawing; it is not a full GTA map/game simulation.
+- Crimson Eye setup precomputes vein, pore and palette arrays once per grid size. Resizing rebuilds those arrays; per-frame pupil tracking and heartbeat modulation reuse them.
+- RainDropGlass contains a GLSL 3.3 pass and attempts a standalone ModernGL context lazily. If the driver/context is unavailable, the effect falls back to OpenCV remap. CPU Pixel Sorting is a beat-gated vectorized brightness mask/vertical shift.
+- LiveCodePanel reads the active scene or selected photo-effect source file, caches a syntax-colored line-number surface by path/mtime, and draws only when enabled. Clean recording suppresses the code panel.
+- Both video and Wallpaper Engine FFmpeg launches use CREATE_NO_WINDOW on Windows. The recording indicator is drawn at the top center and its timer resets when capture ends. WallpaperPublisher ignores stop/start requests during finalization.
+- Headless tests cover UI structure, Turkish font fallback, LUT count/identity, atmosphere rendering, CPU effect shape contracts, scene drawing, FABRIK link lengths and PyInstaller module collection. They do not verify Windows font appearance, OpenGL driver output, target-laptop FPS, or a real EXE launch.

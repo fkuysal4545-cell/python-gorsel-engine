@@ -54,30 +54,25 @@ class GalleryPerformanceTests(unittest.TestCase):
             with self.assertRaises(FileNotFoundError):
                 vault.load("../outside")
 
-    def test_gallery_tab_draws_cards_and_supports_load_delete(self):
+    def test_recording_tab_replaces_the_retired_gallery_tab(self):
         menu=StudioMenu()
         menu.toggle()
         menu.tab=4
         surface=pygame.Surface((640,800))
-        thumb=pygame.Surface((160,90))
-        entries=[{"id":"scene-1","name":"Amber Rose","thumbnail":thumb,"saved_at":"2026-12-14"}]
-        menu.draw(surface,{},[],entries)
-        card=next(rect for rect,row in menu.row_rects if row[0]=="gallery_item")
-        self.assertEqual(menu.hit_test((card.x+150,card.centery)),("gallery_load","scene-1"))
-        self.assertEqual(menu.hit_test((card.right-24,card.centery)),("gallery_delete","scene-1"))
-        save=next(rect for rect,row in menu.row_rects if row[0]=="action" and row[1]=="gallery_save")
-        self.assertEqual(menu.hit_test(save.center),("action","gallery_save"))
+        menu.draw(surface,{"effects":{}},[])
+        self.assertEqual(menu.TABS[-1],"Kayıt")
+        self.assertTrue(any(row[0]=="action" and row[1]=="mp4" for _,row in menu.row_rects))
+        self.assertFalse(any(row[0]=="gallery_item" for _,row in menu.row_rects))
 
-    def test_frosted_blur_surface_is_reused_on_alternate_frames(self):
+    def test_glass_panel_is_rendered_inside_the_main_surface(self):
         menu=StudioMenu()
         menu.toggle()
         surface=pygame.Surface((640,800))
         menu.draw(surface,{},[])
-        first=menu.blur_cache
-        menu.draw(surface,{},[])
-        self.assertIs(menu.blur_cache,first)
-        menu.draw(surface,{},[])
-        self.assertIsNot(menu.blur_cache,first)
+        self.assertEqual(menu.rect.width,440)
+        self.assertLess(menu.rect.right,surface.get_width())
+        self.assertEqual(len(menu.tab_rects),5)
+        self.assertEqual(menu.THEMES[0],"Orijinal (Temasız)")
 
     def test_exporter_allocates_reusable_full_resolution_frame_buffer(self):
         exporter=VideoExporter(3840,2160,60)
