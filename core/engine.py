@@ -567,8 +567,7 @@ class VisualEngine:
         width,height=(540,960) if value=="portrait" else (960,540)
         if value==self.export_format:
             if not self.borderless_preview and self.screen.get_size()!=(width,height):
-                try:self.screen=pygame.display.set_mode((width,height),pygame.RESIZABLE|pygame.DOUBLEBUF)
-                except pygame.error:self.screen=pygame.display.set_mode((width,height),pygame.RESIZABLE)
+                self.screen=pygame.display.set_mode((width,height),pygame.DOUBLEBUF)
                 self._windowed_size=(width,height)
                 self._present_surface=pygame.Surface((width,height)).convert()
             native_size=getattr(self.active_scene,"native_size",None) if self.active_scene is not None else None
@@ -577,8 +576,7 @@ class VisualEngine:
         self.export_format=value
         self.settings.values["export_format"]=value
         if self.borderless_preview:self.toggle_borderless_preview()
-        try:self.screen=pygame.display.set_mode((width,height),pygame.RESIZABLE|pygame.DOUBLEBUF)
-        except pygame.error:self.screen=pygame.display.set_mode((width,height),pygame.RESIZABLE)
+        self.screen=pygame.display.set_mode((width,height),pygame.DOUBLEBUF)
         self.w,self.h=width,height
         self.scene_surface=pygame.Surface((width,height)).convert()
         self._present_surface=pygame.Surface((width,height)).convert()
@@ -598,7 +596,7 @@ class VisualEngine:
 
     def toggle_borderless_preview(self):
         if not self.borderless_preview:
-            self._windowed_size = (self.w, self.h)
+            self._windowed_size = self.screen.get_size()
             info = pygame.display.Info()
             width = int(info.current_w or self.w)
             height = int(info.current_h or self.h)

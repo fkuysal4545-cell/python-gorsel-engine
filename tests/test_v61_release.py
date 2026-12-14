@@ -65,7 +65,7 @@ class V61ReleaseTests(unittest.TestCase):
         menu.draw(surface,settings,[])
         self.assertEqual(len(menu.TABS),5)
         self.assertEqual(menu.TABS[-1],"Kayıt")
-        self.assertEqual(len(menu.SCENES),10)
+        self.assertEqual(len(menu.SCENES),9)
         self.assertEqual(len(menu.THEMES),17)
         self.assertEqual(len(menu.ATMOSPHERES),12)
         self.assertEqual(len(menu.EFFECTS),13)
