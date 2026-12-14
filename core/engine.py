@@ -542,7 +542,7 @@ class VisualEngine:
         self._atmosphere_time+=dt
         width,height=surface.get_size()
         overlay=pygame.Surface((width,height),pygame.SRCALPHA)
-        rng=random.Random(int(self._atmosphere_time*17))
+        rng=random.Random(42)
         if mode=="Loş Kar":
             for _ in range(max(30,width*height//18000)):
                 x=rng.randrange(width);y=(rng.randrange(height)+int(self._atmosphere_time*22))%height
@@ -735,8 +735,15 @@ class VisualEngine:
                 self.plugin_manager.draw(self.screen)
                 self._draw_atmosphere(self.screen,dt)
                 effects=self.settings.values.get("effects",{})
-                if effects.get("CRT Çizgileri",False) and not hasattr(self.active_scene,"media_loader"):self.post.apply_crt(self.screen)
-                if effects.get("Ping-Pong Tünel",False) and not hasattr(self.active_scene,"feedback"):self.post.apply_feedback(self.screen,True)
+                is_master=type(self.active_scene).__name__=="MasterShowcase" if self.active_scene is not None else False
+                if effects.get("VHS Glitch",False) and not is_master:
+                    self.post.trigger_glitch(1)
+                    self.post.apply_vhs_glitch(self.screen)
+                if effects.get("Bayer Dithering",False) and not is_master:
+                    palette=getattr(getattr(self.active_scene,"theme",None),"current",{}).get("palette",((0,0,0),(70,180,210),(245,245,255)))
+                    self.post.apply_bayer_dither(self.screen,palette,22)
+                if effects.get("CRT Çizgileri",False) and not is_master:self.post.apply_crt(self.screen)
+                if effects.get("Ping-Pong Tünel",False) and not is_master:self.post.apply_feedback(self.screen,True)
                 self.wallpaper_publisher.capture(self.screen,dt)
                 self.studio_menu.draw(self.screen,self.settings.values,self.plugin_manager.snapshot())
                 if self.feedback_enabled:
