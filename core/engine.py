@@ -198,6 +198,17 @@ class PostProcessor:
         self.glitch_bands = []
         self.glitch_band_y = 0
         self.bayer_tiled = np.tile(BAYER_4X4, (self.w // 4 + 1, self.h // 4 + 1))[:self.w, :self.h]
+        self.dither_pixels=np.empty((self.w,self.h,3),dtype=np.float32)
+        self.dither_noise=np.empty((self.w,self.h),dtype=np.float32)
+        self.dither_distance=np.empty((self.w,self.h),dtype=np.float32)
+        self.dither_temp=np.empty((self.w,self.h),dtype=np.float32)
+        self.dither_best=np.empty((self.w,self.h),dtype=np.float32)
+        self.dither_index=np.empty((self.w,self.h),dtype=np.int16)
+        self.dither_output=np.empty((self.w,self.h,3),dtype=np.uint8)
+        self.vhs_buffer=np.empty((self.w,self.h,3),dtype=np.uint8)
+        self.vhs_output=np.empty((self.w,self.h,3),dtype=np.uint8)
+        self.vhs_red_indices=np.roll(np.arange(self.w),3)
+        self.vhs_blue_indices=np.roll(np.arange(self.w),-3)
         self.feedback_buffers = [pygame.Surface((self.w, self.h)).convert() for _ in range(2)]
         for buffer in self.feedback_buffers:
             buffer.fill((0, 0, 0))
@@ -260,27 +271,45 @@ class PostProcessor:
     def apply_vhs_glitch(self, surface):
         if self.glitch_timer <= 0:
             return
-        pixels = pygame.surfarray.array3d(surface)
-        shift = 3
-        red = np.roll(pixels[:, :, 0], shift, axis=0)
-        blue = np.roll(pixels[:, :, 2], -shift, axis=0)
-        pixels[:, :, 0] = red
-        pixels[:, :, 2] = blue
-        pygame.surfarray.blit_array(surface, pixels)
-        self.scratch.blit(surface, (0, 0))
+        pixels=pygame.surfarray.pixels3d(surface)
+        np.copyto(self.vhs_buffer,pixels)
+        np.copyto(self.vhs_output,self.vhs_buffer)
+        np.take(self.vhs_buffer[:,:,0],self.vhs_red_indices,axis=0,out=self.vhs_output[:,:,0])
+        np.take(self.vhs_buffer[:,:,2],self.vhs_blue_indices,axis=0,out=self.vhs_output[:,:,2])
+        pixels[:]=self.vhs_output
+        del pixels
+        self.scratch.blit(surface,(0,0))
         for y, height, offset in self.glitch_bands:
             surface.blit(self.scratch, (offset, y), pygame.Rect(0, y, self.w, height))
 
     def apply_bayer_dither(self, surface, palette, spread=36.0):
-        pixels = pygame.surfarray.array3d(surface).astype(np.float32)
-        pixels += self.bayer_tiled[..., None] * float(spread)
-        pixels = np.clip(pixels, 0.0, 255.0)
-        palette_array = np.asarray(palette, dtype=np.float32)
-        if palette_array.ndim != 2 or palette_array.shape[1] != 3 or len(palette_array) == 0:
-            raise ValueError("palette must have shape (N, 3)")
-        difference = pixels[:, :, None, :] - palette_array[None, None, :, :]
-        nearest = np.argmin(np.sum(difference * difference, axis=3), axis=2)
-        pygame.surfarray.blit_array(surface, palette_array[nearest].astype(np.uint8))
+        palette_array=np.asarray(palette,dtype=np.float32)
+        if palette_array.ndim!=2 or palette_array.shape[1]!=3 or len(palette_array)==0 or len(palette_array)>32767:
+            raise ValueError("palette must have shape (N, 3) with 1..32767 colors")
+        pixels=pygame.surfarray.pixels3d(surface)
+        np.copyto(self.dither_pixels,pixels,casting="unsafe")
+        del pixels
+        np.multiply(self.bayer_tiled,float(spread),out=self.dither_noise)
+        self.dither_pixels[:,:,0]+=self.dither_noise
+        self.dither_pixels[:,:,1]+=self.dither_noise
+        self.dither_pixels[:,:,2]+=self.dither_noise
+        np.clip(self.dither_pixels,0.0,255.0,out=self.dither_pixels)
+        self.dither_best.fill(np.inf)
+        for index,color in enumerate(palette_array):
+            self.dither_distance.fill(0.0)
+            for channel in range(3):
+                np.subtract(self.dither_pixels[:,:,channel],color[channel],out=self.dither_temp)
+                np.square(self.dither_temp,out=self.dither_temp)
+                np.add(self.dither_distance,self.dither_temp,out=self.dither_distance)
+            mask=self.dither_distance<self.dither_best
+            self.dither_best[mask]=self.dither_distance[mask]
+            self.dither_index[mask]=index
+        self.dither_output[:,:,0]=palette_array[self.dither_index,0].astype(np.uint8)
+        self.dither_output[:,:,1]=palette_array[self.dither_index,1].astype(np.uint8)
+        self.dither_output[:,:,2]=palette_array[self.dither_index,2].astype(np.uint8)
+        pixels=pygame.surfarray.pixels3d(surface)
+        pixels[:]=self.dither_output
+        del pixels
 
     def apply_crt(self, surface):
         surface.blit(self.scanlines, (0, 0))
