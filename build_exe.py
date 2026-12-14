@@ -1,3 +1,4 @@
+import os
 import subprocess
 import sys
 from pathlib import Path
@@ -5,10 +6,28 @@ from pathlib import Path
 ROOT=Path(__file__).resolve().parent
 
 def main():
+    from assets.generate_icon import create_icon
+    icon=create_icon(ROOT/"assets"/"phlox_icon.ico")
     entry=ROOT/"run_engine.py"
-    command=[sys.executable,"-m","PyInstaller","--noconfirm","--clean","--onefile","--windowed","--name","PythonVisualEngine","--collect-all","pygame","--collect-all","numpy","--collect-all","cv2","--add-data",f"{ROOT/'presets'};presets",str(entry)]
+    separator=";" if os.name=="nt" else ":"
+    command=[
+        sys.executable,"-m","PyInstaller","--noconfirm","--clean","--onefile","--windowed",
+        "--name","PhloxStudio","--icon",str(icon),
+        "--collect-all","pygame","--collect-all","numpy","--collect-all","cv2",
+        "--collect-all","soundcard","--collect-all","winrt",
+        "--collect-all","moderngl","--collect-all","imageio_ffmpeg",
+        "--collect-all","syncedlyrics",
+        "--add-data",f"{ROOT/'presets'}{separator}presets",
+        "--add-data",f"{ROOT/'assets'}{separator}assets",
+        str(entry)
+    ]
     result=subprocess.run(command,cwd=ROOT)
-    if result.returncode:raise SystemExit(result.returncode)
-    print(ROOT/"dist"/"PythonVisualEngine.exe")
+    if result.returncode:
+        raise SystemExit(result.returncode)
+    output=ROOT/"dist"/"PhloxStudio.exe"
+    if not output.is_file():
+        raise FileNotFoundError(output)
+    print(output)
 
-if __name__=="__main__":main()
+if __name__=="__main__":
+    main()
