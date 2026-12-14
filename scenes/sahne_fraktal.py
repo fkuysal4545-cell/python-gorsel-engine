@@ -101,7 +101,7 @@ class FractalNatureScene(Scene):
                 for side in (-1,1):
                     a=angle+side*math.pi/3
                     q=(px+math.cos(a)*branch,py+math.sin(a)*branch)
-                    draw.line((px,py,*q),fill=(*glow,210),width=2)
+                    draw.line((px,py,*q),fill=(*glow_color,210),width=2)
                     glow_draw.line((px,py,*q),fill=(*glow_color,120),width=5)
 
     def _neural_arc(self,draw,glow_draw,w,h,color,glow_color):
@@ -139,7 +139,7 @@ class FractalNatureScene(Scene):
                 outer=radius*1.22
                 a=(cx+math.cos(angle)*inner,cy+math.sin(angle)*inner)
                 b=(cx+math.cos(angle)*outer,cy+math.sin(angle)*outer)
-                draw.line((a,b),fill=(*glow,170),width=1)
+                draw.line((a,b),fill=(*glow_color,170),width=1)
 
     def _render(self,size):
         w,h=size
