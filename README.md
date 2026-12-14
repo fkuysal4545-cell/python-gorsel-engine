@@ -14,27 +14,28 @@ python -m scenes.master_showcase
 
 Tek tıkla kurulum ve EXE derlemesi için `KUR_VE_EXE_YAP.bat` dosyasına çift tıkla. Oluşan uygulama `dist/PhloxStudio.exe` konumundadır.
 
-## Kısayollar
+## Kısayollar ve fare kontrolleri
 
-| Tuş | İşlev |
+| Tuş / hareket | İşlev |
 |---|---|
-| F5 | Yeni seed |
-| TAB | Phlox Studio ayar menüsü |
-| M | Otomatik müzik yönetmeni |
-| L | Kinetik söz HUD |
-| S | JSON preset dışa aktar |
-| F9 | Feedback |
-| F10 | Wallpaper Engine yayın paketi |
-| F11 | Kenarlıksız masaüstü önizleme |
+| TAB | Fareyle kontrol panelini aç / kapat |
+| I | ASCII Eye ters ton modunu aç / kapat |
+| R | Contour Reveal animasyonunu baştan başlat |
+| W | Engine by Phlox filigranını aç / kapat |
+| N | Medya kar efektini aç / kapat |
+| F5 | Yeni rastgele seed |
+| F9 | Ping-pong görüntü geri beslemesini aç / kapat |
+| F10 | Wallpaper Engine paketi yakalamayı başlat / bitir |
+| F11 | Kenarlıksız masaüstü önizlemesi |
 | F12 | MP4 kaydını başlat / bitir |
-| T | Tema değiştir |
-| D | Bayer dithering |
-| G | Glitch |
-| V | VHS |
-| H | GPU shader katmanını aç/kapat |
-| A | Medyada ASCII aç/kapat |
-| N | Medya kar yağışı |
-| P | Medya post-processing |
+| SPACE | Zaman çizelgesini duraklat / sürdür |
+| ESC | Uygulamadan çık |
+| Fare tekerleği | Medya önizlemesinde yakınlaştır / uzaklaştır |
+| Sürükle-Bırak | Görsel veya JSON preset yükle |
+| M / L | Otomatik Yönetmen / Kinetik Şarkı Sözleri |
+| D / G / V / H | Bayer / Glitch / VHS / GPU shader |
+| A / P / T | ASCII / medya post efekti / tema değiştir |
+
 
 ## V6.1 Phlox marka ve paketleme
 
@@ -55,6 +56,10 @@ Not: Manuel MP4 kaydı F12 ile başlatılıp tekrar F12 ile bitirilir. Sistem se
 ## Wallpaper Engine
 
 F10 seçili süre/kalite/FPS ayarlarıyla sahne yakalar ve `wallpaper_release/<scene>/` içine `wallpaper.mp4`, `preview.gif` ve Phlox üretici bilgili `project.json` yazar. FFmpeg varsa H.264 kodlama kullanılır; yoksa OpenCV codec fallback denenir.
+
+## Dinamik eklentiler (.exe sonrası)
+
+`PhloxStudio.exe` ile aynı klasörde `plugins/` dizini bulunur. Yeni bir efekt eklemek için bu klasöre tek bir `.py` dosyası kopyala ve uygulamayı yeniden başlat; eklenti TAB kontrol panelindeki **EKLENTİLER** bölümünde otomatik görünür. Kutucuğu işaretleyince efekt çalışır. Eklenti dosyası `Plugin` sınıfı sağlamalı; sınıf `__init__(engine)`, `update(dt)` ve `draw(surface)` metotlarını içermelidir. İsteğe bağlı olarak `name` özelliği ve `create_plugin(engine)` fabrika fonksiyonu kullanılabilir. Hatalı eklenti uygulamayı kapatmaz; hata kaydedilir ve diğer eklentiler yüklenmeye devam eder. Örnek: `plugins/ornek_efekt_nabiz.py`. EXE derleme betiği `plugins/*.py` dosyalarını `dist/plugins/` klasörüne kopyalar.
 
 ## V6 modülleri
 
