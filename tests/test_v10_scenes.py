@@ -40,6 +40,7 @@ def test_scene_registry_only_contains_original_renderers_and_shader_engines():
         "3D Clownfish & Anemone", "Crimson Eye", "Event Horizon Black Hole",
         "Star Nest Volumetric Nebula", "Christmas Cat & Music Box",
         "ASCII Heart — 30 Dil", "3D Plush Kitten", "Ocean Drive 1986", "Two of Us",
+        "ASCII Kaleidoscope", "Last Night of the Year", "Cyber Crawler",
     )
     from scenes.source_adapters import (
         ClownfishScene, CrimsonEyeSourceScene, ChristmasCatMusicBoxScene,
@@ -74,10 +75,12 @@ def test_glass_panel_has_five_tabs_and_original_theme_first():
     assert StudioMenu.TABS == ("Sahneler", "Temalar", "Efektler", "Atmosfer", "Kayıt")
     assert StudioMenu.THEMES[0] == "Orijinal (Temasız)"
     assert len(StudioMenu.THEMES) == 17
-    assert len(StudioMenu.ATMOSPHERES) == 12
+    assert len(StudioMenu.ATMOSPHERES) == 8
 
 
-def test_source_backed_scenes_bypass_legacy_generated_atmosphere_overlay():
+def test_source_and_photo_output_use_the_gpu_atmosphere_pipeline():
     source=(ROOT/"core/engine.py").read_text(encoding="utf-8")
     assert 'if not getattr(self.active_scene,"source_path",None):' in source
     assert 'self._draw_atmosphere(self.scene_surface,dt)' in source
+    assert 'def _apply_gpu_atmosphere(self, surface, dt):' in source
+    assert 'ModernGL atmosphere unavailable; original frame preserved.' in source

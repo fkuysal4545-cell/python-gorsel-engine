@@ -7,7 +7,7 @@ import numpy as np
 import pygame
 
 from core.color_lut import THEMES,apply_lut,build_lut
-from core.soft_atmosphere import MODES,SoftAtmosphere
+from effects.atmosphere_shaders import FRAGMENTS
 from core.studio import GlassControlPanel,StudioMenu,load_tr_font
 from core.code_panel import LiveCodePanel
 from core.wallpaper_publisher import WallpaperPublisher
@@ -47,13 +47,10 @@ class V10StudioTests(unittest.TestCase):
         self.assertEqual(panel.rect.width,440)
         self.assertEqual(panel.THEMES[0],"Orijinal (Temasız)")
         self.assertTrue(panel.rect.right<=screen.get_width())
-    def test_twelve_atmospheres_render(self):
-        self.assertEqual(len(MODES),12)
-        layer=SoftAtmosphere((96,64))
-        for mode in MODES:
-            result=layer.render(mode,1/60)
-            if mode=="Kapalı":self.assertIsNone(result)
-            else:self.assertEqual(result.get_size(),(96,64))
+    def test_seven_modern_gl_atmosphere_programs_are_registered(self):
+        self.assertEqual(len(FRAGMENTS),7)
+        self.assertEqual(set(FRAGMENTS),{"Snowfall","Rainier Mood","Matrix Rain","God Rays","Sakura","Storm","Tron Grid"})
+        self.assertTrue(all("void main()" in source for source in FRAGMENTS.values()))
     def test_image_effects_are_shape_stable(self):
         for fn,args in ((rain_refraction,(.2,)),(depth_parallax,(.001,)),(analog_tape,(.2,)),(curved_crt,(.12,)),(bloom,(.5,))):
             self.assertEqual(fn(self.frame,*args).shape,self.frame.shape)

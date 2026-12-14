@@ -9,5 +9,5 @@
 
 ## References not copied
 
-- **Slava Rybin — Crawlers** is a visual artwork, not a published source-code repository. The author-described FABRIK method can be implemented from the algorithm supplied by the user, but there is no verified original crawler source to copy or claim as a port. https://iframe.verse.works/series/crawlers-by-slava-rybin
+- **Cyber Crawler** is an original engine-side procedural scene built around the repository's supplied `effects/fabrik.py:fabrik_step` solver. It is not a port of Slava Rybin's artwork or an attribution claim; the artwork remains a visual reference only. https://iframe.verse.works/series/crawlers-by-slava-rybin
 - **divyashrma18** repositories `lily`, `stangerThings`, `batman`, `attack-on-titans`, `GOT` and `ben10` have no licence files at the inspected main revisions. Their source code is therefore not copied or redistributed. Technique-level references are not a licence to reproduce their code or assets. Request permission from the author before copying any of these repositories.

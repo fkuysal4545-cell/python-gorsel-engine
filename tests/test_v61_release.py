@@ -65,9 +65,9 @@ class V61ReleaseTests(unittest.TestCase):
         menu.draw(surface,settings,[])
         self.assertEqual(len(menu.TABS),5)
         self.assertEqual(menu.TABS[-1],"Kayıt")
-        self.assertEqual(len(menu.SCENES),9)
+        self.assertEqual(len(menu.SCENES),12)
         self.assertEqual(len(menu.THEMES),17)
-        self.assertEqual(len(menu.ATMOSPHERES),12)
+        self.assertEqual(len(menu.ATMOSPHERES),8)
         self.assertEqual(len(menu.EFFECTS),13)
         scene_rect=next(rect for rect,row in menu.row_rects if row[0]=="scene")
         self.assertEqual(menu.hit_test(scene_rect.center),("scene",0))
@@ -81,8 +81,8 @@ class V61ReleaseTests(unittest.TestCase):
         self.assertEqual(menu.hit_test(effect_rect.center),("effect","Sinematik VHS"))
         menu.tab=3
         menu.draw(surface,settings,[])
-        atmosphere_rect=next(rect for rect,row in menu.row_rects if row[0]=="atmosphere" and row[1]=="Şimşekli Fırtına")
-        self.assertEqual(menu.hit_test(atmosphere_rect.center),("atmosphere","Şimşekli Fırtına"))
+        atmosphere_rect=next(rect for rect,row in menu.row_rects if row[0]=="atmosphere" and row[1]=="Storm")
+        self.assertEqual(menu.hit_test(atmosphere_rect.center),("atmosphere","Storm"))
         menu.tab=4
         menu.draw(surface,settings,[])
         format_rect=next(rect for rect,row in menu.row_rects if row[0]=="selector" and row[1]=="format")
@@ -139,13 +139,13 @@ class V61ReleaseTests(unittest.TestCase):
         pygame.init()
         pygame.display.set_mode((1,1))
 
-    def test_all_ten_atmospheres_render_headlessly(self):
+    def test_all_seven_gpu_atmospheres_render_headlessly(self):
         engine=VisualEngine(160,120,fps=24)
         surface=pygame.Surface((160,120))
         for mode in StudioMenu.ATMOSPHERES:
             engine.settings.values["atmosphere"]=mode
             engine._draw_atmosphere(surface,1/60)
-        self.assertEqual(len(StudioMenu.ATMOSPHERES),12)
+        self.assertEqual(len(StudioMenu.ATMOSPHERES),8)
         pygame.quit()
         pygame.init()
         pygame.display.set_mode((1,1))

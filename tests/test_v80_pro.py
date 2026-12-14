@@ -23,10 +23,13 @@ def teardown_module():
 
 
 def test_studio_lists_only_verified_original_renderers():
-    assert len(StudioMenu.SCENES) == 9
+    assert len(StudioMenu.SCENES) == 12
     assert "3D Clownfish & Anemone" in StudioMenu.SCENES
     assert "3D Plush Kitten" in StudioMenu.SCENES
     assert "Two of Us" in StudioMenu.SCENES
+    assert "ASCII Kaleidoscope" in StudioMenu.SCENES
+    assert "Last Night of the Year" in StudioMenu.SCENES
+    assert "Cyber Crawler" in StudioMenu.SCENES
     assert len(StudioMenu.THEMES) == 17
     assert StudioMenu.THEMES[0] == "Orijinal (Temasız)"
 

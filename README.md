@@ -74,7 +74,8 @@ On Windows, `KUR_VE_EXE_YAP.bat` installs dependencies, preflights the source re
 
 ## Rendering and performance notes
 
-- Original source renderers keep their own native frame dimensions and RGB channel order. The engine scales only for window presentation; recording consumes the scene render surface. No engine-generated particle/atmosphere overlay is composited over a source-backed scene, so the original renderer remains the visible scene output. The Atmosphere tab is retained but does not alter these source scenes until a licensed source implementation is available.
+- Original source renderers keep their own native frame dimensions and RGB channel order. The engine scales only for window presentation; recording consumes the scene render surface. The optional GPU atmosphere shader is composited after scene/photo rendering without modifying the original source renderer.
+- Clownfish, Plush Kitten and Ocean Drive use a two-draw preview cache (`render_stride = 2`) and reduced Gaussian glow radii during live preview. Their original raymarching/coordinate grids remain unchanged. F10/F12 capture switches them to `render_stride = 1` and restores full blur radii; cached preview frames are not reused while capture is active.
 - The Shadertoy shaders require a working OpenGL 3.3 / ModernGL context. GPU rendering and framebuffer readback still have CPU overhead.
 - The 3D Plush Kitten and other NumPy/Pillow source renderers are CPU work. A 60 FPS cap is a target, not a measured guarantee. Performance must be benchmarked on the target Windows laptop and each scene.
 - Linux headless CI cannot verify Windows PyInstaller startup, the Shadertoy network texture download, GPU driver compatibility or sustained 60 FPS.
@@ -85,7 +86,18 @@ On Windows, `KUR_VE_EXE_YAP.bat` installs dependencies, preflights the source re
 - Star Nest (`XlfGRj`): original shader identifies MIT licensing in its source header.
 - Black hole (`tsBXW3`): Shadertoy default CC BY-NC-SA 3.0 Unported terms apply; attribution, non-commercial use and share-alike requirements must be preserved.
 - The numbered `-zel-deneme` source files are from the user's own repository and are retained unchanged.
-- Slava Rybin's **Crawlers** is an artwork reference; a verifiable original source-code repository was not found. The supplied FABRIK solver is preserved in `effects/fabrik.py`, but a visual crawler scene is deliberately not fabricated or attributed to Rybin.
+- **Cyber Crawler** is an original procedural scene built with the repository's `effects/fabrik.py:fabrik_step` solver; it is not represented as a port of Slava Rybin's artwork.
 - The inspected `divyashrma18` repositories have no licence files at the inspected revisions. Their code/assets are not copied. Obtain permission before redistributing their source.
 
 See [the full source/licence audit](docs/THIRD_PARTY_SOURCES.md) and [engineering learnings](docs/LEARNINGS.md).
+
+- Preview-only Gaussian blur tuning lives in `scenes/renderers/`; the byte-for-byte original files under `third_party/` remain untouched and continue to be the source references for attribution and the live code panel.
+
+
+## V11 atmospheric shaders and source frame adapters
+
+The atmosphere selector now exposes seven ModernGL fragment programs: Snowfall, Rainier Mood, Matrix Rain, God Rays, Sakura, Storm and Tron Grid. The selected program is applied after scene/photo rendering. If ModernGL or a compatible standalone GL context is unavailable, the pipeline leaves the source frame unchanged and reports the fallback state.
+
+The Zel Deneme 1.py and 2.py concepts are hosted as engine-owned frame producers in `scenes/experimental_sources.py`; they do not create a second Pygame window or event loop. Missing `kar.jpg` artwork is replaced by a deterministic procedural winter texture, with ASCII conversion for the kaleidoscope scene. Windows media-session support is optional and its watcher is stopped when the scene exits.
+
+Cyber Crawler is an engine scene whose articulated leg chains are solved with the existing `effects.fabrik:fabrik_step` implementation.

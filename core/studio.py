@@ -71,11 +71,11 @@ class SettingsStore:
 
 class GlassControlPanel:
     TABS=("Sahneler","Temalar","Efektler","Atmosfer","Kayıt")
-    SCENES=("3D Clownfish & Anemone","Crimson Eye","Event Horizon Black Hole","Star Nest Volumetric Nebula","Christmas Cat & Music Box","ASCII Heart — 30 Dil","3D Plush Kitten","Ocean Drive 1986","Two of Us")
+    SCENES=("3D Clownfish & Anemone","Crimson Eye","Event Horizon Black Hole","Star Nest Volumetric Nebula","Christmas Cat & Music Box","ASCII Heart — 30 Dil","3D Plush Kitten","Ocean Drive 1986","Two of Us","ASCII Kaleidoscope","Last Night of the Year","Cyber Crawler")
     THEMES=("Orijinal (Temasız)","Blade Runner 2049","The Batman Noir","John Wick Neon","Dune (Arrakis)","Matrix Reloaded","Cyberpunk Edgerunners","Oppenheimer IMAX","Sin City Noir","Ghost of Tsushima","Amber CRT","Blood Moon","Vaporwave Sunset","Arctic Frost","Retro GameBoy","Solar Flare","Midnight Synth")
     THEME_KEYS=THEMES
     EFFECTS=("Yağmurlu Pencere Camı","Kim Asendorf Pixel Sorting","Bas Şok Dalgası","Renkli ASCII","Sinematik VHS","Kavisli CRT","Bayer Dithering","Ping-Pong Işık Tüneli","Canlı Kod Paneli","GPU Shader","Otomatik Yönetmen","Kinetik Şarkı Sözleri","Phlox Filigranı")
-    ATMOSPHERES=("Kapalı","Derinlik Algılı Sinematik Kar","Gece Yağmuru & Su Sıçraması","Matrix Dijital Kod Yağmuru","Sıcak Köz & Ateş Kıvılcımları","Kozmik Yıldızlar & Meteorlar","Büyülü Ateşböcekleri & Bokeh","Hacimsel Işık Hüzmeleri (God Rays)","Rüzgarda Savrulan Sakura Yaprakları","Şimşekli Fırtına","Yüzen Kül Sisi (Ash)","Tron Siberpunk Izgara")
+    ATMOSPHERES=("Kapalı","Snowfall","Rainier Mood","Matrix Rain","God Rays","Sakura","Storm","Tron Grid")
     DURATIONS=("12s","20s","30s","60s","Manuel")
     QUALITIES=("720p","1080p","2K","4K")
     FORMATS=("Yatay 16:9 PC","Dikey 9:16 Reels-TikTok")
@@ -169,7 +169,7 @@ class GlassControlPanel:
                     pygame.draw.rect(surface,(23,65,82,210),rect.inflate(-4,-5),border_radius=8)
                     surface.blit(self.small.render(row[-1],True,(224,242,248)),(rect.x+10,rect.y+10))
                 elif kind=="scene":
-                    active=settings.get("scene")==("ClownfishScene","CrimsonEyeSourceScene","BlackHoleScene","StarNestScene","ChristmasCatMusicBoxScene","ASCIIHeart30LanguagesScene","PlushKitten3DScene","OceanDrive1986SourceScene","TwoOfUsScene")[row[1]]
+                    active=settings.get("scene")==("ClownfishScene","CrimsonEyeSourceScene","BlackHoleScene","StarNestScene","ChristmasCatMusicBoxScene","ASCIIHeart30LanguagesScene","PlushKitten3DScene","OceanDrive1986SourceScene","TwoOfUsScene","ASCIIKaleidoscopeScene","LastNightOfYearScene","CyberCrawlerScene")[row[1]]
                     self._draw_toggle(surface,rect,row[2],active)
                 elif kind=="theme":
                     active=settings.get("color_theme","Orijinal (Temasız)")==row[2]
