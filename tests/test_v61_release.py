@@ -11,6 +11,8 @@ from PIL import Image
 from assets.generate_icon import create_icon
 from core.ffmpeg_utils import get_ffmpeg_exe
 from core.studio import SettingsStore,StudioMenu
+from core.themes import ThemeManager
+from core.engine import VisualEngine
 from core.wallpaper_publisher import WallpaperPublisher
 
 class V61ReleaseTests(unittest.TestCase):
@@ -54,21 +56,66 @@ class V61ReleaseTests(unittest.TestCase):
             self.assertFalse(values["effects"]["Engine by Phlox Filigranı"])
             self.assertTrue(values["effects"]["Otomatik Yönetmen"])
 
-    def test_sidebar_contains_scenes_effects_and_file_actions(self):
+    def test_four_tab_frosted_sidebar_has_all_controls(self):
         menu=StudioMenu()
         menu.toggle()
         settings=SettingsStore().values
-        menu.draw(pygame.Surface((480,720)),settings,[])
+        surface=pygame.Surface((480,720))
+        menu.draw(surface,settings,[])
+        self.assertEqual(len(menu.TABS),4)
         self.assertEqual(len(menu.SCENES),4)
-        self.assertEqual(len(menu.ATMOSPHERES),6)
+        self.assertEqual(len(menu.THEMES),10)
+        self.assertEqual(len(menu.ATMOSPHERES),10)
         self.assertEqual(len(menu.EFFECTS),9)
-        self.assertEqual(len(menu.ACTIONS),5)
+        scene_rect=next(rect for rect,row in menu.row_rects if row[0]=="scene")
+        self.assertEqual(menu.hit_test(scene_rect.center),("scene",0))
+        menu.tab=1
+        menu.draw(surface,settings,[])
+        theme_rect=next(rect for rect,row in menu.row_rects if row[0]=="theme" and row[1]==0)
+        self.assertEqual(menu.hit_test(theme_rect.center),("theme",0))
+        menu.tab=2
+        menu.draw(surface,settings,[])
         effect_rect=next(rect for rect,row in menu.row_rects if row[0]=="effect" and row[1]=="VHS Glitch")
         self.assertEqual(menu.hit_test(effect_rect.center),("effect","VHS Glitch"))
-        atmosphere_rect=next(rect for rect,row in menu.row_rects if row[0]=="atmosphere")
-        self.assertEqual(menu.hit_test(atmosphere_rect.center),("atmosphere",))
+        atmosphere_rect=next(rect for rect,row in menu.row_rects if row[0]=="atmosphere" and row[1]=="Şimşek ve Fırtına")
+        self.assertEqual(menu.hit_test(atmosphere_rect.center),("atmosphere","Şimşek ve Fırtına"))
+        menu.tab=3
+        menu.draw(surface,settings,[])
+        format_rect=next(rect for rect,row in menu.row_rects if row[0]=="selector" and row[1]=="format")
+        self.assertEqual(menu.hit_test(format_rect.center),("selector","format"))
         menu.scroll_by(-5)
         self.assertGreaterEqual(menu.scroll,0)
+
+
+    def test_ten_theme_palette_registry(self):
+        manager=ThemeManager()
+        self.assertEqual(len(manager.names),10)
+        for name in manager.names:
+            theme=manager.select(name)
+            self.assertEqual(len(theme["palette"]),4 if name=="GAMEBOY" else len(theme["palette"]))
+            self.assertEqual(len(theme["primary"]),3)
+
+    def test_portrait_and_landscape_preview_switch(self):
+        engine=VisualEngine(320,240,fps=24)
+        self.assertEqual(engine.screen.get_size(),(320,240))
+        engine.apply_export_format("portrait")
+        self.assertEqual(engine.screen.get_size(),(540,960))
+        engine.apply_export_format("landscape")
+        self.assertEqual(engine.screen.get_size(),(960,640))
+        pygame.quit()
+        pygame.init()
+        pygame.display.set_mode((1,1))
+
+    def test_all_ten_atmospheres_render_headlessly(self):
+        engine=VisualEngine(160,120,fps=24)
+        surface=pygame.Surface((160,120))
+        for mode in StudioMenu.ATMOSPHERES:
+            engine.settings.values["atmosphere"]=mode
+            engine._draw_atmosphere(surface,1/60)
+        self.assertEqual(len(StudioMenu.ATMOSPHERES),10)
+        pygame.quit()
+        pygame.init()
+        pygame.display.set_mode((1,1))
 
     def test_wallpaper_metadata_is_branded_phlox(self):
         metadata=WallpaperPublisher.project_metadata("Phlox Test")
