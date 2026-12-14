@@ -16,6 +16,7 @@ from audio.media_hud import MediaHUD
 from effects.organic_math import lorenz
 from effects.sdf import render_metaballs
 from effects.shaders import ShaderPipeline
+from core.media_loader import MediaLoader
 
 class MasterShowcase(Scene):
     def __init__(self, engine, seed=None):
@@ -28,6 +29,8 @@ class MasterShowcase(Scene):
         self.matrix.add_route("mouse_speed","speed",0.7,1,(0.5,2.5),0.15)
         self.onset=SpectralFluxOnset()
         self.media=MediaHUD()
+        self.media_loader=MediaLoader()
+        self.media_error=None
         self.audio=LoopbackCapture(self.onset)
         self.exporter=None
         self.shader=ShaderPipeline()
@@ -68,6 +71,12 @@ class MasterShowcase(Scene):
         self.velocities[:]=np.random.normal(0,20,(self.count,2))
 
     def handle_event(self,e):
+        if e.type==pygame.DROPFILE:
+            try:
+                self.media_loader.load(e.file)
+                self.media_error=None
+            except Exception as exc:
+                self.media_error=str(exc)
         if e.type==pygame.KEYDOWN:
             if e.key==pygame.K_F5: self.new_seed()
             elif e.key==pygame.K_t: self.theme.next()
@@ -87,9 +96,13 @@ class MasterShowcase(Scene):
                     self.export_error=str(exc); self.recording=False
             elif e.key==pygame.K_SPACE: self.engine.timeline.toggle_pause()
             elif e.key==pygame.K_h: self.shader_enabled=not self.shader_enabled
+            elif e.key==pygame.K_a: self.media_loader.set_effects(ascii_mode=not self.media_loader.ascii_mode)
+            elif e.key==pygame.K_n: self.media_loader.set_effects(snow=not self.media_loader.snow_enabled)
+            elif e.key==pygame.K_p: self.media_loader.set_effects(post=not self.media_loader.post_enabled)
 
     def update(self,dt):
         self.time+=dt
+        self.media_loader.update(dt)
         m=np.asarray(pygame.mouse.get_pos(),np.float32)
         self.mouse_speed=min(1200,float(np.linalg.norm(m-self._last_mouse))/max(dt,1e-4)); self._last_mouse=m
         audio_state=self.audio.snapshot()
@@ -125,9 +138,11 @@ class MasterShowcase(Scene):
         surface.blit(self.font.render("PYTHON GORSEL ENGINE V5.0 ULTIMATE",True,c["accent"]),(24,20))
         audio_label="LIVE" if self.audio.snapshot()["available"] else "AUDIO FALLBACK"
         surface.blit(self.small.render(f"SEED {self.seed}  FPS {self.engine.clock.get_fps():.0f}  THEME {self.theme.names[self.theme.index]}  AUDIO {audio_label}",True,c["primary"]),(24,50))
-        surface.blit(self.small.render(f"F9 FEEDBACK {self.feedback}  D DITHER {self.dither}  G GLITCH {self.glitch}  V VHS {self.vhs}  H GPU {self.shader_enabled}",True,c["accent"]),(24,74))
-        for i,line in enumerate(("3D wireframe core / raymarched SDF metaballs / spatial hash","loopback spectral flux / Windows media session / modulator","GPU CRT shader with CPU post fallback / deterministic seed")):
+        surface.blit(self.small.render(f"F9 FEEDBACK {self.feedback}  D DITHER {self.dither}  G GLITCH {self.glitch}  V VHS {self.vhs}  H GPU {self.shader_enabled}  A/N/P MEDIA",True,c["accent"]),(24,74))
+        for i,line in enumerate(("3D wireframe core / raymarched SDF metaballs / spatial hash","loopback spectral flux / Windows media session / modulator","GPU CRT shader / drag-drop media / ASCII snow optics")):
             surface.blit(self.small.render(line,True,c["secondary"]),(24,surface.get_height()-76+i*18))
+        if self.media_loader.frames:
+            self.media_loader.draw(surface,pygame.Rect(surface.get_width()-300,92,276,170))
         self.media.draw(surface,self.small)
         if self.feedback: self.engine.post.apply_feedback(surface,True)
         if self.vhs: self.engine.post.trigger_glitch(1); self.engine.post.apply_vhs_glitch(surface)
