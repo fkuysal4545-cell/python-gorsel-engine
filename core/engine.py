@@ -318,7 +318,7 @@ class VisualEngine:
         self.w = int(width)
         self.h = int(height)
         self.screen = pygame.display.set_mode((self.w, self.h))
-        pygame.display.set_caption('Phlox Visual Studio // V6.0')
+        pygame.display.set_caption('Phlox Visual Studio // V6.2')
         try:
             from PIL import Image
             with Image.open(resource_path('assets/phlox_icon.ico')) as icon_image:
@@ -826,7 +826,7 @@ class VisualEngine:
                             if not (event.type==pygame.MOUSEWHEEL and self.studio_menu.open and self.studio_menu.rect.collidepoint(pygame.mouse.get_pos())):
                                 self.active_scene.handle_event(event)
                 self.step(dt)
-                self.clean_capture=bool(self.wallpaper_publisher.state=="capturing" and self.settings.values.get("clean_export",True))
+                self.clean_capture=bool((self.wallpaper_publisher.state=="capturing" or self.global_exporter is not None) and self.settings.values.get("clean_export",True))
                 if self.active_scene is not None:
                     self.active_scene.draw(self.screen)
                 else:
@@ -845,8 +845,13 @@ class VisualEngine:
                     self.screen.blit(tint,(0,0))
                 self.plugin_manager.draw(self.screen)
                 if type(self.active_scene).__name__!="ASCIIEyeScene":self._draw_atmosphere(self.screen,dt)
-                effects=self.settings.values.get("effects",{})
                 is_master=type(self.active_scene).__name__=="MasterShowcase" if self.active_scene is not None else False
+                clean_hud=bool(self.clean_capture or (self.active_scene is not None and getattr(self.active_scene,"recording",False)) or self.global_exporter is not None)
+                if not is_master and self.settings.values.get("watermark",True) and not clean_hud:
+                    mark=self._publisher_font.render("Engine by Phlox",True,(150,190,205))
+                    mark.set_alpha(125)
+                    self.screen.blit(mark,(self.w-mark.get_width()-16,self.h-28))
+                effects=self.settings.values.get("effects",{})
                 if effects.get("VHS Glitch",False) and not is_master:
                     self.post.trigger_glitch(1)
                     self.post.apply_vhs_glitch(self.screen)
