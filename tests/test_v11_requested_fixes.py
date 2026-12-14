@@ -90,7 +90,8 @@ def test_neon_contour_scene_caches_opencv_edges_and_draws(tmp_path):
     cached = scene.paths
     assert scene.total_points > 0
     assert scene._outer.shape == (96, 128)
-    scene.update(2.0)
+    for _ in range(360):
+        scene.update(0.05)
     canvas = pygame.Surface(scene.native_size)
     scene.draw(canvas)
     assert scene.paths is cached
