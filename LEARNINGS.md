@@ -58,3 +58,5 @@
 - Loopback capture now supports default system output or default microphone; Oto-Ritim uses system loopback as its source.
 - Timed MP4 capture stops at the selected frame count. Manual MP4 capture remains toggled by F12.
 - CI validates generated ICO dimensions, preset settings, menu entries, metadata branding and optional FFmpeg lookup. Actual PyInstaller packaging, Windows device capture and GPU behavior still require a Windows acceptance run.
+
+- MP4 recording wraps rather than replaces the active loopback callback, so live stem analysis remains active during capture and is restored after close.
