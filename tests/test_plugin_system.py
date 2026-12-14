@@ -6,7 +6,7 @@ from pathlib import Path
 import pygame
 from core.plugin_loader import PluginManager
 
-class PluginSystemTests:
+class TestPluginSystem:
     def test_external_plugin_discovery_and_lifecycle(self):
         with tempfile.TemporaryDirectory() as folder:
             source=Path(folder)/"heartbeat.py"
