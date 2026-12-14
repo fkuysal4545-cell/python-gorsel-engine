@@ -8,6 +8,7 @@ class ContourReveal:
     def __init__(self, image=None, size=(1080,720)):
         self.size=tuple(map(int,size))
         self.original=None
+        self.theme='CYBERPUNK'
         self.edge_map=None
         self.contours=[]
         self.mask=None
@@ -65,21 +66,37 @@ class ContourReveal:
         self.elapsed=0.0
         return self
 
+    def set_theme(self, theme):
+        key=str(theme).upper()
+        if key != self.theme and self.original is not None:
+            self.theme=key
+            self._build_gradient()
+
     def _build_contours(self):
         image=self.original
         gray=(image[...,0]*0.2126+image[...,1]*0.7152+image[...,2]*0.0722).astype(np.uint8)
         try:
             import cv2
             edges=cv2.Canny(gray,65,155,L2gradient=True)
-            found=cv2.findContours(edges,cv2.RETR_LIST,cv2.CHAIN_APPROX_NONE)
+            try:
+                skeleton=cv2.ximgproc.thinning(edges)
+            except (AttributeError, cv2.error):
+                skeleton=np.zeros_like(edges)
+                element=cv2.getStructuringElement(cv2.MORPH_CROSS,(3,3))
+                work=edges.copy()
+                while cv2.countNonZero(work):
+                    opened=cv2.morphologyEx(work,cv2.MORPH_OPEN,element)
+                    residue=cv2.subtract(work,opened)
+                    skeleton=cv2.bitwise_or(skeleton,residue)
+                    work=cv2.erode(work,element)
+            found=cv2.findContours(skeleton,cv2.RETR_LIST,cv2.CHAIN_APPROX_NONE)
             raw=found[-2]
             paths=[]
             for contour in raw:
                 points=contour.reshape(-1,2)
-                if len(points)>=3:
+                if len(points)>=2:
                     paths.append(points.astype(np.int32))
-            mask=np.zeros(gray.shape,dtype=np.uint8)
-            cv2.drawContours(mask,raw,-1,255,thickness=cv2.FILLED)
+            mask=skeleton
         except ImportError:
             gy,gx=np.gradient(gray.astype(np.float32))
             magnitude=np.hypot(gx,gy)
@@ -107,6 +124,9 @@ class ContourReveal:
         rgb=rgb*(1-second[...,None])+stops[2][None,None,:]*second[...,None]
         luminance=self.original.astype(np.float32).mean(axis=2)/255.0
         rgb*=0.58+0.42*luminance[...,None]
+        from effects.color_grading import grade_rgb
+        graded=grade_rgb(self.original,self.theme,0.88).astype(np.float32)
+        rgb=rgb*0.62+graded*0.38
         rgb*=((self.mask>0)[...,None]).astype(np.float32)
         self.gradient=np.clip(rgb,0,255).astype(np.uint8)
 
