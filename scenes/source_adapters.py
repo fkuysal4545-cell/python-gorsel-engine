@@ -116,7 +116,39 @@ def window_to_native(engine, position, native_size):
     )
 
 
-class ClownfishScene(Scene):
+class _PreviewFrameCache:
+    def _init_preview_cache(self):
+        self.render_stride = 2
+        self._render_tick = 0
+        self._cached_frame = None
+        self._cached_mode = None
+
+    def _draw_cached(self, surface, render):
+        engine = self.engine
+        recording = (
+            getattr(engine, "global_exporter", None) is not None
+            or getattr(getattr(engine, "wallpaper_publisher", None), "state", None) in ("capturing", "processing")
+            or bool(getattr(engine.active_scene, "recording", False))
+        )
+        stride = 1 if recording else self.render_stride
+        preview_fast = not recording
+        mode = (stride, preview_fast)
+        self._render_tick += 1
+        should_render = (
+            self._cached_frame is None
+            or mode != self._cached_mode
+            or stride == 1
+            or self._render_tick % stride == 1
+        )
+        if should_render:
+            render(surface, preview_fast)
+            self._cached_frame = surface.copy()
+            self._cached_mode = mode
+        else:
+            surface.blit(self._cached_frame, (0, 0))
+
+
+class ClownfishScene(_PreviewFrameCache, Scene):
     embedded_code_panel = True
     native_size = (1080, 1920)
     source_path = CLOWNFISH_PATH
@@ -125,14 +157,16 @@ class ClownfishScene(Scene):
         super().__init__(engine)
         self.module = _load_source(CLOWNFISH_PATH, "phlox_ascii_lab_clownfish")
         self.time = 0.0
+        self._init_preview_cache()
 
     def update(self, dt):
         self.time += max(0.0, min(float(dt), 0.05))
 
     def draw(self, surface):
         show_code = bool(self.engine.settings.values.get("effects", {}).get("Canlı Kod Paneli", False))
-        frame = self.module.frame(self.time, code=show_code)
-        _blit_rgb(surface, frame)
+        self._draw_cached(surface, lambda target, preview_fast: _blit_rgb(
+            target, self.module.frame(self.time, code=show_code, preview_fast=preview_fast)
+        ))
 
 
 class CrimsonEyeSourceScene(Scene):
@@ -228,7 +262,7 @@ class ASCIIHeart30LanguagesScene(Scene):
         _blit_rgb(surface, frame)
 
 
-class PlushKitten3DScene(Scene):
+class PlushKitten3DScene(_PreviewFrameCache, Scene):
     embedded_code_panel = True
     native_size = (720, 1280)
     source_path = ZEL_ROOT / "6.py"
@@ -237,20 +271,23 @@ class PlushKitten3DScene(Scene):
         super().__init__(engine)
         self.module = _load_source(self.source_path, "phlox_zel_plush_kitten")
         self.time = 0.0
+        self._init_preview_cache()
 
     def update(self, dt):
         self.time = (self.time + max(0.0, min(float(dt), 0.05))) % float(self.module.DUR)
 
     def draw(self, surface):
         show_code = bool(self.engine.settings.values.get("effects", {}).get("Canlı Kod Paneli", False))
-        if show_code:
-            frame = self.module.frame_image(int(self.time * self.module.FPS))
-        else:
-            frame = self.module.render(self.time)[0]
-        _blit_rgb(surface, frame)
+        def render(target, preview_fast):
+            if show_code:
+                frame = self.module.frame_image(int(self.time * self.module.FPS), preview_fast=preview_fast)
+            else:
+                frame = self.module.render(self.time, preview_fast=preview_fast)[0]
+            _blit_rgb(target, frame)
+        self._draw_cached(surface, render)
 
 
-class OceanDrive1986SourceScene(Scene):
+class OceanDrive1986SourceScene(_PreviewFrameCache, Scene):
     embedded_code_panel = True
     native_size = (720, 1280)
     source_path = ZEL_ROOT / "8.py"
@@ -259,17 +296,20 @@ class OceanDrive1986SourceScene(Scene):
         super().__init__(engine)
         self.module = _load_source(self.source_path, "phlox_zel_ocean_drive_1986")
         self.time = 0.0
+        self._init_preview_cache()
 
     def update(self, dt):
         self.time = (self.time + max(0.0, min(float(dt), 0.05))) % float(self.module.DUR)
 
     def draw(self, surface):
         show_code = bool(self.engine.settings.values.get("effects", {}).get("Canlı Kod Paneli", False))
-        if show_code:
-            frame = self.module.frame_image(int(self.time * self.module.FPS))
-        else:
-            frame = self.module.render(self.time)[0]
-        _blit_rgb(surface, frame)
+        def render(target, preview_fast):
+            if show_code:
+                frame = self.module.frame_image(int(self.time * self.module.FPS), preview_fast=preview_fast)
+            else:
+                frame = self.module.render(self.time, preview_fast=preview_fast)[0]
+            _blit_rgb(target, frame)
+        self._draw_cached(surface, render)
 
 
 class TwoOfUsScene(Scene):
