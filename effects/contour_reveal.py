@@ -8,6 +8,7 @@ class ContourReveal:
     def __init__(self, image=None, size=(1080,720)):
         self.size=tuple(map(int,size))
         self.original=None
+        self.theme='CYBERPUNK'
         self.edge_map=None
         self.contours=[]
         self.mask=None
@@ -65,6 +66,12 @@ class ContourReveal:
         self.elapsed=0.0
         return self
 
+    def set_theme(self, theme):
+        key=str(theme).upper()
+        if key != self.theme and self.original is not None:
+            self.theme=key
+            self._build_gradient()
+
     def _build_contours(self):
         image=self.original
         gray=(image[...,0]*0.2126+image[...,1]*0.7152+image[...,2]*0.0722).astype(np.uint8)
@@ -117,6 +124,9 @@ class ContourReveal:
         rgb=rgb*(1-second[...,None])+stops[2][None,None,:]*second[...,None]
         luminance=self.original.astype(np.float32).mean(axis=2)/255.0
         rgb*=0.58+0.42*luminance[...,None]
+        from effects.color_grading import grade_rgb
+        graded=grade_rgb(self.original,self.theme,0.88).astype(np.float32)
+        rgb=rgb*0.62+graded*0.38
         rgb*=((self.mask>0)[...,None]).astype(np.float32)
         self.gradient=np.clip(rgb,0,255).astype(np.uint8)
 
