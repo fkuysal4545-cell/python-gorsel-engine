@@ -405,6 +405,7 @@ class VisualEngine:
         self.soft_atmosphere = None
         self.v9_pipeline = None
         self.gpu_shader = None
+        self.atmosphere_shader = None
         self.rain_glass = None
         self._recording_started_at = None
         self._sidebar_pointer_capture = False
@@ -699,16 +700,25 @@ class VisualEngine:
         if hasattr(scene,"lyrics"):scene.lyrics.enabled=bool(effects.get("Kinetik Şarkı Sözleri",False))
         self.settings.values["watermark"]=bool(effects.get("Phlox Filigranı",effects.get("Engine by Phlox Filigranı",True)))
 
-    def _draw_atmosphere(self,surface,dt):
-        mode=self.settings.values.get("atmosphere","Kapalı")
-        if mode=="Kapalı":return
+    def _apply_gpu_atmosphere(self, surface, dt):
+        mode = self.settings.values.get("atmosphere", "Kapalı")
+        if mode == "Kapalı":
+            return
         try:
-            from core.soft_atmosphere import SoftAtmosphere
-            if self.soft_atmosphere is None:self.soft_atmosphere=SoftAtmosphere(surface.get_size(),scale=2)
-            self.soft_atmosphere.resize(surface.get_size())
-            overlay=self.soft_atmosphere.render(mode,dt)
-            if overlay is not None:surface.blit(overlay,(0,0))
-        except Exception as exc:self.hot_reload_error=f"Atmosphere: {type(exc).__name__}: {exc}"
+            if self.atmosphere_shader is None:
+                from effects.atmosphere_shaders import AtmosphereShaders
+                self.atmosphere_shader = AtmosphereShaders()
+            if not self.atmosphere_shader.available:
+                self.hot_reload_error = "ModernGL atmosphere unavailable; original frame preserved."
+                return
+            self._atmosphere_time += max(0.0, min(float(dt), 0.05))
+            frame = pygame.surfarray.array3d(surface).transpose(1, 0, 2)
+            transformed = self.atmosphere_shader.apply(frame, mode, self._atmosphere_time)
+            pygame.surfarray.blit_array(surface, transformed.transpose(1, 0, 2))
+            if self.atmosphere_shader.error:
+                self.hot_reload_error = f"ModernGL atmosphere: {self.atmosphere_shader.error}"
+        except Exception as exc:
+            self.hot_reload_error = f"ModernGL atmosphere: {type(exc).__name__}: {exc}"
 
     def _load_gallery_entry(self,entry_id):
         data=self.gallery.load(entry_id)
@@ -742,6 +752,9 @@ class VisualEngine:
             "PlushKitten3DScene":PlushKitten3DScene,
             "OceanDrive1986SourceScene":OceanDrive1986SourceScene,
             "TwoOfUsScene":TwoOfUsScene,
+            "ASCIIKaleidoscopeScene":ASCIIKaleidoscopeScene,
+            "LastNightOfYearScene":LastNightOfYearScene,
+            "CyberCrawlerScene":CyberCrawlerScene,
         }
         scene_class=classes.get(data.get("scene"),ClownfishScene)
         scene=scene_class(self)
@@ -810,12 +823,19 @@ class VisualEngine:
                     ASCIIHeart30LanguagesScene, PlushKitten3DScene,
                     OceanDrive1986SourceScene, TwoOfUsScene,
                 )
+                from scenes.experimental_sources import (
+                    ASCIIKaleidoscopeScene, LastNightOfYearScene, CyberCrawlerScene,
+                )
+                from scenes.experimental_sources import (
+                    ASCIIKaleidoscopeScene, LastNightOfYearScene, CyberCrawlerScene,
+                )
                 from scenes.sahne_black_hole import BlackHoleScene
                 from scenes.sahne_star_nest import StarNestScene
                 classes=(
                     ClownfishScene, CrimsonEyeSourceScene, BlackHoleScene, StarNestScene,
                     ChristmasCatMusicBoxScene, ASCIIHeart30LanguagesScene,
                     PlushKitten3DScene, OceanDrive1986SourceScene, TwoOfUsScene,
+                    ASCIIKaleidoscopeScene, LastNightOfYearScene, CyberCrawlerScene,
                 )
                 selected=classes[index[1]]
                 if scene is not None and type(scene) is selected:
@@ -1059,6 +1079,7 @@ class VisualEngine:
                 active_v9=[name for name in ("Kim Asendorf Pixel Sorting","3D Derinlik Paralaksı","Bas Şok Dalgası","Sinematik VHS","Kavisli CRT","Renkli ASCII","Bayer Dithering","Ping-Pong Işık Tüneli") if v9_effects.get(name,False)]
                 if not self.current_image_path:
                     active_v9=[name for name in active_v9 if name!="3D Derinlik Paralaksı"]
+                self._apply_gpu_atmosphere(self.scene_surface, dt)
                 if v9_effects.get("Yağmurlu Pencere Camı",False):
                     try:
                         if self.rain_glass is None:
@@ -1096,8 +1117,6 @@ class VisualEngine:
                         self.scene_surface.blit(label,(self.w-label.get_width()-18,18))
                 if not getattr(self.active_scene,"source_path",None):
                     self.plugin_manager.draw(self.scene_surface)
-                if not getattr(self.active_scene,"source_path",None):
-                    self._draw_atmosphere(self.scene_surface,dt)
                 clean_hud=bool(self.settings.values.get("clean_export",True) and (self.clean_capture or (self.active_scene is not None and getattr(self.active_scene,"recording",False)) or self.global_exporter is not None))
                 if v9_effects.get("Canlı Kod Paneli",False) and not clean_hud and self.active_scene is not None and not getattr(self.active_scene,"embedded_code_panel",False):
                     try:
@@ -1156,6 +1175,7 @@ class VisualEngine:
                 self.global_exporter=None
             self.wallpaper_publisher.close(wait=True)
             if self.gpu_shader is not None:self.gpu_shader.close()
+            if self.atmosphere_shader is not None:self.atmosphere_shader.close()
             if self.rain_glass is not None:self.rain_glass.close()
             try:
                 self.settings.save()
