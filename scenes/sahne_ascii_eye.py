@@ -32,6 +32,7 @@ class ASCIIEyeScene(Scene):
         self.exporter=None
         self.recording=False
         self.export_error=None
+        self._row_surface_cache={}
         self._grid_x,self._grid_y=np.meshgrid(np.linspace(-1.0,1.0,self.columns,dtype=np.float32),np.linspace(-1.0,1.0,self.rows,dtype=np.float32),indexing="ij")
 
     def on_resize(self,width,height):
@@ -111,7 +112,14 @@ class ASCIIEyeScene(Scene):
             line="".join(ASCII_RAMP[index] for index in indices[:,row])
             shade=int(np.clip(np.mean(luminance[:,row]),0,1)*(len(AMBER_PALETTE)-1))
             color=tuple(int(channel) for channel in AMBER_PALETTE[shade])
-            glyph=self.font.render(line,True,color)
+            cache_key=(line,color)
+            glyph=self._row_surface_cache.get(cache_key)
+            if glyph is None:
+                glyph=self.font.render(line,True,color)
+                self._row_surface_cache[cache_key]=glyph
+                if len(self._row_surface_cache)>512:
+                    self._row_surface_cache.clear()
+                    self._row_surface_cache[cache_key]=glyph
             surface.blit(glyph,((surface.get_width()-glyph.get_width())//2,y0+row*line_height))
         if self.invert_mix>.03:
             overlay=pygame.Surface(surface.get_size(),pygame.SRCALPHA)
