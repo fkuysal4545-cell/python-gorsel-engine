@@ -109,7 +109,7 @@ GitHub Actions headless CPU testlerini Python 3.12 üzerinde çalıştırır. Ge
 - İlk açılış artık görsel odaklı karşılama ekranıdır; sürükle-bırak veya tıklama ile fotoğraf seçilir ve görsel tüm tuvali kaplar. `O` dosya seçiciyi, `A` yüksek yoğunluklu ASCII dönüşümünü açar/kapatır.
 - `assets/download_fonts.py`, Google Fonts kaynaklarından Inter ve JetBrains Mono TTF dosyalarını derleme sırasında indirir. Ağ erişimi yoksa uygulama güvenli Pygame font yedeğine döner. Font lisansları OFL kapsamındadır.
 - ASCII dönüştürücü 6x8 hücreli, yüksek yoğunluklu karakter rampası, gama kontrollü parlaklık eşleme ve hücre başına RGB renk kullanır.
-- On tema, fotoğraf piksellerine gölge/orta ton/highlight renk eşleme, kontrast eğrisi ve renk doygunluğu üzerinden uygulanır.
+- On tema için 33³ RGB renk küpü önbelleğe alınır; fotoğraf piksellerine trilinear interpolasyonla 3D Color Grading LUT uygulanır. Gölge/orta ton/highlight eşleme, kontrast ve renk doygunluğu tüm görseli dönüştürür.
 - Contour Reveal, Canny kenar haritasını morfolojik iskelet inceltmesinden geçirir ve tek piksel ridge çizgilerini izler.
 - ASCII Eye, ModernGL mevcutsa gerçek GLSL küre kesişimi, radyal iris lifleri, pupil çukuru, kapak açıklığı ve diffuse/specular aydınlatmalı raymarched görseli ASCII'ye dönüştürür. GPU context açılamazsa CPU fallback korunur.
 - GPU post-process vertex shader'ı OpenGL doku koordinatındaki Y eksenini açıkça ters çevirir.
