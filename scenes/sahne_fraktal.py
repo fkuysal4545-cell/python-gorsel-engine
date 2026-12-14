@@ -24,5 +24,3 @@ class FractalNatureScene(Scene):
         surface.blit(self.font.render("FRACTAL NATURE | L-SYSTEM + MANDELBULB",True,(110,230,230)),(22,20))
     def on_exit(self):
         self.audio.stop()
-    def handle_event(self,event):
-        if event.type==pygame.KEYDOWN and event.key==pygame.K_r:self.growth=0.0
