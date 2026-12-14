@@ -315,8 +315,11 @@ class VisualEngine:
         self.screen = pygame.display.set_mode((self.w, self.h))
         pygame.display.set_caption('Phlox Visual Studio // V6.0')
         try:
-            icon=pygame.image.load(resource_path('assets/phlox_icon.ico'))
-            pygame.display.set_icon(icon)
+            from PIL import Image
+            with Image.open(resource_path('assets/phlox_icon.ico')) as icon_image:
+                icon_image=icon_image.convert("RGBA").resize((64,64))
+                icon_surface=pygame.image.fromstring(icon_image.tobytes(),icon_image.size,"RGBA")
+            pygame.display.set_icon(icon_surface)
         except Exception:
             pass
         self.clock = pygame.time.Clock()
