@@ -156,7 +156,8 @@ class ClownfishScene(_PreviewFrameCache, Scene):
 
     def __init__(self, engine):
         super().__init__(engine)
-        self.module = _load_source(CLOWNFISH_PREVIEW_PATH, "phlox_ascii_lab_clownfish")
+        self.module = _load_source(CLOWNFISH_PREVIEW_PATH, "phlox_ascii_lab_clownfish_preview")
+        self.full_module = None
         self.time = 0.0
         self._init_preview_cache()
 
@@ -165,9 +166,15 @@ class ClownfishScene(_PreviewFrameCache, Scene):
 
     def draw(self, surface):
         show_code = bool(self.engine.settings.values.get("effects", {}).get("Canlı Kod Paneli", False))
-        self._draw_cached(surface, lambda target, preview_fast: _blit_rgb(
-            target, self.module.frame(self.time, code=show_code, preview_fast=preview_fast)
-        ))
+        def render(target, preview_fast):
+            if preview_fast:
+                frame = self.module.frame(self.time, code=show_code, preview_fast=True)
+            else:
+                if self.full_module is None:
+                    self.full_module = _load_source(CLOWNFISH_PATH, "phlox_ascii_lab_clownfish_full")
+                frame = self.full_module.frame(self.time, code=show_code)
+            _blit_rgb(target, frame)
+        self._draw_cached(surface, render)
 
 
 class CrimsonEyeSourceScene(Scene):
@@ -270,7 +277,8 @@ class PlushKitten3DScene(_PreviewFrameCache, Scene):
 
     def __init__(self, engine):
         super().__init__(engine)
-        self.module = _load_source(ROOT / "scenes" / "renderers" / "plush_kitten_preview.py", "phlox_zel_plush_kitten")
+        self.module = _load_source(ROOT / "scenes" / "renderers" / "plush_kitten_preview.py", "phlox_zel_plush_kitten_preview")
+        self.full_module = None
         self.time = 0.0
         self._init_preview_cache()
 
@@ -280,10 +288,18 @@ class PlushKitten3DScene(_PreviewFrameCache, Scene):
     def draw(self, surface):
         show_code = bool(self.engine.settings.values.get("effects", {}).get("Canlı Kod Paneli", False))
         def render(target, preview_fast):
-            if show_code:
-                frame = self.module.frame_image(int(self.time * self.module.FPS), preview_fast=preview_fast)
+            if preview_fast:
+                if show_code:
+                    frame = self.module.frame_image(int(self.time * self.module.FPS), preview_fast=True)
+                else:
+                    frame = self.module.render(self.time, preview_fast=True)[0]
             else:
-                frame = self.module.render(self.time, preview_fast=preview_fast)[0]
+                if self.full_module is None:
+                    self.full_module = _load_source(self.source_path, "phlox_zel_plush_kitten_full")
+                if show_code:
+                    frame = self.full_module.frame_image(int(self.time * self.full_module.FPS))
+                else:
+                    frame = self.full_module.render(self.time)[0]
             _blit_rgb(target, frame)
         self._draw_cached(surface, render)
 
@@ -295,7 +311,8 @@ class OceanDrive1986SourceScene(_PreviewFrameCache, Scene):
 
     def __init__(self, engine):
         super().__init__(engine)
-        self.module = _load_source(ROOT / "scenes" / "renderers" / "ocean_drive_preview.py", "phlox_zel_ocean_drive_1986")
+        self.module = _load_source(ROOT / "scenes" / "renderers" / "ocean_drive_preview.py", "phlox_zel_ocean_drive_1986_preview")
+        self.full_module = None
         self.time = 0.0
         self._init_preview_cache()
 
@@ -305,10 +322,18 @@ class OceanDrive1986SourceScene(_PreviewFrameCache, Scene):
     def draw(self, surface):
         show_code = bool(self.engine.settings.values.get("effects", {}).get("Canlı Kod Paneli", False))
         def render(target, preview_fast):
-            if show_code:
-                frame = self.module.frame_image(int(self.time * self.module.FPS), preview_fast=preview_fast)
+            if preview_fast:
+                if show_code:
+                    frame = self.module.frame_image(int(self.time * self.module.FPS), preview_fast=True)
+                else:
+                    frame = self.module.render(self.time, preview_fast=True)[0]
             else:
-                frame = self.module.render(self.time, preview_fast=preview_fast)[0]
+                if self.full_module is None:
+                    self.full_module = _load_source(self.source_path, "phlox_zel_ocean_drive_full")
+                if show_code:
+                    frame = self.full_module.frame_image(int(self.time * self.full_module.FPS))
+                else:
+                    frame = self.full_module.render(self.time)[0]
             _blit_rgb(target, frame)
         self._draw_cached(surface, render)
 
