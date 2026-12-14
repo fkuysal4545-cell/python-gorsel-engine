@@ -92,3 +92,12 @@ On Windows, `KUR_VE_EXE_YAP.bat` installs dependencies, preflights the source re
 See [the full source/licence audit](docs/THIRD_PARTY_SOURCES.md) and [engineering learnings](docs/LEARNINGS.md).
 
 - Preview-only Gaussian blur tuning lives in `scenes/renderers/`; the byte-for-byte original files under `third_party/` remain untouched and continue to be the source references for attribution and the live code panel.
+
+
+## V11 atmospheric shaders and source frame adapters
+
+The atmosphere selector now exposes seven ModernGL fragment programs: Snowfall, Rainier Mood, Matrix Rain, God Rays, Sakura, Storm and Tron Grid. The selected program is applied after scene/photo rendering. If ModernGL or a compatible standalone GL context is unavailable, the pipeline leaves the source frame unchanged and reports the fallback state.
+
+The Zel Deneme 1.py and 2.py concepts are hosted as engine-owned frame producers in `scenes/experimental_sources.py`; they do not create a second Pygame window or event loop. Missing `kar.jpg` artwork is replaced by a deterministic procedural winter texture, with ASCII conversion for the kaleidoscope scene. Windows media-session support is optional and its watcher is stopped when the scene exits.
+
+Cyber Crawler is an engine scene whose articulated leg chains are solved with the existing `effects.fabrik:fabrik_step` implementation.
