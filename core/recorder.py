@@ -172,7 +172,7 @@ class VideoRecorder:
         self.export_dir.mkdir(parents=True, exist_ok=True)
         self.duration = None if duration == "Manuel" else int(duration)
         requested = self.PRESETS.get(quality)
-        self.size = requested or (1920, 1080)
+        self.size = requested or (region[2], region[3])
         self.aspect_mode = aspect_mode
         self.capture_region = region
         self.path = self.export_dir / ("CleanStudio_" + time.strftime("%Y%m%d_%H%M%S") + ".mp4")
