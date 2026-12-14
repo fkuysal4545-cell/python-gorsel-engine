@@ -64,3 +64,12 @@
 - Wallpaper Publisher now supports a manual capture mode whose second F10 press flushes the queue and finalizes only the frames actually recorded; finite capture uses the configured frame target.
 - If AAC muxing fails, the MP4 video fallback is retained together with its WAV sidecar rather than deleting the only captured audio.
 - Wallpaper export polling exposes a percentage so the main-thread status HUD can show progress without drawing into the captured clean frame.
+
+
+## 2026-12-14 — Procedural 3D ASCII Eye
+
+- The eye field is evaluated on a compact NumPy grid; sphere depth, iris fibers/rings, pupil, catchlight and eyelid aperture are vectorized before ASCII quantization.
+- Pupil tracking uses exponential smoothing, so the lag is frame-rate independent for a constant target.
+- Automatic blinks use a close/open envelope and toggle the inverted luminance map at full closure; I toggles the target mode manually.
+- Character rows are rendered with a cached monospace font through Pygame's text renderer. Export stays on the normal scene draw path, so F10 and F12 capture the same clean scene output.
+- The scene is CPU-rendered at a character grid; it is not a GPU raymarch or physically simulated eyeball. Actual frame time depends on output resolution and character count.
