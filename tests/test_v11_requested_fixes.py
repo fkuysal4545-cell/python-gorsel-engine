@@ -10,6 +10,7 @@ from core.color_lut import apply_lut, build_channel_luts
 from core.engine import VisualEngine
 from core.studio import SettingsStore, StudioMenu
 from scenes.sahne_black_hole import BlackHoleScene
+from scenes.neon_contour_sketch import NeonContourSketchScene
 
 
 def test_channel_luts_are_cached_256_entry_uint8_tables():
@@ -75,3 +76,35 @@ def test_black_hole_channel_texture_is_deterministic_numpy_noise():
     assert int(first.min()) < 100
     assert int(first.max()) > 150
     assert float(first.std()) > 10.0
+
+
+def test_neon_contour_scene_caches_opencv_edges_and_draws(tmp_path):
+    pygame.init()
+    pygame.display.set_mode((1, 1))
+    path = tmp_path / "source.png"
+    image = np.zeros((96, 128, 3), dtype=np.uint8)
+    image[20:76, 30:98] = (240, 240, 240)
+    Image.fromarray(image).save(path)
+    engine = type("Engine", (), {"current_image_path": str(path)})()
+    scene = NeonContourSketchScene(engine)
+    cached = scene.paths
+    assert scene.total_points > 0
+    assert scene._outer.shape == (96, 128)
+    scene.update(2.0)
+    canvas = pygame.Surface(scene.native_size)
+    scene.draw(canvas)
+    assert scene.paths is cached
+    assert pygame.surfarray.array3d(canvas).max() > 0
+    pygame.quit()
+
+
+def test_neon_contour_nearest_neighbor_keeps_contours_connected():
+    paths = [
+        np.array([[[100, 100]], [[110, 100]]], dtype=np.int32),
+        np.array([[[12, 10]], [[20, 10]]], dtype=np.int32),
+        np.array([[[22, 10]], [[30, 10]]], dtype=np.int32),
+    ]
+    ordered = NeonContourSketchScene.nearest_neighbor_paths(paths)
+    assert len(ordered) == 3
+    assert tuple(ordered[0][0]) == (12, 10)
+    assert tuple(ordered[1][0]) == (22, 10)
