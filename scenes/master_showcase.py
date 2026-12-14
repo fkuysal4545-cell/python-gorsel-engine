@@ -106,11 +106,19 @@ class MasterShowcase(Scene):
             elif e.key==pygame.K_F12:
                 try:
                     if not self.recording:
-                        self.exporter=VideoExporter(width=1080,height=1920,fps=60)
+                        profile=self.engine.settings.values
+                        sizes={"720p":(720,1280),"1080p":(1080,1920),"2K":(1440,2560),"4K":(2160,3840)}
+                        width,height=sizes.get(profile.get("quality","1080p"),(1080,1920))
+                        fps=int(profile.get("export_fps",60))
+                        self.exporter=VideoExporter(width=width,height=height,fps=fps)
                         self.exporter.start("master_showcase.mp4",audio_capture=self.audio)
                         self.recording=True
                     else:
+                        output_dir=self.exporter.output_dir
                         self.exporter.close(); self.exporter=None; self.recording=False
+                        if __import__("os").name=="nt":
+                            try: __import__("os").startfile(str(output_dir.resolve()))
+                            except OSError: pass
                 except Exception as exc:
                     self.export_error=str(exc); self.recording=False
             elif e.key==pygame.K_SPACE: self.engine.timeline.toggle_pause()
@@ -207,16 +215,26 @@ class MasterShowcase(Scene):
         for i in range(12):
             a=self.rotation+i*math.tau/12
             pygame.draw.line(surface,c["primary"],center,(int(center[0]+math.cos(a)*r),int(center[1]+math.sin(a)*r)),2)
-        surface.blit(self.font.render("PYTHON GORSEL ENGINE V6.0 STUDIO EDITION",True,c["accent"]),(24,20))
+        clean=self.recording and self.engine.settings.values.get("clean_export",True)
+        if not clean:
+            surface.blit(self.font.render("PHLOX VISUAL STUDIO",True,c["accent"]),(24,20))
         audio_label="LIVE" if self.audio.snapshot()["available"] else "AUDIO FALLBACK"
-        surface.blit(self.small.render(f"SEED {self.seed}  FPS {self.engine.clock.get_fps():.0f}  THEME {self.theme.names[self.theme.index]}  AUDIO {audio_label}",True,c["primary"]),(24,50))
-        surface.blit(self.small.render(f"F9 FEEDBACK {self.feedback}  D DITHER {self.dither}  G GLITCH {self.glitch}  V VHS {self.vhs}  H GPU {self.shader_enabled}  A/N/P MEDIA",True,c["accent"]),(24,74))
-        for i,line in enumerate(("3D wireframe core / raymarched SDF metaballs / spatial hash","loopback spectral flux / Windows media session / modulator","GPU CRT shader / drag-drop media / ASCII snow optics")):
-            surface.blit(self.small.render(line,True,c["secondary"]),(24,surface.get_height()-76+i*18))
+        if not clean:
+            surface.blit(self.small.render(f"SEED {self.seed}  FPS {self.engine.clock.get_fps():.0f}  THEME {self.theme.names[self.theme.index]}  AUDIO {audio_label}",True,c["primary"]),(24,50))
+        if not clean:
+            surface.blit(self.small.render(f"F9 FEEDBACK {self.feedback}  D DITHER {self.dither}  G GLITCH {self.glitch}  V VHS {self.vhs}  H GPU {self.shader_enabled}  A/N/P MEDIA",True,c["accent"]),(24,74))
+        if not clean:
+            for i,line in enumerate(("3D wireframe core / raymarched SDF metaballs / spatial hash","loopback spectral flux / Windows media session / modulator","GPU CRT shader / drag-drop media / ASCII snow optics")):
+                surface.blit(self.small.render(line,True,c["secondary"]),(24,surface.get_height()-76+i*18))
         if self.media_loader.frames:
             self.media_loader.draw(surface,pygame.Rect(surface.get_width()-300,92,276,170))
-        self.media.draw(surface,self.small)
-        self.lyrics.draw(surface,self.font,max(self.stem_state.values()) if self.stem_state else 0.0)
+        if not clean:
+            self.media.draw(surface,self.small)
+            self.lyrics.draw(surface,self.font,max(self.stem_state.values()) if self.stem_state else 0.0)
+        if self.engine.settings.values.get("watermark",True) and not clean:
+            mark=self.small.render("Engine by Phlox",True,(125,165,185))
+            mark.set_alpha(125)
+            surface.blit(mark,(surface.get_width()-mark.get_width()-18,surface.get_height()-26))
         if self.feedback: self.engine.post.apply_feedback(surface,True)
         if self.vhs: self.engine.post.trigger_glitch(1); self.engine.post.apply_vhs_glitch(surface)
         if self.dither: self.engine.post.apply_bayer_dither(surface,c["palette"],22)
