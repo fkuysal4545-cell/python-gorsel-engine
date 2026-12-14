@@ -110,6 +110,27 @@ class V61ReleaseTests(unittest.TestCase):
         pygame.init()
         pygame.display.set_mode((1,1))
 
+    def test_sidebar_actions_update_persistent_engine_settings(self):
+        engine=VisualEngine(160,120,fps=24)
+        engine.export_format="landscape"
+        engine.settings.values["export_format"]="landscape"
+        engine._studio_action(("theme",3))
+        self.assertEqual(engine.settings.values["theme"],"AMBER_CRT")
+        self.assertEqual(engine.theme_manager.current["label"],"Amber CRT")
+        engine._studio_action(("atmosphere","Büyülü Ateşböcekleri"))
+        self.assertEqual(engine.settings.values["atmosphere"],"Büyülü Ateşböcekleri")
+        engine._studio_action(("effect","VHS Glitch"))
+        self.assertTrue(engine.settings.values["effects"]["VHS Glitch"])
+        engine._studio_action(("switch","clean_export"))
+        self.assertFalse(engine.settings.values["clean_export"])
+        engine._studio_action(("selector","format"))
+        self.assertEqual(engine.screen.get_size(),(540,960))
+        engine._studio_action(("selector","format"))
+        self.assertEqual(engine.screen.get_size(),(960,640))
+        pygame.quit()
+        pygame.init()
+        pygame.display.set_mode((1,1))
+
     def test_all_ten_atmospheres_render_headlessly(self):
         engine=VisualEngine(160,120,fps=24)
         surface=pygame.Surface((160,120))
