@@ -112,8 +112,14 @@ class MasterShowcase(Scene):
             elif e.key==pygame.K_a: self.media_loader.set_effects(ascii_mode=not self.media_loader.ascii_mode)
             elif e.key==pygame.K_n: self.media_loader.set_effects(snow=not self.media_loader.snow_enabled)
             elif e.key==pygame.K_p: self.media_loader.set_effects(post=not self.media_loader.post_enabled)
-            elif e.key==pygame.K_m: self.director.enabled=not self.director.enabled
-            elif e.key==pygame.K_l: self.lyrics.enabled=not self.lyrics.enabled
+            elif e.key==pygame.K_m:
+                self.director.enabled=not self.director.enabled
+                self.engine.settings.values['director']=self.director.enabled
+                self.engine.settings.save()
+            elif e.key==pygame.K_l:
+                self.lyrics.enabled=not self.lyrics.enabled
+                self.engine.settings.values['lyrics']=self.lyrics.enabled
+                self.engine.settings.save()
             elif e.key==pygame.K_s: self.export_preset()
 
     def apply_preset(self,preset):
@@ -209,7 +215,19 @@ class MasterShowcase(Scene):
 
 def main():
     engine=VisualEngine(1080,720,"Python Görsel Engine V5.0 Ultimate",60)
-    engine.set_scene(MasterShowcase(engine))
+    scene_name=engine.settings.values.get('scene','MasterShowcase')
+    if scene_name=='ContourRevealScene':
+        from scenes.sahne_contour_reveal import ContourRevealScene
+        scene=ContourRevealScene(engine)
+    elif scene_name=='FractalNatureScene':
+        from scenes.sahne_fraktal import FractalNatureScene
+        scene=FractalNatureScene(engine)
+    else:
+        scene=MasterShowcase(engine)
+    engine.set_scene(scene)
+    if hasattr(scene,'director'):
+        scene.director.enabled=bool(engine.settings.values.get('director',False))
+        scene.lyrics.enabled=bool(engine.settings.values.get('lyrics',False))
     engine.run()
 
 if __name__=="__main__":
