@@ -31,9 +31,9 @@ def test_gpu_atmosphere_unavailable_preserves_input_pixels():
 
 
 def test_new_scenes_are_exposed_in_scene_library():
-    assert ASCIIKaleidoscopeScene.__name__ in GlassControlPanel.SCENES[9]
-    assert LastNightOfYearScene.__name__ in ("LastNightOfYearScene",)
-    assert CyberCrawlerScene.__name__ in ("CyberCrawlerScene",)
+    assert GlassControlPanel.SCENES[9] == "ASCII Kaleidoscope"
+    assert GlassControlPanel.SCENES[10] == "Last Night of the Year"
+    assert GlassControlPanel.SCENES[11] == "Cyber Crawler"
     assert "Snowfall" in GlassControlPanel.ATMOSPHERES
     assert "Rainier Mood" in GlassControlPanel.ATMOSPHERES
     assert "Matrix Rain" in GlassControlPanel.ATMOSPHERES
