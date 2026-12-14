@@ -16,6 +16,7 @@ class MediaLoader:
         self.font = pygame.font.SysFont("consolas", 8, bold=True)
         self.charset = " .:-=+*#%@"
         self.last_surface = None
+        self.source_path = None
 
     def load(self, path):
         p = Path(path)
@@ -23,6 +24,7 @@ class MediaLoader:
             raise FileNotFoundError(p)
         if p.suffix.lower() not in (".jpg", ".jpeg", ".png", ".gif"):
             raise ValueError("unsupported image")
+        self.source_path = str(p.resolve())
         self.frames = []
         if p.suffix.lower() == ".gif":
             from PIL import Image
