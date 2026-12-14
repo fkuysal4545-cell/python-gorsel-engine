@@ -12,10 +12,10 @@ from core.studio import SettingsStore, StudioMenu
 
 
 def test_channel_luts_are_cached_256_entry_uint8_tables():
-    luts = build_channel_luts("Crimson Eye")
+    luts = build_channel_luts("Blood Moon")
     assert len(luts) == 3
     assert all(table.shape == (256,) and table.dtype == np.uint8 for table in luts)
-    assert build_channel_luts("Crimson Eye") is luts
+    assert build_channel_luts("Blood Moon") is luts
 
 
 def test_apply_lut_uses_channel_indexing_and_returns_uint8_rgb():
@@ -41,7 +41,7 @@ def test_home_action_clears_scene_and_scene_toggle_uses_real_class_name():
     menu.tab = 0
     engine.settings.values["scene"] = "CrimsonEyeSourceScene"
     rows = menu._build_rows(engine.settings.values, [])
-    active = [row for row in rows if row[0] == "scene" and row[2] == "Crimson Eye"]
+    active = [row for row in rows if row[0] == "scene" and row[2] == "Blood Moon"]
     assert active
     assert active[0][1] == 1
     engine._studio_action(("home",))
