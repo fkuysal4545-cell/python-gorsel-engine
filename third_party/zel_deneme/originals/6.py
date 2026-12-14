@@ -579,7 +579,7 @@ rowi = np.arange(R, dtype=np.float32)[:, None]
 RAYD_CACHE = {}
 
 
-def render(t, preview_fast=False):
+def render(t):
     S = pose(t)
     zoom = 1.0 + 0.06 * float(sst((t - 12.0) / 3.5)) * (1 - float(sst((t - 16.0) / 1.0)))
     key = round(zoom, 3)
@@ -603,7 +603,7 @@ def render(t, preview_fast=False):
     Lc = lp + lf
     tc = cells_from(tong)
     # unsharp mask keeps eyes, ears and paws readable
-    Lb = cv2.GaussianBlur(Lc, (0, 0), 1.2 if preview_fast else 2.2)
+    Lb = cv2.GaussianBlur(Lc, (0, 0), 2.2)
     L = np.clip(Lc + 0.9 * (Lc - Lb) * covc, 0, 1.3)
 
     # rain decode in / out
@@ -658,7 +658,7 @@ def render(t, preview_fast=False):
     h2 = cv2.resize(main, (W // 2, H // 2), interpolation=cv2.INTER_AREA)
     h4 = cv2.resize(h2, (W // 4, H // 4), interpolation=cv2.INTER_AREA)
     up = lambda a: cv2.resize(a, (W, H), interpolation=cv2.INTER_LINEAR)
-    out = main + 0.38 * up(cv2.GaussianBlur(h2, (0, 0), 1.5 if preview_fast else 2.0)) + 0.45 * up(cv2.GaussianBlur(h2, (0, 0), 4.0 if preview_fast else 7.0)) + 0.50 * up(cv2.GaussianBlur(h4, (0, 0), 6.0 if preview_fast else 9.0))
+    out = main + 0.38 * up(cv2.GaussianBlur(h2, (0, 0), 2.0)) + 0.45 * up(cv2.GaussianBlur(h2, (0, 0), 7.0)) + 0.50 * up(cv2.GaussianBlur(h4, (0, 0), 9.0))
     out = np.clip(out, 0, 1) ** 0.95
     fadev = np.ones(H, np.float32)
     fadev[H - 30:] = np.linspace(1, 0, 30)
@@ -770,9 +770,9 @@ def panel(t, frame, nrays, S):
 fnt_t = ImageFont.truetype(F_MONO, 13)
 
 
-def frame_image(fi, preview_fast=False):
+def frame_image(fi):
     t = fi / FPS
-    art, nrays, S = render(t, preview_fast=preview_fast)
+    art, nrays, S = render(t)
     pil = Image.fromarray(art)
     d = ImageDraw.Draw(pil)
     d.ellipse((593, 26, 601, 34), fill=(255, 96, 140))
