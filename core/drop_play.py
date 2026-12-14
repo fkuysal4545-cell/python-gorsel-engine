@@ -8,12 +8,89 @@ import runpy
 import sys
 import traceback
 import uuid
+import types
 from pathlib import Path
 import numpy as np
 import pygame
 
 IMAGE_EXTENSIONS = {".jpg", ".jpeg", ".png", ".webp"}
 IMAGE_GLOBALS = ("IMAGE_PATH", "IMG_PATH", "PHOTO_PATH", "SOURCE_IMAGE")
+
+
+class DummyOptionalValue:
+    def __getattr__(self, name):
+        return self
+
+    def __call__(self, *args, **kwargs):
+        return self
+
+    def __await__(self):
+        async def empty():
+            return self
+        return empty().__await__()
+
+    def __iter__(self):
+        return iter(())
+
+    def __bool__(self):
+        return False
+
+    def __getitem__(self, key):
+        return self
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, *args):
+        return False
+
+    async def __aenter__(self):
+        return self
+
+    async def __aexit__(self, *args):
+        return False
+
+
+class DummyOptionalModule(types.ModuleType):
+    def __getattr__(self, name):
+        return DummyOptionalValue()
+
+
+def install_missing_optional_modules(source, project_dir):
+    tree = ast.parse(source)
+    imports = []
+    for node in ast.walk(tree):
+        if isinstance(node, ast.Import):
+            imports.extend(alias.name for alias in node.names)
+        elif isinstance(node, ast.ImportFrom) and node.module:
+            imports.append(node.module)
+    project_dir = Path(project_dir)
+    roots = sorted({name.split(".")[0] for name in imports})
+    missing = []
+    for root in roots:
+        if root in sys.modules or root in sys.stdlib_module_names:
+            continue
+        try:
+            spec = importlib.util.find_spec(root)
+        except (ImportError, ValueError, ModuleNotFoundError):
+            spec = None
+        if spec is None and not (project_dir / (root + ".py")).exists() and not (project_dir / root).is_dir():
+            missing.append(root)
+    for root in missing:
+        module = DummyOptionalModule(root)
+        module.__path__ = []
+        sys.modules[root] = module
+    for name in sorted({name for name in imports if name.split(".")[0] in missing}, key=lambda value: (value.count("."), value)):
+        parts = name.split(".")
+        for index in range(2, len(parts) + 1):
+            dotted = ".".join(parts[:index])
+            if dotted not in sys.modules:
+                module = DummyOptionalModule(dotted)
+                module.__path__ = []
+                sys.modules[dotted] = module
+            parent = sys.modules[".".join(parts[:index - 1])]
+            setattr(parent, parts[index - 1], sys.modules[dotted])
+    return tuple(missing)
 
 
 def resolve_image(path, bound):
@@ -99,6 +176,7 @@ def pygame_worker(path, image_path, frames, events, stop):
         if image_path:
             namespace.update({key: str(image_path) for key in IMAGE_GLOBALS})
         source = Path(path).read_text(encoding="utf-8-sig")
+        install_missing_optional_modules(source, Path(path).resolve().parent)
         exec(compile(source, path, "exec"), namespace)
     except BaseException:
         try:
