@@ -533,7 +533,8 @@ class VisualEngine:
             from scenes.master_showcase import MasterShowcase
             from scenes.sahne_contour_reveal import ContourRevealScene
             from scenes.sahne_fraktal import FractalNatureScene
-            scenes=[MasterShowcase,ContourRevealScene,FractalNatureScene]
+            from scenes.sahne_ascii_eye import ASCIIEyeScene
+            scenes=[MasterShowcase,ContourRevealScene,FractalNatureScene,ASCIIEyeScene]
             current=type(scene)
             position=next((i for i,item in enumerate(scenes) if item is current),-1)
             self.set_scene(scenes[(position+1)%len(scenes)](self))
