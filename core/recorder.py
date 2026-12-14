@@ -188,7 +188,7 @@ class VideoRecorder:
         process, self.process = self.process, None
         try:
             if self.capture_mode == "screen":
-                process.stdin.write(b"q\\n")
+                process.stdin.write(b"q\n")
                 process.stdin.flush()
                 process.stdin.close()
             else:
@@ -198,7 +198,7 @@ class VideoRecorder:
             except subprocess.TimeoutExpired:
                 process.terminate()
                 code = process.wait(timeout=5)
-            if code not in (0, 1) and self.capture_mode == "frames":
+            if code != 0:
                 detail = process.stderr.read().decode("utf-8", "replace") if process.stderr else ""
                 raise RuntimeError(detail or f"FFmpeg çıkış kodu {code}")
             self._finish_audio()
