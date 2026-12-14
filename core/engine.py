@@ -365,6 +365,7 @@ class VisualEngine:
             pass
         self.clock = pygame.time.Clock()
         self.active_scene = None
+        self.current_image_path = None
         self.running = False
         self.renderer = Renderer3D(self.w, self.h)
         self.post = PostProcessor(self.w, self.h)
@@ -398,6 +399,7 @@ class VisualEngine:
         self._windowed_size = (self.w, self.h)
         self._publisher_font = pygame.font.Font(None, 22)
         self.studio_menu = StudioMenu()
+        self._sidebar_pointer_capture = False
         self.plugin_manager = PluginManager(self)
         self.global_exporter = None
         self.theme_manager = ThemeManager(self.settings.values.get("theme","CYBERPUNK"))
@@ -629,12 +631,13 @@ class VisualEngine:
         mode=self.settings.values.get("atmosphere","Kapalı")
         if mode=="Kapalı":return
         self._atmosphere_time+=dt
-        width,height=surface.get_size()
+        output_size=surface.get_size()
+        width,height=output_size[0]*2,output_size[1]*2
         if self._atmosphere_surface.get_size()!=(width,height):
             self._atmosphere_surface=pygame.Surface((width,height),pygame.SRCALPHA).convert_alpha()
         overlay=self._atmosphere_surface
         overlay.fill((0,0,0,0))
-        count=max(35,width*height//18000)
+        count=max(35,width*height//72000)
         if mode=="Loş Kar":
             for i in range(count):
                 x=(i*73+int(self._atmosphere_time*(8+i%13)))%width
@@ -693,7 +696,8 @@ class VisualEngine:
                 x=(i*43+int(self._atmosphere_time*95))%width
                 y=(i*97+int(self._atmosphere_time*330))%height
                 pygame.draw.line(overlay,(155,190,225,90),(x,y),(x-3,y+12),1)
-        surface.blit(overlay,(0,0))
+        antialiased=pygame.transform.smoothscale(overlay,output_size)
+        surface.blit(antialiased,(0,0))
 
     def _load_gallery_entry(self,entry_id):
         data=self.gallery.load(entry_id)
@@ -710,27 +714,35 @@ class VisualEngine:
             self.apply_export_format(target)
         else:
             self.export_format=target
-        from scenes.master_showcase import MasterShowcase
+        from scenes.welcome import WelcomeScene
         from scenes.sahne_contour_reveal import ContourRevealScene
         from scenes.sahne_fraktal import FractalNatureScene
         from scenes.sahne_ascii_eye import ASCIIEyeScene
-        classes={"MasterShowcase":MasterShowcase,"ContourRevealScene":ContourRevealScene,"FractalNatureScene":FractalNatureScene,"ASCIIEyeScene":ASCIIEyeScene}
-        scene_class=classes.get(data.get("scene"),MasterShowcase)
-        if scene_class is MasterShowcase:
-            scene=scene_class(self,seed=data.get("seed"))
-        else:
-            scene=scene_class(self)
+        classes={"ContourRevealScene":ContourRevealScene,"FractalNatureScene":FractalNatureScene,"ASCIIEyeScene":ASCIIEyeScene,"WelcomeScene":WelcomeScene}
+        scene_class=classes.get(data.get("scene"),WelcomeScene)
+        scene=scene_class(self)
         self.theme_manager.select(self.settings.values.get("theme","CYBERPUNK"))
         self.set_scene(scene)
         image_path=data.get("image_path")
         loader=getattr(scene,"media_loader",None)
-        if image_path and loader is not None and os.path.isfile(image_path):
-            try:loader.load(image_path)
+        if image_path and os.path.isfile(image_path):
+            try:
+                if loader is not None:loader.load(image_path)
+                elif hasattr(scene,"load_image"):scene.load_image(image_path)
+                self.current_image_path=image_path
             except Exception as exc:self.gallery_error=str(exc)
         self._sync_sidebar_effects()
         self.settings.save()
         self.studio_menu.tab=0
         return scene
+
+    def _sidebar_consumes_event(self,event):
+        if not self.studio_menu.open:
+            return False
+        if event.type not in (pygame.MOUSEBUTTONDOWN,pygame.MOUSEBUTTONUP,pygame.MOUSEMOTION,pygame.MOUSEWHEEL):
+            return False
+        position=getattr(event,"pos",pygame.mouse.get_pos())
+        return self.studio_menu.rect.collidepoint(position)
 
     def _studio_action(self, index):
         scene=self.active_scene
@@ -740,13 +752,25 @@ class VisualEngine:
                 self.studio_menu.tab=index[1]
                 self.studio_menu.scroll=0
                 return
+            if kind=="home":
+                from scenes.welcome import WelcomeScene
+                self.set_scene(WelcomeScene(self))
+                return
             if kind=="scene":
-                from scenes.master_showcase import MasterShowcase
                 from scenes.sahne_contour_reveal import ContourRevealScene
                 from scenes.sahne_fraktal import FractalNatureScene
                 from scenes.sahne_ascii_eye import ASCIIEyeScene
-                classes=(MasterShowcase,ContourRevealScene,FractalNatureScene,ASCIIEyeScene)
-                self.set_scene(classes[index[1]](self))
+                classes=(ContourRevealScene,FractalNatureScene,ASCIIEyeScene)
+                selected=classes[index[1]]
+                if scene is not None and type(scene) is selected:
+                    from scenes.welcome import WelcomeScene
+                    self.set_scene(WelcomeScene(self))
+                else:
+                    if selected is ContourRevealScene:
+                        image_path=getattr(scene,"path",None) or self.current_image_path
+                        self.set_scene(selected(self,image_path=image_path))
+                    else:
+                        self.set_scene(selected(self))
                 return
             if kind=="theme":
                 from core.studio import StudioMenu
@@ -888,6 +912,11 @@ class VisualEngine:
                 dt = min(self.clock.tick(self.fps) / 1000.0, 0.05)
                 self.mouse_delta = (0.0, 0.0)
                 for event in pygame.event.get():
+                    event_consumed=self._sidebar_pointer_capture or self._sidebar_consumes_event(event)
+                    if event.type==pygame.MOUSEBUTTONDOWN and event.button in (1,3) and self._sidebar_consumes_event(event):
+                        self._sidebar_pointer_capture=True
+                    if event.type==pygame.MOUSEBUTTONUP and event.button in (1,3):
+                        self._sidebar_pointer_capture=False
                     if event.type == pygame.QUIT:
                         self.running = False
                     elif event.type == pygame.VIDEORESIZE and not self.borderless_preview:
@@ -913,26 +942,31 @@ class VisualEngine:
                     elif event.type == pygame.KEYDOWN and event.key == pygame.K_TAB:
                         self.studio_menu.toggle()
                     elif event.type == pygame.MOUSEWHEEL and self.studio_menu.open and self.studio_menu.rect.collidepoint(pygame.mouse.get_pos()):
+                        event_consumed=True
                         self.studio_menu.scroll_by(event.y)
-                    elif event.type == pygame.MOUSEBUTTONDOWN and event.button == 1 and self.studio_menu.open:
+                    elif event.type == pygame.MOUSEBUTTONDOWN and event.button == 1 and self.studio_menu.open and self.studio_menu.rect.collidepoint(event.pos):
+                        event_consumed=True
                         action=self.studio_menu.hit_test(event.pos)
                         if action is not None:
                             self._studio_action(action)
-                    elif event.type == pygame.MOUSEBUTTONDOWN and event.button == 3 and self.studio_menu.open and self.studio_menu.tab==4:
-                        action=self.studio_menu.hit_test(event.pos)
-                        if action is not None and action[0] in ("gallery_load","gallery_delete"):
-                            self._studio_action(("gallery_delete",action[1]))
+                    elif event.type == pygame.MOUSEBUTTONDOWN and event.button == 3 and self.studio_menu.open and self.studio_menu.rect.collidepoint(event.pos):
+                        event_consumed=True
+                        if self.studio_menu.tab==4:
+                            action=self.studio_menu.hit_test(event.pos)
+                            if action is not None and action[0] in ("gallery_load","gallery_delete"):
+                                self._studio_action(("gallery_delete",action[1]))
                     elif event.type == pygame.MOUSEBUTTONDOWN and event.button == 1:
                         self.mouse_dragging = True
                         self.mouse_position = (int(event.pos[0]*self.w/max(1,self.screen.get_width())),int(event.pos[1]*self.h/max(1,self.screen.get_height())))
                     elif event.type == pygame.MOUSEBUTTONUP and event.button == 1:
                         self.mouse_dragging = False
+                        event_consumed=bool(self.studio_menu.open and self.studio_menu.rect.collidepoint(event.pos))
                     elif event.type == pygame.MOUSEMOTION:
                         self.mouse_position = (int(event.pos[0]*self.w/max(1,self.screen.get_width())),int(event.pos[1]*self.h/max(1,self.screen.get_height())))
                         if self.mouse_dragging:
                             dx, dy = self.mouse_delta
                             self.mouse_delta = (dx + event.rel[0]*self.w/max(1,self.screen.get_width()), dy + event.rel[1]*self.h/max(1,self.screen.get_height()))
-                    if self.active_scene is not None:
+                    if self.active_scene is not None and not event_consumed:
                         if event.type!=pygame.KEYDOWN or event.key==pygame.K_F12:
                             if not (event.type==pygame.MOUSEWHEEL and self.studio_menu.open and self.studio_menu.rect.collidepoint(pygame.mouse.get_pos())):
                                 self.active_scene.handle_event(event)

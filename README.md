@@ -1,4 +1,4 @@
-# Phlox Visual Studio — V7.0 Pro
+# Phlox Visual Studio — V8.0 Pro
 
 Phlox, Python 3.12 ve Pygame tabanlı modüler creative-coding stüdyosudur. V7.0 Pro; gerçek zamanlı görsel sahneler, ses reaktivitesi, medya efektleri, JSON presetler, Wallpaper Engine yayınlama ve MP4 dışa aktarımı içerir.
 
@@ -119,3 +119,15 @@ GitHub Actions headless CPU testlerini Python 3.12 üzerinde çalıştırır. Ge
 ### V7.0 doğrulama sınırları
 
 Headless CI; renk dönüşümlerini, ASCII çizimini, Canny inceltme çıktısını ve shader kaynak sözleşmelerini test eder. CI ortamı Windows WGL sürücüsünü veya RTX 4060 shader performansını çalıştırmaz. Gerçek GPU görüntüsü, DPI/çoklu monitör davranışı ve görsel kalite MSI Katana üzerinde kabul testinden geçirilmelidir.
+
+## V8.0 Pro — Studio interaction and visual quality
+
+- The studio deck uses five compact tabs and a 520 px maximum width. Pointer capture isolates every click and drag inside the panel from the active scene.
+- Scene cards toggle the active scene off and return to the image-first Welcome workspace; the dedicated Ana Ekrana Dön action does the same.
+- The legacy Master Showcase metaball renderer is removed from the active studio scene picker and render path. The placeholder pulse plugin has been deleted.
+- Fractal Nature contains four supersampled Pillow renderers: golden-angle branching tree, Koch snow crystal, recursive lightning arcs and radial sacred-geometry mandala. Modes 1–4 switch the renderer.
+- Contour Reveal combines a one-pixel Canny skeleton trace with two Gaussian bloom radii and a sharp core.
+- ASCII Eye now displays the GLSL ellipsoid-SDF raymarched eyeball directly. The CPU fallback is a full-color raster, not a wall of ASCII characters.
+- Atmospheric overlays render at 2x resolution and are downsampled for smoother antialiased alpha edges.
+- Theme grading uses a cached 33³ RGB LUT with a filmic toe/shoulder curve and theme split-toning. These are film-inspired looks, not copied proprietary Kodak/DaVinci LUT assets.
+- The custom Pygame UI uses event capture rather than pygame_gui: mouse-down inside the sidebar captures the gesture through mouse-up and never forwards it to the scene.

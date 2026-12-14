@@ -65,7 +65,7 @@ class V61ReleaseTests(unittest.TestCase):
         menu.draw(surface,settings,[])
         self.assertEqual(len(menu.TABS),5)
         self.assertEqual(menu.TABS[-1],"Galeri")
-        self.assertEqual(len(menu.SCENES),4)
+        self.assertEqual(len(menu.SCENES),3)
         self.assertEqual(len(menu.THEMES),10)
         self.assertEqual(len(menu.ATMOSPHERES),10)
         self.assertEqual(len(menu.EFFECTS),9)

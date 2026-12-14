@@ -13,10 +13,10 @@ def smoothstep(edge0, edge1, value):
 
 
 class ASCIIEyeScene(Scene):
-    def __init__(self,engine,columns=144):
+    def __init__(self,engine,columns=480):
         super().__init__(engine)
-        self.columns=max(80,int(columns))
-        self.rows=max(48,int(self.columns*engine.h/max(1,engine.w)*0.58))
+        self.columns=max(80,min(640,int(columns)))
+        self.rows=max(90,min(360,int(self.columns*engine.h/max(1,engine.w))))
         self.time=0.0
         self.blink=0.0
         self.blink_phase="idle"
@@ -39,15 +39,14 @@ class ASCIIEyeScene(Scene):
             from effects.eye_raymarch import EyeRaymarchRenderer
             self.raymarch=EyeRaymarchRenderer()
             if self.raymarch.available:
-                from effects.ascii_renderer import ColorASCII
-                self.ascii_renderer=ColorASCII(6,8)
+                self.ascii_renderer=None
         except Exception:
             self.raymarch=None
         self._raymarch_surface=None
         self._grid_x,self._grid_y=np.meshgrid(np.linspace(-1.0,1.0,self.columns,dtype=np.float32),np.linspace(-1.0,1.0,self.rows,dtype=np.float32),indexing="ij")
 
     def on_resize(self,width,height):
-        self.rows=max(48,int(self.columns*height/max(1,width)*0.58))
+        self.rows=max(90,min(360,int(self.columns*height/max(1,width))))
         self._grid_x,self._grid_y=np.meshgrid(np.linspace(-1.0,1.0,self.columns,dtype=np.float32),np.linspace(-1.0,1.0,self.rows,dtype=np.float32),indexing="ij")
 
     def update(self,dt):
@@ -114,36 +113,34 @@ class ASCIIEyeScene(Scene):
         return np.where(ir<.145,mixed*(1.0-self.invert_mix),mixed)
 
     def draw(self,surface):
-        surface.fill((8,3,2))
+        surface.fill((5,7,13))
         rendered_gpu=False
-        if self.raymarch is not None and self.raymarch.available and self.ascii_renderer is not None:
-            if self._raymarch_surface is None or self._raymarch_surface.get_size()!=surface.get_size():
-                self._raymarch_surface=pygame.Surface(surface.get_size()).convert()
-            rendered_gpu=self.raymarch.render(self._raymarch_surface,self.time,self.pupil,self.blink)
-            if rendered_gpu:
-                ascii_surface=self.ascii_renderer.render(self._raymarch_surface,surface.get_size(),True)
-                surface.blit(ascii_surface,(0,0))
+        if self.raymarch is not None and self.raymarch.available:
+            rendered_gpu=self.raymarch.render(surface,self.time,self.pupil,self.blink)
         if not rendered_gpu:
             luminance=self._luminance()
-            indices=np.clip((luminance*(len(ASCII_RAMP)-1)).astype(np.int32),0,len(ASCII_RAMP)-1)
-            line_height=self.font.get_linesize()
-            y0=(surface.get_height()-self.rows*line_height)//2
-            for row in range(self.rows):
-                line="".join(ASCII_RAMP[index] for index in indices[:,row])
-                shade=int(np.clip(np.mean(luminance[:,row]),0,1)*(len(AMBER_PALETTE)-1))
-                color=tuple(int(channel) for channel in AMBER_PALETTE[shade])
-                cache_key=(line,color)
-                glyph=self._row_surface_cache.get(cache_key)
-                if glyph is None:
-                    glyph=self.font.render(line,True,color)
-                    self._row_surface_cache[cache_key]=glyph
-                    if len(self._row_surface_cache)>512:
-                        self._row_surface_cache.clear()
-                        self._row_surface_cache[cache_key]=glyph
-                surface.blit(glyph,((surface.get_width()-glyph.get_width())//2,y0+row*line_height))
-        if self.invert_mix>.03:
+            normalized=np.clip(luminance,0.0,1.0)
+            palette_position=normalized*(len(AMBER_PALETTE)-1)
+            low=np.floor(palette_position).astype(np.int16)
+            high=np.minimum(low+1,len(AMBER_PALETTE)-1)
+            blend=(palette_position-low)[...,None]
+            palette=AMBER_PALETTE.astype(np.float32)
+            pixels=palette[low]*(1.0-blend)+palette[high]*blend
+            x=np.linspace(-1.0,1.0,self.columns,dtype=np.float32)[:,None]
+            y=np.linspace(-1.0,1.0,self.rows,dtype=np.float32)[None,:]
+            iris_glow=np.exp(-((x-self.pupil[0]*.55)**2+(y-self.pupil[1]*.55)**2)/.12)
+            pixels[:,:,0]+=iris_glow*18.0
+            pixels[:,:,1]+=iris_glow*8.0
+            pixels[:,:,2]+=iris_glow*2.0
+            rgb=np.clip(pixels,0,255).astype(np.uint8)
+            eye_surface=pygame.surfarray.make_surface(rgb)
+            if eye_surface.get_size()!=surface.get_size():
+                eye_surface=pygame.transform.smoothscale(eye_surface,surface.get_size())
+            surface.blit(eye_surface,(0,0))
+
+        if self.invert_mix>.03 and not rendered_gpu:
             overlay=pygame.Surface(surface.get_size(),pygame.SRCALPHA)
-            overlay.fill((255,168,70,int(24*self.invert_mix)))
+            overlay.fill((255,168,70,int(18*self.invert_mix)))
             surface.blit(overlay,(0,0))
         theme=self.engine.theme_manager.current
         tint=pygame.Surface(surface.get_size(),pygame.SRCALPHA)
@@ -159,7 +156,7 @@ class ASCIIEyeScene(Scene):
         if effects.get("Ping-Pong Tünel",False):self.engine.post.apply_feedback(surface,True)
         clean=(self.recording or getattr(self.engine,"clean_capture",False)) and self.engine.settings.values.get("clean_export",True)
         if not clean:
-            surface.blit(self.small.render("PHLOX // ASCII EYE",True,(255,194,105)),(22,18))
+            surface.blit(self.small.render("PHLOX // EYE STUDY",True,(255,194,105)),(22,18))
             surface.blit(self.font.render("TAB: STUDIO   MOVE MOUSE: TRACK",True,(164,103,45)),(22,surface.get_height()-28))
             if self.engine.settings.values.get("watermark",True):
                 mark=self.small.render("Engine by Phlox",True,(180,135,85))

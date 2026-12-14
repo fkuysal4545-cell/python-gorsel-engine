@@ -18,8 +18,13 @@ uniform float blink;
 in vec2 v_uv;
 out vec4 fragColor;
 
+float sdEllipsoid(vec3 p, vec3 radii) {
+    float k0 = length(p / radii);
+    float k1 = length(p / (radii * radii));
+    return k0 * (k0 - 1.0) / max(k1, 0.0001);
+}
 float sceneSdf(vec3 p) {
-    return length(p) - 0.92;
+    return sdEllipsoid(p, vec3(1.0, 0.60, 0.34));
 }
 float raymarch(vec3 ro, vec3 rd) {
     float distanceTravelled = 0.0;
@@ -43,7 +48,7 @@ vec3 calcNormal(vec3 p) {
 
 void main() {
     vec2 uv = (gl_FragCoord.xy * 2.0 - resolution) / resolution.y;
-    vec3 ro = vec3(0.0, 0.0, 2.75);
+    vec3 ro = vec3(0.0, 0.0, 1.95);
     vec3 rd = normalize(vec3(uv, -1.75));
     vec3 color = vec3(0.012, 0.018, 0.032);
     float t = raymarch(ro, rd);
