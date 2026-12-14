@@ -10,6 +10,7 @@ import numpy as np
 import pygame
 
 from core.timeline import Timeline
+from core.wallpaper_publisher import WallpaperPublisher
 
 BAYER_4X4 = (
     np.array([
@@ -338,6 +339,10 @@ class VisualEngine:
         self._hot_reload_poll_interval = 0.5
         self._hot_reload_elapsed = 0.0
         self.hot_reload_error = None
+        self.wallpaper_publisher = WallpaperPublisher()
+        self.borderless_preview = False
+        self._windowed_size = (self.w, self.h)
+        self._publisher_font = pygame.font.Font(None, 22)
 
     def set_scene(self, scene):
         if self.active_scene is not None:
@@ -454,6 +459,35 @@ class VisualEngine:
         self.post.update(dt, auto_chance=auto_chance)
         return steps
 
+    def toggle_borderless_preview(self):
+        if not self.borderless_preview:
+            self._windowed_size = (self.w, self.h)
+            info = pygame.display.Info()
+            width = int(info.current_w or self.w)
+            height = int(info.current_h or self.h)
+            self.screen = pygame.display.set_mode((width, height), pygame.NOFRAME)
+            self.w, self.h = width, height
+            self.borderless_preview = True
+        else:
+            width, height = self._windowed_size
+            self.screen = pygame.display.set_mode((width, height))
+            self.w, self.h = width, height
+            self.borderless_preview = False
+        self.renderer = Renderer3D(self.w, self.h)
+        self.post = PostProcessor(self.w, self.h)
+        pygame.display.set_caption("Python Görsel Engine")
+        if self.active_scene is not None:
+            callback = getattr(self.active_scene, "on_resize", None)
+            if callable(callback):
+                callback(self.w, self.h)
+        return self.borderless_preview
+
+    def _start_wallpaper_capture(self):
+        if self.active_scene is None:
+            return False
+        scene_name = type(self.active_scene).__name__
+        return self.wallpaper_publisher.start(scene_name)
+
     def run(self):
         self.running = True
         try:
@@ -468,6 +502,14 @@ class VisualEngine:
                     elif event.type == pygame.KEYDOWN and event.key == pygame.K_F9:
                         self.feedback_enabled = not self.feedback_enabled
                         self.post.clear_feedback()
+                    elif event.type == pygame.KEYDOWN and event.key == pygame.K_F10:
+                        try:
+                            self._start_wallpaper_capture()
+                        except Exception as exc:
+                            self.wallpaper_publisher.error = f"{type(exc).__name__}: {exc}"
+                            self.wallpaper_publisher.status = self.wallpaper_publisher.error
+                    elif event.type == pygame.KEYDOWN and event.key == pygame.K_F11:
+                        self.toggle_borderless_preview()
                     elif event.type == pygame.MOUSEBUTTONDOWN and event.button == 1:
                         self.mouse_dragging = True
                         self.mouse_position = event.pos
@@ -487,9 +529,18 @@ class VisualEngine:
                     self.screen.fill((0, 0, 0))
                 if self.feedback_enabled:
                     self.post.apply_feedback(self.screen, enabled=True)
+                self.wallpaper_publisher.capture(self.screen, dt)
+                publish_state = self.wallpaper_publisher.poll()
+                if publish_state["state"] in ("capturing", "processing", "complete", "error"):
+                    label = self._publisher_font.render("WALLPAPER: " + publish_state["status"][:100], True, (110, 245, 225))
+                    panel = pygame.Surface((min(self.w - 20, label.get_width() + 24), 34), pygame.SRCALPHA)
+                    panel.fill((2, 8, 18, 190))
+                    self.screen.blit(panel, (10, self.h - 44))
+                    self.screen.blit(label, (20, self.h - 37))
                 pygame.display.flip()
                 self.frame_count += 1
         finally:
             if self.active_scene is not None:
                 self.active_scene.on_exit()
+            self.wallpaper_publisher.close(wait=True)
             pygame.quit()
