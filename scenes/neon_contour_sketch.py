@@ -3,6 +3,8 @@ import cv2
 import numpy as np
 import pygame
 
+from core.engine import Scene
+
 
 class NeonContourSketchRenderer:
     def __init__(self, width=1280, height=720):
@@ -45,11 +47,12 @@ class NeonContourSketchRenderer:
         surface.blit(surf, (0, 0))
 
 
-class NeonContourSketchScene:
+class NeonContourSketchScene(Scene):
     name = "Neon Contour Sketch"
     native_size = (1280, 720)
 
     def __init__(self, engine):
+        super().__init__(engine)
         self.engine = engine
         self.renderer = NeonContourSketchRenderer(*self.native_size)
         self._source_path = None
