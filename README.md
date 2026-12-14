@@ -74,7 +74,7 @@ On Windows, `KUR_VE_EXE_YAP.bat` installs dependencies, preflights the source re
 
 ## Rendering and performance notes
 
-- Original source renderers keep their own native frame dimensions and RGB channel order. The engine scales only for window presentation; recording consumes the scene render surface.
+- Original source renderers keep their own native frame dimensions and RGB channel order. The engine scales only for window presentation; recording consumes the scene render surface. No engine-generated particle/atmosphere overlay is composited over a source-backed scene, so the original renderer remains the visible scene output. The Atmosphere tab is retained but does not alter these source scenes until a licensed source implementation is available.
 - The Shadertoy shaders require a working OpenGL 3.3 / ModernGL context. GPU rendering and framebuffer readback still have CPU overhead.
 - The 3D Plush Kitten and other NumPy/Pillow source renderers are CPU work. A 60 FPS cap is a target, not a measured guarantee. Performance must be benchmarked on the target Windows laptop and each scene.
 - Linux headless CI cannot verify Windows PyInstaller startup, the Shadertoy network texture download, GPU driver compatibility or sustained 60 FPS.

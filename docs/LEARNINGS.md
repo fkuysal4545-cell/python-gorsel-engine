@@ -173,3 +173,5 @@
 - Performance remains unbenchmarked on the target Windows/RTX laptop. Native source dimensions, CPU ray marching and GPU readback can materially affect frame rate; 60 FPS is not guaranteed by the CI tests.
 
 - The supplied rain shader's reversed `smoothstep(0.06, 0.01, d)` edge order is undefined in GLSL. The shader uses the mathematically equivalent defined form `1.0 - smoothstep(0.01, 0.06, d)`; this is a correctness fix, not a replacement visual algorithm.
+
+- Source-backed scene renderers bypass the engine's legacy procedural atmosphere overlay. This prevents generated particles from being composited over a source renderer and keeps the original frame as the visible scene output; atmosphere overlays must be replaced with licensed/source-verified implementations before being re-enabled for these scenes.
