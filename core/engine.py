@@ -826,6 +826,8 @@ class VisualEngine:
             if kind=="theme":
                 key=StudioMenu.THEMES[index[1]]
                 self.settings.values["color_theme"]=key
+                from core.color_lut import build_channel_luts
+                build_channel_luts(key)
                 from core.themes import cinematic_theme_key
                 theme_key=cinematic_theme_key(key)
                 self.settings.values["theme"]=theme_key
