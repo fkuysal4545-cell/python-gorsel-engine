@@ -48,6 +48,15 @@ class V5IntegrationTests(unittest.TestCase):
         self.assertFalse(loader.draw(pygame.Surface((80,60))))
         self.assertEqual(loader.charset," .:-=+*#%@")
 
+    def test_media_ascii_snow_and_post_chain(self):
+        loader=MediaLoader(ascii_mode=True,snow=True,post=True)
+        source=pygame.Surface((48,36))
+        source.fill((180,90,130))
+        loader.frames=[source]
+        target=pygame.Surface((120,80))
+        self.assertTrue(loader.draw(target,pygame.Rect(10,10,100,60)))
+        self.assertGreater(int(pygame.surfarray.array3d(target).max()),0)
+
     def test_showcase_headless_construction_and_frame(self):
         engine=VisualEngine(160,120,fps=24)
         scene=MasterShowcase(engine,seed=123)
