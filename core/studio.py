@@ -35,8 +35,8 @@ class SettingsStore:
         return self.path
 
 class StudioMenu:
-    TABS=("Sahneler","Temalar","Efekt & Atmosfer","Kayıt & Dışa Aktar","Galeri")
-    SCENES=("Master Showcase","Contour Reveal","Fraktal Doğa","ASCII Eye")
+    TABS=("Sahneler","Temalar","Efektler","Kayıt","Galeri")
+    SCENES=("Contour Reveal","Fraktal Doğa","ASCII Eye")
     ATMOSPHERES=("Kapalı","Loş Kar","Siberpunk Yağmur","Matrix Dijital Yağmuru","Ateş Kıvılcımları","Kozmik Yıldızlar","Büyülü Ateşböcekleri","Sinematik Işık Hüzmeleri","Sakura / Kızıl Yapraklar","Şimşek ve Fırtına")
     EFFECTS=("VHS Glitch","CRT Çizgileri","Bayer Dithering","Ping-Pong Tünel","GPU Shader","ASCII Modu","Otomatik Yönetmen","Kinetik Şarkı Sözleri","Engine by Phlox Filigranı")
     THEMES=("Cyberpunk Neon","Gothic Noir","Matrix Terminal","Amber CRT","Vaporwave Sunset","Arctic Frost","Blood Moon","Retro GameBoy","Solar Flare","Midnight Synth")
@@ -46,7 +46,7 @@ class StudioMenu:
     FORMATS=("Yatay 16:9 PC","Dikey 9:16 Reels-TikTok")
     def __init__(self):
         self.open=False
-        self.rect=pygame.Rect(14,14,460,650)
+        self.rect=pygame.Rect(14,14,520,650)
         self.row_height=39
         self.scroll=0
         self.tab=0
@@ -65,7 +65,7 @@ class StudioMenu:
         return self.open
     def _build_rows(self,settings,plugins,gallery_entries=None):
         if self.tab==0:
-            rows=[("section","SAHNE KÜTÜPHANESİ")]
+            rows=[("section","SAHNE KÜTÜPHANESİ"),("home","Ana Ekrana Dön")]
             rows.extend(("scene",i,name) for i,name in enumerate(self.SCENES))
             rows.append(("section","HARİCİ EKLENTİLER"))
             rows.extend(("plugin",pid,name,bool(enabled)) for pid,name,enabled in plugins)
@@ -136,7 +136,7 @@ class StudioMenu:
         settings=settings or {}
         plugins=plugins or []
         self._fonts()
-        self.rect.width=max(200,min(460,surface.get_width()-28))
+        self.rect.width=max(200,min(520,surface.get_width()-28))
         self.rect.height=max(150,min(surface.get_height()-28,820))
         self.rect.topleft=(14,14)
         if self.blur_cache is None or self.blur_size!=self.rect.size or self.blur_counter%2==0:
@@ -169,7 +169,7 @@ class StudioMenu:
             pygame.draw.rect(surface,color,rect,border_radius=9)
             pygame.draw.rect(surface,(94,222,236,190) if active else (145,180,201,55),rect,1,border_radius=9)
             self._draw_tab_icon(surface,rect,i)
-            shown=name if self.rect.width>=440 else ("Sahne" if i==0 else "Tema" if i==1 else "Efekt" if i==2 else "Kayıt" if i==3 else "Galeri")
+            shown=name if self.rect.width>=500 else ("Sahne" if i==0 else "Tema" if i==1 else "Efekt" if i==2 else "Kayıt" if i==3 else "Galeri")
             label=self.tiny.render(shown,True,(240,252,255) if active else (151,181,199))
             surface.blit(label,label.get_rect(center=(rect.centerx+7,rect.centery)))
         clip=pygame.Rect(self.rect.x+12,self.rect.y+101,self.rect.width-24,self.rect.height-139)
@@ -189,9 +189,13 @@ class StudioMenu:
                 if row[0]=="section":
                     surface.blit(self.tiny.render(row[1],True,(88,219,231)),(rect.x+8,rect.y+12))
                     pygame.draw.line(surface,(90,180,199,90),(rect.x+8,rect.bottom-1),(rect.right-8,rect.bottom-1),1)
+                elif row[0]=="home":
+                    pygame.draw.rect(surface,(18,72,88,210),rect.inflate(-4,-5),border_radius=9)
+                    label=self.small.render(row[1],True,(225,246,250))
+                    surface.blit(label,(rect.x+12,rect.y+9))
                 elif row[0]=="scene":
-                    active=settings.get("scene","MasterShowcase")==("MasterShowcase","ContourRevealScene","FractalNatureScene","ASCIIEyeScene")[row[1]]
-                    self._draw_switch(surface,rect,row[2],active)
+                    active=settings.get("scene","WelcomeScene")==("ContourRevealScene","FractalNatureScene","ASCIIEyeScene")[row[1]]
+                    self._draw_switch(surface,rect,row[2][:34],active)
                 elif row[0]=="theme":
                     active=settings.get("theme","CYBERPUNK")==self.THEME_KEYS[row[1]]
                     pygame.draw.rect(surface,(22,43,62,180),rect.inflate(-4,-5),border_radius=9)
@@ -204,7 +208,7 @@ class StudioMenu:
                 elif row[0]=="atmosphere":
                     active=row[2]
                     pygame.draw.rect(surface,(24,44,64,190) if not active else (20,103,119,200),rect.inflate(-4,-5),border_radius=8)
-                    surface.blit(self.small.render(row[1],True,(235,247,252)),(rect.x+10,rect.y+9))
+                    surface.blit(self.small.render(row[1][:39],True,(235,247,252)),(rect.x+10,rect.y+9))
                     pygame.draw.circle(surface,(105,239,225) if active else (75,100,119),(rect.right-17,rect.centery),5)
                 elif row[0]=="selector":
                     _,key,label,value,choices=row
@@ -250,6 +254,7 @@ class StudioMenu:
                 if row[0]=="gallery_item":
                     delete=pygame.Rect(rect.right-38,rect.y+26,28,28)
                     return ("gallery_delete" if delete.collidepoint(pos) else "gallery_load",row[1])
+                if row[0]=="home":return ("home",)
                 if row[0]=="scene":return ("scene",row[1])
                 if row[0]=="theme":return ("theme",row[1])
                 if row[0]=="effect":return ("effect",row[1])
