@@ -71,15 +71,25 @@ class ContourReveal:
         try:
             import cv2
             edges=cv2.Canny(gray,65,155,L2gradient=True)
-            found=cv2.findContours(edges,cv2.RETR_LIST,cv2.CHAIN_APPROX_NONE)
+            try:
+                skeleton=cv2.ximgproc.thinning(edges)
+            except (AttributeError, cv2.error):
+                skeleton=np.zeros_like(edges)
+                element=cv2.getStructuringElement(cv2.MORPH_CROSS,(3,3))
+                work=edges.copy()
+                while cv2.countNonZero(work):
+                    opened=cv2.morphologyEx(work,cv2.MORPH_OPEN,element)
+                    residue=cv2.subtract(work,opened)
+                    skeleton=cv2.bitwise_or(skeleton,residue)
+                    work=cv2.erode(work,element)
+            found=cv2.findContours(skeleton,cv2.RETR_LIST,cv2.CHAIN_APPROX_NONE)
             raw=found[-2]
             paths=[]
             for contour in raw:
                 points=contour.reshape(-1,2)
-                if len(points)>=3:
+                if len(points)>=2:
                     paths.append(points.astype(np.int32))
-            mask=np.zeros(gray.shape,dtype=np.uint8)
-            cv2.drawContours(mask,raw,-1,255,thickness=cv2.FILLED)
+            mask=skeleton
         except ImportError:
             gy,gx=np.gradient(gray.astype(np.float32))
             magnitude=np.hypot(gx,gy)
