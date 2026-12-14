@@ -207,7 +207,7 @@ class MasterShowcase(Scene):
         for i in range(12):
             a=self.rotation+i*math.tau/12
             pygame.draw.line(surface,c["primary"],center,(int(center[0]+math.cos(a)*r),int(center[1]+math.sin(a)*r)),2)
-        surface.blit(self.font.render("PYTHON GORSEL ENGINE V5.0 ULTIMATE",True,c["accent"]),(24,20))
+        surface.blit(self.font.render("PYTHON GORSEL ENGINE V6.0 STUDIO EDITION",True,c["accent"]),(24,20))
         audio_label="LIVE" if self.audio.snapshot()["available"] else "AUDIO FALLBACK"
         surface.blit(self.small.render(f"SEED {self.seed}  FPS {self.engine.clock.get_fps():.0f}  THEME {self.theme.names[self.theme.index]}  AUDIO {audio_label}",True,c["primary"]),(24,50))
         surface.blit(self.small.render(f"F9 FEEDBACK {self.feedback}  D DITHER {self.dither}  G GLITCH {self.glitch}  V VHS {self.vhs}  H GPU {self.shader_enabled}  A/N/P MEDIA",True,c["accent"]),(24,74))
@@ -242,7 +242,7 @@ class MasterShowcase(Scene):
         self.shader.close()
 
 def main():
-    engine=VisualEngine(1080,720,"Python Görsel Engine V5.0 Ultimate",60)
+    engine=VisualEngine(1080,720,"Python Görsel Engine V6.0 Studio Edition",60)
     scene_name=engine.settings.values.get('scene','MasterShowcase')
     if scene_name=='ContourRevealScene':
         from scenes.sahne_contour_reveal import ContourRevealScene
