@@ -398,6 +398,7 @@ class VisualEngine:
         self._windowed_size = (self.w, self.h)
         self._publisher_font = pygame.font.Font(None, 22)
         self.studio_menu = StudioMenu()
+        self._sidebar_pointer_capture = False
         self.plugin_manager = PluginManager(self)
         self.global_exporter = None
         self.theme_manager = ThemeManager(self.settings.values.get("theme","CYBERPUNK"))
@@ -731,6 +732,14 @@ class VisualEngine:
         self.studio_menu.tab=0
         return scene
 
+    def _sidebar_consumes_event(self,event):
+        if not self.studio_menu.open:
+            return False
+        if event.type not in (pygame.MOUSEBUTTONDOWN,pygame.MOUSEBUTTONUP,pygame.MOUSEMOTION,pygame.MOUSEWHEEL):
+            return False
+        position=getattr(event,"pos",pygame.mouse.get_pos())
+        return self.studio_menu.rect.collidepoint(position)
+
     def _studio_action(self, index):
         scene=self.active_scene
         if isinstance(index,tuple):
@@ -895,7 +904,11 @@ class VisualEngine:
                 dt = min(self.clock.tick(self.fps) / 1000.0, 0.05)
                 self.mouse_delta = (0.0, 0.0)
                 for event in pygame.event.get():
-                    event_consumed=False
+                    event_consumed=self._sidebar_pointer_capture or self._sidebar_consumes_event(event)
+                    if event.type==pygame.MOUSEBUTTONDOWN and event.button in (1,3) and self._sidebar_consumes_event(event):
+                        self._sidebar_pointer_capture=True
+                    if event.type==pygame.MOUSEBUTTONUP and event.button in (1,3):
+                        self._sidebar_pointer_capture=False
                     if event.type == pygame.QUIT:
                         self.running = False
                     elif event.type == pygame.VIDEORESIZE and not self.borderless_preview:
