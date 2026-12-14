@@ -110,7 +110,7 @@
 
 ## 2026-12-14 — V7.0 Pro visual pipeline
 
-- Google Fonts are fetched at build time into assets/fonts; runtime uses Inter and JetBrains Mono when present and falls back safely when offline. The downloaded Inter and JetBrains Mono repository files are variable TTF builds saved under the requested static-style filenames.
+- Google Fonts are fetched at build time into assets/fonts; runtime uses Inter and JetBrains Mono when present and falls back safely when offline. The Google Fonts variable TTF files are instantiated with fontTools at Inter wght=500/opsz=14 and JetBrains Mono wght=400, producing actual static TTF instances. If fontTools is unavailable, the raw variable TTF is retained as a safe fallback.
 - The studio panel now targets a 460 px layout and uses the bundled font resolver for its primary typography. Remaining scene-specific labels should migrate to the same font helper as scenes are modernized.
 - Color grading is a pixel-domain tonal transform: theme-specific shadow/midtone/highlight palette mapping, contrast shaping and chroma retention. It transforms image pixels rather than merely recoloring the scene background. The midtone weight must retain shape HxWx1; adding an extra singleton axis breaks broadcasting against the RGB palette.
 - The high-density ASCII renderer samples image luminance on a 6x8 character cell grid and retains per-cell RGB tint. The renderer caches glyph surfaces by glyph and color; CPU cost scales with the number of cells.
