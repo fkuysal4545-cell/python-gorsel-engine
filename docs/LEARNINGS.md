@@ -120,3 +120,15 @@
 - The Spotify/media HUD uses a restrained acrylic card and reads timeline position/duration when Windows exposes them. If the platform does not provide valid timing, the bar is explicitly indeterminate rather than inventing playback progress.
 - Windowed display uses pygame.RESIZABLE; the logical scene render surface remains at the configured preview resolution and is scaled to the resized window. Windows DPI, multi-monitor behavior, shader driver compatibility and perceived visual quality still require local acceptance on the target laptop.
 - CI tests validate CPU image transforms and shader source contracts. They do not execute GLSL on an RTX 4060 or benchmark frame rate.
+
+## 2026-12-14 — V8.0 Pro visual and interaction overhaul
+
+- The studio sidebar owns the complete pointer gesture while the pointer is inside its rectangle. Capture begins on mouse-down and remains active through mouse-up, so scene handlers and file-drop launch actions cannot receive clicks made on UI controls.
+- Scene selection is a toggle: selecting the active scene returns to WelcomeScene; the explicit home action also restores the clean image-first workspace. The obsolete Master Showcase scene is no longer listed in the scene picker or used at startup.
+- Fractal Nature renders four deterministic families (golden-angle branching, Koch snowflake, recursive midpoint-displacement lightning, and radial mandala) into 2x Pillow canvases. Separate Gaussian bloom layers and Lanczos downsampling provide antialiasing without a collection of raw Pygame primitives.
+- Contour Reveal draws the progressive one-pixel skeleton path into a binary mask, then composites two Gaussian-blurred color layers plus a sharp core. The edge core remains narrow while the bloom contributes the apparent neon volume.
+- The eye shader uses the Inigo Quilez ellipsoid SDF approximation and sphere tracing; the GPU result is presented directly instead of being re-quantized into ASCII characters. The CPU fallback maps a full luminance raster to a color ramp and scales it to the output surface.
+- Atmospheric particles are drawn on a 2x alpha surface and downsampled with smoothscale before compositing. This improves edge coverage for rain, snow, sparks, petals, fireflies and lightning at the cost of a larger temporary overlay.
+- The ten cached 3D grading LUTs now blend a contrast curve with an ACES-style filmic toe/shoulder response before theme split-toning. This is a film-inspired transform, not a claim to reproduce proprietary Kodak or DaVinci Resolve LUT files.
+- The placeholder example pulse plugin and the Master Showcase metaball render call were removed from the active project experience. The SDF utility module remains available as a reusable math module, but is no longer invoked by the Showcase scene.
+- CI adds tests for scene toggle/home behavior, sidebar pointer ownership, all four fractal renderers, the direct eye shader contract and the full-color CPU fallback. GPU-driver rendering and Windows visual acceptance still require the target laptop.
