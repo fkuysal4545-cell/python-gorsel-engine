@@ -21,6 +21,6 @@ class FractalNatureScene(Scene):
             if i%11==0:pygame.draw.circle(surface,(170,250,240),(bx,by),2+int(self.bass*3))
         if self.surface is not None:
             rgb=np.repeat((self.surface*255).astype(np.uint8)[:,:,None],3,axis=2);image=pygame.surfarray.make_surface(np.transpose(rgb,(1,0,2)));image.set_alpha(170);surface.blit(image,(surface.get_width()-190,22))
-        surface.blit(self.font.render("FRACTAL NATURE | L-SYSTEM + MANDELBULB",True,(110,230,230)),(22,20))
+        if not getattr(self.engine,"clean_capture",False):surface.blit(self.font.render("FRACTAL NATURE | L-SYSTEM + MANDELBULB",True,(110,230,230)),(22,20))
     def on_exit(self):
         self.audio.stop()
