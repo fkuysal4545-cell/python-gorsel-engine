@@ -86,14 +86,25 @@ def _rgb_array(frame):
     return np.ascontiguousarray(arr)
 
 
-def _blit_rgb(surface, frame, nearest=False):
+def _blit_rgb(surface, frame, nearest=False, gpu_upscale=False):
     arr = _rgb_array(frame)
     height, width = arr.shape[:2]
-    source = pygame.image.frombuffer(arr.tobytes(), (width, height), "RGB")
     surface.fill((0, 0, 0))
     target_w, target_h = surface.get_size()
     scale = min(target_w / max(1, width), target_h / max(1, height))
     size = (max(1, int(round(width * scale))), max(1, int(round(height * scale))))
+    if gpu_upscale:
+        try:
+            import cv2
+            from scenes.gpu_upscale import upscale_rgb
+            reduced = cv2.resize(arr, (max(1, width // 2), max(1, height // 2)), interpolation=cv2.INTER_AREA)
+            expanded = upscale_rgb(reduced, size)
+            if expanded is not None:
+                arr = expanded
+                width, height = size
+        except Exception:
+            pass
+    source = pygame.image.frombuffer(arr.tobytes(), (width, height), "RGB")
     if size == source.get_size():
         rendered = source
     elif nearest:
@@ -156,7 +167,8 @@ class ClownfishScene(_PreviewFrameCache, Scene):
 
     def __init__(self, engine):
         super().__init__(engine)
-        self.module = _load_source(CLOWNFISH_PREVIEW_PATH, "phlox_ascii_lab_clownfish")
+        self.module = _load_source(CLOWNFISH_PREVIEW_PATH, "phlox_ascii_lab_clownfish_preview")
+        self.full_module = None
         self.time = 0.0
         self._init_preview_cache()
 
@@ -164,10 +176,16 @@ class ClownfishScene(_PreviewFrameCache, Scene):
         self.time += max(0.0, min(float(dt), 0.05))
 
     def draw(self, surface):
-        show_code = bool(self.engine.settings.values.get("effects", {}).get("Canlı Kod Paneli", False))
-        self._draw_cached(surface, lambda target, preview_fast: _blit_rgb(
-            target, self.module.frame(self.time, code=show_code, preview_fast=preview_fast)
-        ))
+        show_code = False
+        def render(target, preview_fast):
+            if preview_fast:
+                frame = self.module.frame(self.time, code=show_code, preview_fast=True)
+            else:
+                if self.full_module is None:
+                    self.full_module = _load_source(CLOWNFISH_PATH, "phlox_ascii_lab_clownfish_full")
+                frame = self.full_module.frame(self.time, code=show_code)
+            _blit_rgb(target, frame, gpu_upscale=preview_fast)
+        self._draw_cached(surface, render)
 
 
 class CrimsonEyeSourceScene(Scene):
@@ -270,7 +288,8 @@ class PlushKitten3DScene(_PreviewFrameCache, Scene):
 
     def __init__(self, engine):
         super().__init__(engine)
-        self.module = _load_source(ROOT / "scenes" / "renderers" / "plush_kitten_preview.py", "phlox_zel_plush_kitten")
+        self.module = _load_source(ROOT / "scenes" / "renderers" / "plush_kitten_preview.py", "phlox_zel_plush_kitten_preview")
+        self.full_module = None
         self.time = 0.0
         self._init_preview_cache()
 
@@ -280,11 +299,19 @@ class PlushKitten3DScene(_PreviewFrameCache, Scene):
     def draw(self, surface):
         show_code = bool(self.engine.settings.values.get("effects", {}).get("Canlı Kod Paneli", False))
         def render(target, preview_fast):
-            if show_code:
-                frame = self.module.frame_image(int(self.time * self.module.FPS), preview_fast=preview_fast)
+            if preview_fast:
+                if show_code:
+                    frame = self.module.frame_image(int(self.time * self.module.FPS), preview_fast=True)
+                else:
+                    frame = self.module.render(self.time, preview_fast=True)[0]
             else:
-                frame = self.module.render(self.time, preview_fast=preview_fast)[0]
-            _blit_rgb(target, frame)
+                if self.full_module is None:
+                    self.full_module = _load_source(self.source_path, "phlox_zel_plush_kitten_full")
+                if show_code:
+                    frame = self.full_module.frame_image(int(self.time * self.full_module.FPS))
+                else:
+                    frame = self.full_module.render(self.time)[0]
+            _blit_rgb(target, frame, gpu_upscale=preview_fast)
         self._draw_cached(surface, render)
 
 
@@ -295,7 +322,8 @@ class OceanDrive1986SourceScene(_PreviewFrameCache, Scene):
 
     def __init__(self, engine):
         super().__init__(engine)
-        self.module = _load_source(ROOT / "scenes" / "renderers" / "ocean_drive_preview.py", "phlox_zel_ocean_drive_1986")
+        self.module = _load_source(ROOT / "scenes" / "renderers" / "ocean_drive_preview.py", "phlox_zel_ocean_drive_1986_preview")
+        self.full_module = None
         self.time = 0.0
         self._init_preview_cache()
 
@@ -305,11 +333,19 @@ class OceanDrive1986SourceScene(_PreviewFrameCache, Scene):
     def draw(self, surface):
         show_code = bool(self.engine.settings.values.get("effects", {}).get("Canlı Kod Paneli", False))
         def render(target, preview_fast):
-            if show_code:
-                frame = self.module.frame_image(int(self.time * self.module.FPS), preview_fast=preview_fast)
+            if preview_fast:
+                if show_code:
+                    frame = self.module.frame_image(int(self.time * self.module.FPS), preview_fast=True)
+                else:
+                    frame = self.module.render(self.time, preview_fast=True)[0]
             else:
-                frame = self.module.render(self.time, preview_fast=preview_fast)[0]
-            _blit_rgb(target, frame)
+                if self.full_module is None:
+                    self.full_module = _load_source(self.source_path, "phlox_zel_ocean_drive_full")
+                if show_code:
+                    frame = self.full_module.frame_image(int(self.time * self.full_module.FPS))
+                else:
+                    frame = self.full_module.render(self.time)[0]
+            _blit_rgb(target, frame, gpu_upscale=preview_fast)
         self._draw_cached(surface, render)
 
 

@@ -10,6 +10,7 @@ from core.color_lut import apply_lut, build_channel_luts
 from core.engine import VisualEngine
 from core.studio import SettingsStore, StudioMenu
 from scenes.sahne_black_hole import BlackHoleScene
+from scenes.neon_contour_sketch import NeonContourSketchScene
 
 
 def test_channel_luts_are_cached_256_entry_uint8_tables():
@@ -75,3 +76,75 @@ def test_black_hole_channel_texture_is_deterministic_numpy_noise():
     assert int(first.min()) < 100
     assert int(first.max()) > 150
     assert float(first.std()) > 10.0
+
+
+def test_neon_contour_scene_caches_opencv_edges_and_draws(tmp_path):
+    pygame.init()
+    pygame.display.set_mode((1, 1))
+    path = tmp_path / "source.png"
+    image = np.zeros((96, 128, 3), dtype=np.uint8)
+    image[20:76, 30:98] = (240, 240, 240)
+    Image.fromarray(image).save(path)
+    engine = type("Engine", (), {"current_image_path": str(path)})()
+    scene = NeonContourSketchScene(engine)
+    cached = scene.paths
+    assert scene.total_points > 0
+    assert scene._outer.shape == (96, 128)
+    for _ in range(360):
+        scene.update(0.05)
+    canvas = pygame.Surface(scene.native_size)
+    scene.draw(canvas)
+    assert scene.paths is cached
+    assert pygame.surfarray.array3d(canvas).max() > 0
+    pygame.quit()
+
+
+def test_neon_contour_nearest_neighbor_keeps_contours_connected():
+    paths = [
+        np.array([[[100, 100]], [[110, 100]]], dtype=np.int32),
+        np.array([[[12, 10]], [[20, 10]]], dtype=np.int32),
+        np.array([[[22, 10]], [[30, 10]]], dtype=np.int32),
+    ]
+    ordered = NeonContourSketchScene.nearest_neighbor_paths(paths)
+    assert len(ordered) == 3
+    assert tuple(ordered[0][0]) == (12, 10)
+    assert tuple(ordered[1][0]) == (22, 10)
+
+
+def test_final_post_process_applies_bass_shockwave(monkeypatch):
+    from types import SimpleNamespace
+    import effects.v9_pipeline as pipeline
+    called = []
+    monkeypatch.setattr(pipeline, "bass_shockwave", lambda frame, phase, strength: called.append((phase, strength)) or np.full_like(frame, 17))
+    engine = object.__new__(VisualEngine)
+    engine.settings = SimpleNamespace(values={"effects": {"Bas Şok Dalgası": True}})
+    engine._shock_phase = 0.7
+    engine.stem_state = {"bass": 0.8}
+    engine.post = SimpleNamespace(apply_vhs_glitch=lambda surface: None)
+    engine.code_panel = None
+    engine.active_scene = None
+    engine.clock = SimpleNamespace(get_fps=lambda: 60)
+    engine.media_hud = None
+    engine.lyrics_hud = None
+    canvas = pygame.Surface((32, 24))
+    canvas.fill((0, 0, 0))
+    engine.post_process(canvas, 1 / 60)
+    assert called and called[0][0] == 0.7
+    assert int(pygame.surfarray.array3d(canvas).max()) == 17
+
+
+def test_preview_adapters_use_half_character_grids_and_full_sources_on_capture():
+    from pathlib import Path
+    root = Path(__file__).resolve().parents[1]
+    clownfish = (root / "scenes/renderers/clownfish_preview.py").read_text(encoding="utf-8")
+    kitten = (root / "scenes/renderers/plush_kitten_preview.py").read_text(encoding="utf-8")
+    ocean = (root / "scenes/renderers/ocean_drive_preview.py").read_text(encoding="utf-8")
+    adapters = (root / "scenes/source_adapters.py").read_text(encoding="utf-8")
+    assert "CW, CH, COLS = 24, 36, 45" in clownfish
+    assert "ROWS_CODE, ROWS_FULL = 36, 53" in clownfish
+    assert "CW, CH, C, R = 10, 18, 72, 39" in kitten
+    assert "CW, CH, C, R = 10, 18, 72, 39" in ocean
+    assert adapters.count("gpu_upscale=preview_fast") == 3
+    assert "phlox_zel_plush_kitten_full" in adapters
+    assert "phlox_zel_ocean_drive_full" in adapters
+    assert "phlox_ascii_lab_clownfish_full" in adapters

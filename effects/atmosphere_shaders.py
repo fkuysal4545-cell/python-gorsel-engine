@@ -54,8 +54,15 @@ void main() {
     float cloud=noise2(uv*vec2(5.0,3.0)+vec2(iTime*0.025,-iTime*0.018));
     float haze=smoothstep(0.18,0.92,cloud)*(1.0-uv.y)*0.22;
     float vignette=1.0-smoothstep(0.25,0.92,length((uv-0.5)*vec2(0.9,1.0)));
+    vec2 rainUV=uv*vec2(115.0,42.0);
+    rainUV.y+=iTime*8.5;
+    vec2 cell=floor(rainUV);
+    vec2 local=fract(rainUV);
+    float seed=hash21(cell);
+    float streak=step(0.91,seed)*(1.0-smoothstep(0.012,0.045,abs(local.x-0.5)))*(1.0-smoothstep(0.12,0.92,local.y));
+    float rain=streak*(0.35+0.65*hash21(cell+17.0));
     c=mix(c,c*vec3(0.48,0.62,0.78)+vec3(0.025,0.045,0.075),0.34+haze);
-    c+=vec3(0.12,0.19,0.26)*haze;
+    c+=vec3(0.12,0.19,0.26)*haze+vec3(0.28,0.39,0.52)*rain*0.42;
     c*=mix(0.68,1.0,vignette);
     fragColor=vec4(c,1.0);
 }
@@ -87,56 +94,7 @@ void main() {
     fragColor=vec4(base+color,1.0);
 }
 """,
-    "Sakura": COMMON + """
-void main() {
-    vec3 base=texture(sourceTex,uv).rgb;
-    vec2 p=uv*vec2(20.0,13.0);
-    float petals=0.0;
-    for(int i=0;i<2;i++){
-        float k=float(i);
-        vec2 q=p*(0.7+k*0.42);
-        q.y+=iTime*(0.35+k*0.22);
-        q.x+=sin(q.y*0.55+iTime*0.3+k)*1.1;
-        vec2 id=floor(q), f=fract(q)-0.5;
-        float r=hash21(id+k*12.0);
-        f-=vec2((r-0.5)*0.5,0.0);
-        f=mat2(cos(iTime*0.8+r*6.28),-sin(iTime*0.8+r*6.28),sin(iTime*0.8+r*6.28),cos(iTime*0.8+r*6.28))*f;
-        float shape=length(vec2(f.x*0.65,f.y*1.45));
-        petals+=1.0-smoothstep(0.035,0.075,shape);
-    }
-    vec3 pink=vec3(1.0,0.57,0.73);
-    fragColor=vec4(mix(base,pink,clamp(petals*0.65,0.0,0.78)),1.0);
-}
-""",
-    "Storm": COMMON + """
-void main() {
-    vec3 base=texture(sourceTex,uv).rgb;
-    float cloud=noise2(uv*vec2(3.0,5.0)+vec2(iTime*0.03,0.0));
-    float pulse=pow(max(0.0,sin(iTime*2.1+noise2(vec2(floor(iTime*1.7),2.0))*5.0)),28.0);
-    float bolt=0.0;
-    float x=uv.x-0.5;
-    float path=0.5+0.08*sin(uv.y*24.0+iTime*0.7)+0.025*sin(uv.y*83.0);
-    bolt=(1.0-smoothstep(0.002,0.012,abs(uv.x-path)))*step(0.22,uv.y)*step(uv.y,0.92);
-    float flash=max(pulse*0.42,bolt*0.9);
-    vec3 c=base+vec3(0.42,0.52,0.78)*flash;
-    c=mix(c,c*vec3(0.52,0.59,0.75),cloud*0.18);
-    fragColor=vec4(c,1.0);
-}
-""",
-    "Tron Grid": COMMON + """
-void main() {
-    vec3 base=texture(sourceTex,uv).rgb;
-    vec2 p=uv-0.5;
-    float horizon=0.58;
-    float z=1.0/max(0.035,uv.y-horizon+0.12);
-    float gx=abs(fract((p.x*z+0.5)*18.0)-0.5);
-    float gy=abs(fract(z*1.7-iTime*1.2)-0.5);
-    float lines=(1.0-smoothstep(0.018,0.055,min(gx,gy)));
-    float fade=smoothstep(horizon-0.02,horizon+0.28,uv.y);
-    vec3 neon=vec3(0.03,0.78,1.0)*lines*fade*0.72;
-    fragColor=vec4(base+neon,1.0);
-}
-"""
+
 }
 
 class AtmosphereShaders:

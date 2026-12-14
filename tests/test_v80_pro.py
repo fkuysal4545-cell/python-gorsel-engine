@@ -29,7 +29,7 @@ def test_studio_lists_only_verified_original_renderers():
     assert "Two of Us" in StudioMenu.SCENES
     assert "ASCII Kaleidoscope" in StudioMenu.SCENES
     assert "Last Night of the Year" in StudioMenu.SCENES
-    assert "Cyber Crawler" in StudioMenu.SCENES
+    assert "Neon Contour Sketch" in StudioMenu.SCENES
     assert len(StudioMenu.THEMES) == 17
     assert StudioMenu.THEMES[0] == "Orijinal (Temasız)"
 
