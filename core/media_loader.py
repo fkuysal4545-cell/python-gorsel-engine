@@ -20,6 +20,8 @@ class MediaLoader:
         self._render_cache_key = None
         self._render_cache_surface = None
         self._scanline_cache = {}
+        self.theme = None
+        self._ascii_renderer = None
 
     def load(self, path):
         p = Path(path)
@@ -45,26 +47,21 @@ class MediaLoader:
         self.elapsed = 0.0
         return self.frames[0]
 
+    def set_theme(self, theme=None):
+        if theme != self.theme:
+            self.theme = theme
+            self._render_cache_key = None
+
     def set_effects(self, ascii_mode=None, snow=None, post=None):
         if ascii_mode is not None: self.ascii_mode = bool(ascii_mode)
         if snow is not None: self.snow_enabled = bool(snow)
         if post is not None: self.post_enabled = bool(post)
 
     def _ascii(self, image, target_size):
-        tw, th = target_size
-        cw, ch = 6, 9
-        cols, rows = max(1, tw//cw), max(1, th//ch)
-        thumb = pygame.transform.smoothscale(image, (cols, rows))
-        pixels = pygame.surfarray.array3d(thumb).astype(np.float32)
-        lum = (pixels[...,0]*0.2126 + pixels[...,1]*0.7152 + pixels[...,2]*0.0722).T
-        output = pygame.Surface((cols*cw, rows*ch), pygame.SRCALPHA)
-        for y in range(rows):
-            for x in range(cols):
-                idx = min(len(self.charset)-1, int(lum[y,x]/256*len(self.charset)))
-                color = tuple(np.clip(pixels[x,y]*1.25, 0, 255).astype(np.uint8))
-                glyph = self.font.render(self.charset[idx], True, color)
-                output.blit(glyph, (x*cw, y*ch))
-        return pygame.transform.smoothscale(output, target_size)
+        if self._ascii_renderer is None:
+            from effects.ascii_renderer import ColorASCII
+            self._ascii_renderer = ColorASCII(6, 8)
+        return self._ascii_renderer.render(image, target_size, color=True)
 
     def update(self, dt):
         if len(self.frames) > 1:
@@ -87,12 +84,15 @@ class MediaLoader:
         factor=min(target_w/source_w,target_h/source_h) if fit_mode=="Fit" else max(target_w/source_w,target_h/source_h)
         factor=max(0.05,min(8.0,float(zoom)))*factor
         render_size=(max(1,int(source_w*factor)),max(1,int(source_h*factor)))
-        cache_key=(self.index,render_size,round(float(zoom),3),fit_mode,self.ascii_mode,self.post_enabled)
+        cache_key=(self.index,render_size,round(float(zoom),3),fit_mode,self.ascii_mode,self.post_enabled,self.theme)
         if cache_key!=self._render_cache_key or self._render_cache_surface is None:
             if self.ascii_mode:
                 rendered=self._ascii(image,render_size)
             else:
                 rendered=pygame.transform.smoothscale(image,render_size)
+            if self.theme:
+                from effects.color_grading import grade_surface
+                rendered = grade_surface(rendered, self.theme)
             if self.post_enabled:
                 apply_chromatic_dispersion(rendered,amount=1)
                 apply_halation(rendered,threshold=205,strength=0.12,radius=14)
