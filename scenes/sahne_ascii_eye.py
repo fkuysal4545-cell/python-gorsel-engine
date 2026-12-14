@@ -121,7 +121,7 @@ class ASCIIEyeScene(Scene):
         if not clean:
             surface.blit(self.small.render("PHLOX // ASCII EYE",True,(255,194,105)),(22,18))
             surface.blit(self.font.render("TAB: STUDIO   MOVE MOUSE: TRACK",True,(164,103,45)),(22,surface.get_height()-28))
-        self.engine._draw_atmosphere(surface,0.0)
+        self.engine._draw_atmosphere(surface,self.engine.last_frame_dt)
         if self.recording and self.exporter:
             try:
                 self.exporter.write(surface)
