@@ -99,7 +99,7 @@ class VideoExporter:
         if self.ffmpeg and self.frames:
             duration=self.frames/self.fps
             command=[self.ffmpeg,"-y","-i",str(self.video_path),"-i",str(self.audio_path),"-t",f"{duration:.6f}","-map","0:v:0","-map","1:a:0","-c:v","copy","-c:a","aac","-b:a","192k","-af","aresample=async=1:first_pts=0","-shortest",str(self.path)]
-            mux=subprocess.run(command,stdout=subprocess.DEVNULL,stderr=subprocess.PIPE)
+            mux=subprocess.run(command,stdout=subprocess.DEVNULL,stderr=subprocess.PIPE,creationflags=getattr(subprocess,"CREATE_NO_WINDOW",0))
             if mux.returncode:
                 shutil.copy2(self.video_path,self.path)
                 self.mux_error=mux.stderr.decode("utf-8","replace")[-1200:]

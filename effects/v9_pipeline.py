@@ -3,7 +3,7 @@ from functools import lru_cache
 import math
 import numpy as np
 
-EFFECTS=("Yağmurlu Pencere Camı","3D Derinlik Paralaksı","Bas Şok Dalgası","Sinematik VHS","Kavisli CRT","Renkli ASCII","Bayer Dithering","Ping-Pong Işık Tüneli","GPU Shader","Otomatik Müzik Yönetmeni","Kinetik Şarkı Sözleri","Phlox Filigranı")
+EFFECTS=("Yağmurlu Pencere Camı","Kim Asendorf Pixel Sorting","3D Derinlik Paralaksı","Bas Şok Dalgası","Canlı Kod Paneli","Sinematik VHS","Kavisli CRT","Renkli ASCII","Bayer Dithering","Ping-Pong Işık Tüneli","GPU Shader","Otomatik Müzik Yönetmeni","Kinetik Şarkı Sözleri","Phlox Filigranı")
 
 def _rgb(frame):
     data=np.asarray(frame)
@@ -113,10 +113,17 @@ def bloom(frame,strength=.65):
     except ImportError:return src
 
 class V9ImagePipeline:
-    def __init__(self):self.feedback=FeedbackTunnel();self.time=0.0
+    def __init__(self):self.feedback=FeedbackTunnel();self.time=0.0;self.rain_shader=None
     def apply(self,frame,enabled,time_value=0.0,bass=0.0):
         result=_rgb(frame);self.time=float(time_value);active=set(enabled or ())
-        if "Yağmurlu Pencere Camı" in active:result=rain_refraction(result,self.time)
+        if "Yağmurlu Pencere Camı" in active:
+            if self.rain_shader is None:
+                from effects.raindrop_glass import RainDropGlass
+                self.rain_shader=RainDropGlass()
+            result=self.rain_shader.render(result,self.time)
+        if "Kim Asendorf Pixel Sorting" in active:
+            from effects.pixel_sort import apply_pixel_sort
+            result=apply_pixel_sort(result,bass)
         if "3D Derinlik Paralaksı" in active:result=depth_parallax(result,self.time)
         if "Bas Şok Dalgası" in active and bass>.55:result=bass_shockwave(result,(self.time*.9)%1.0,bass)
         if "Sinematik VHS" in active:result=analog_tape(result,self.time)

@@ -54,7 +54,7 @@ class V61ReleaseTests(unittest.TestCase):
             path.write_text(json.dumps({"effects":None,"watermark":False,"director":True}),encoding="utf-8")
             values=SettingsStore(path).values
             self.assertIsInstance(values["effects"],dict)
-            self.assertFalse(values["effects"]["Engine by Phlox Filigranı"])
+            self.assertFalse(values["effects"]["Phlox Filigranı"])
             self.assertTrue(values["effects"]["Otomatik Yönetmen"])
 
     def test_four_tab_frosted_sidebar_has_all_controls(self):
@@ -64,11 +64,11 @@ class V61ReleaseTests(unittest.TestCase):
         surface=pygame.Surface((480,720))
         menu.draw(surface,settings,[])
         self.assertEqual(len(menu.TABS),5)
-        self.assertEqual(menu.TABS[-1],"Galeri")
-        self.assertEqual(len(menu.SCENES),5)
-        self.assertEqual(len(menu.THEMES),10)
-        self.assertEqual(len(menu.ATMOSPHERES),10)
-        self.assertEqual(len(menu.EFFECTS),9)
+        self.assertEqual(menu.TABS[-1],"Kayıt")
+        self.assertEqual(len(menu.SCENES),10)
+        self.assertEqual(len(menu.THEMES),17)
+        self.assertEqual(len(menu.ATMOSPHERES),12)
+        self.assertEqual(len(menu.EFFECTS),13)
         scene_rect=next(rect for rect,row in menu.row_rects if row[0]=="scene")
         self.assertEqual(menu.hit_test(scene_rect.center),("scene",0))
         menu.tab=1
@@ -79,11 +79,11 @@ class V61ReleaseTests(unittest.TestCase):
         menu.draw(surface,settings,[])
         effect_rect=next(rect for rect,row in menu.row_rects if row[0]=="effect" and row[1]=="VHS Glitch")
         self.assertEqual(menu.hit_test(effect_rect.center),("effect","VHS Glitch"))
-        menu.scroll_by(-100)
-        menu.draw(surface,settings,[])
-        atmosphere_rect=next(rect for rect,row in menu.row_rects if row[0]=="atmosphere" and row[1]=="Şimşek ve Fırtına")
-        self.assertEqual(menu.hit_test(atmosphere_rect.center),("atmosphere","Şimşek ve Fırtına"))
         menu.tab=3
+        menu.draw(surface,settings,[])
+        atmosphere_rect=next(rect for rect,row in menu.row_rects if row[0]=="atmosphere" and row[1]=="Şimşekli Fırtına")
+        self.assertEqual(menu.hit_test(atmosphere_rect.center),("atmosphere","Şimşekli Fırtına"))
+        menu.tab=4
         menu.draw(surface,settings,[])
         format_rect=next(rect for rect,row in menu.row_rects if row[0]=="selector" and row[1]=="format")
         self.assertEqual(menu.hit_test(format_rect.center),("selector","format"))
@@ -93,7 +93,7 @@ class V61ReleaseTests(unittest.TestCase):
 
     def test_ten_theme_palette_registry(self):
         manager=ThemeManager()
-        self.assertEqual(len(manager.names),10)
+        self.assertEqual(len(manager.names),11)
         for name in manager.names:
             theme=manager.select(name)
             self.assertTrue(theme["palette"])
@@ -118,11 +118,11 @@ class V61ReleaseTests(unittest.TestCase):
         engine=VisualEngine(160,120,fps=24)
         engine.export_format="landscape"
         engine.settings.values["export_format"]="landscape"
-        engine._studio_action(("theme",3))
+        engine._studio_action(("theme",10))
         self.assertEqual(engine.settings.values["theme"],"AMBER_CRT")
         self.assertEqual(engine.theme_manager.current["label"],"Amber CRT")
-        engine._studio_action(("atmosphere","Büyülü Ateşböcekleri"))
-        self.assertEqual(engine.settings.values["atmosphere"],"Büyülü Ateşböcekleri")
+        engine._studio_action(("atmosphere","Büyülü Ateşböcekleri & Bokeh"))
+        self.assertEqual(engine.settings.values["atmosphere"],"Büyülü Ateşböcekleri & Bokeh")
         engine._studio_action(("effect","VHS Glitch"))
         self.assertTrue(engine.settings.values["effects"]["VHS Glitch"])
         engine._studio_action(("switch","clean_export"))
@@ -141,7 +141,7 @@ class V61ReleaseTests(unittest.TestCase):
         for mode in StudioMenu.ATMOSPHERES:
             engine.settings.values["atmosphere"]=mode
             engine._draw_atmosphere(surface,1/60)
-        self.assertEqual(len(StudioMenu.ATMOSPHERES),10)
+        self.assertEqual(len(StudioMenu.ATMOSPHERES),12)
         pygame.quit()
         pygame.init()
         pygame.display.set_mode((1,1))

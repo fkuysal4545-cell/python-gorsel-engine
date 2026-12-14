@@ -10,6 +10,19 @@ THEMES={
 "SOLAR_FLARE":{"label":"Solar Flare","background":(26,10,3),"primary":(255,202,54),"secondary":(230,92,25),"accent":(255,238,170),"palette":[(26,10,3),(120,39,12),(230,92,25),(255,202,54),(255,238,170)]},
 "MIDNIGHT_SYNTH":{"label":"Midnight Synth","background":(8,8,34),"primary":(160,95,255),"secondary":(55,65,190),"accent":(230,220,255),"palette":[(8,8,34),(35,31,100),(95,70,210),(160,95,255),(230,220,255)]}
 }
+THEMES["ORIGINAL"]={"label":"Orijinal (Temasız)","background":(8,10,15),"primary":(190,205,218),"secondary":(100,120,140),"accent":(245,248,252),"palette":[(8,10,15),(70,85,100),(160,175,190),(245,248,252)]}
+CINEMATIC_THEME_KEYS={
+    "Orijinal (Temasız)":"ORIGINAL","Blade Runner 2049":"CYBERPUNK","The Batman Noir":"GOTHIC_NOIR",
+    "John Wick Neon":"CYBERPUNK","Dune (Arrakis)":"AMBER_CRT","Matrix Reloaded":"MATRIX",
+    "Cyberpunk Edgerunners":"VAPORWAVE","Oppenheimer IMAX":"AMBER_CRT","Sin City Noir":"GOTHIC_NOIR",
+    "Ghost of Tsushima":"GOTHIC_NOIR","Amber CRT":"AMBER_CRT","Blood Moon":"BLOOD_MOON",
+    "Vaporwave Sunset":"VAPORWAVE","Arctic Frost":"ARCTIC_FROST","Retro GameBoy":"GAMEBOY",
+    "Solar Flare":"SOLAR_FLARE","Midnight Synth":"MIDNIGHT_SYNTH"
+}
+def cinematic_theme_key(name):
+    return CINEMATIC_THEME_KEYS.get(str(name),"ORIGINAL")
+
+
 class ThemeManager:
     def __init__(self,name="CYBERPUNK"):
         self.names=tuple(THEMES)
@@ -24,3 +37,10 @@ class ThemeManager:
         self.index=(self.index+1)%len(self.names)
         self.current=THEMES[self.names[self.index]]
         return self.current
+
+
+from core.color_lut import THEMES as CINEMATIC_THEME_DEFINITIONS, apply_lut as apply_cinematic_lut
+CINEMATIC_THEMES={entry[0]:entry for entry in CINEMATIC_THEME_DEFINITIONS}
+
+def apply_cinematic_theme(frame_rgb,theme_name):
+    return apply_cinematic_lut(frame_rgb,theme_name)

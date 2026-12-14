@@ -5,7 +5,8 @@ import sys
 from pathlib import Path
 
 ROOT=Path(__file__).resolve().parent
-PACKAGES=("scenes","core","effects","audio","dearpygui")
+PYTHON_PACKAGES=("scenes","core","effects","audio")
+COLLECT_PACKAGES=("pygame","numpy","cv2","PIL","moderngl","soundcard","winrt","imageio_ffmpeg","syncedlyrics")
 SCENE_MODULES=(
     "scenes.welcome",
     "scenes.sahne_ascii_eye",
@@ -13,6 +14,11 @@ SCENE_MODULES=(
     "scenes.sahne_crawler",
     "scenes.sahne_liquid_chrome",
     "scenes.sahne_contour_reveal",
+    "scenes.sahne_ocean_drive",
+    "scenes.sahne_glowing_lilies",
+    "scenes.sahne_upside_down",
+    "scenes.sahne_gotham_noir",
+    "scenes.sahne_titan_omnitrix",
 )
 
 def main():
@@ -20,27 +26,25 @@ def main():
     download_fonts()
     from assets.generate_icon import create_icon
     icon=create_icon(ROOT/"assets"/"phlox_icon.ico")
-    missing=[name for name in PACKAGES[:4] if not (ROOT/name/"__init__.py").is_file()]
+    missing=[name for name in PYTHON_PACKAGES if not (ROOT/name/"__init__.py").is_file()]
     if missing:
         raise FileNotFoundError("Python paketleri eksik: "+", ".join(missing))
-    entry=ROOT/"run_engine.py"
     separator=";" if os.name=="nt" else ":"
     command=[
         sys.executable,"-m","PyInstaller","--noconfirm","--clean","--onefile","--windowed",
-        "--name","PhloxStudio","--icon",str(icon),
-        "--paths",str(ROOT),
+        "--name","PhloxStudio","--icon",str(icon),"--paths",str(ROOT),
     ]
-    for package in PACKAGES:
+    for package in PYTHON_PACKAGES:
+        command.extend(["--collect-submodules",package,"--hidden-import",package])
+    for package in COLLECT_PACKAGES:
         command.extend(["--collect-all",package])
-        command.extend(["--collect-submodules",package])
-        command.extend(["--hidden-import",package])
     for module in SCENE_MODULES:
         command.extend(["--hidden-import",module])
     for folder in ("presets","assets"):
         source=ROOT/folder
         if source.is_dir():
             command.extend(["--add-data",f"{source}{separator}{folder}"])
-    command.append(str(entry))
+    command.append(str(ROOT/"run_engine.py"))
     result=subprocess.run(command,cwd=ROOT)
     if result.returncode:
         raise SystemExit(result.returncode)

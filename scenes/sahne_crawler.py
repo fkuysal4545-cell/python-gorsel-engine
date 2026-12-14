@@ -44,3 +44,7 @@ class CyberCrawlerScene(Scene):
         d.ellipse((int((cx-23)*s),int((cy-18)*s),int((cx+23)*s),int((cy+18)*s)),fill=(12,24,38,255),outline=(105,220,230,255),width=2*s)
         glow=canvas.filter(ImageFilter.GaussianBlur(7*s));canvas=Image.alpha_composite(glow,canvas).resize((w,h),Image.Resampling.LANCZOS)
         pygame.surfarray.blit_array(surface,np.asarray(canvas.convert("RGB")).transpose(1,0,2))
+
+
+def fabrik_step(joints,target,lengths,iters=4):
+    return fabrik(joints,target,lengths,iterations=max(1,int(iters)))
