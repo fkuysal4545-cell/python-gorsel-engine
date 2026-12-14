@@ -1,4 +1,11 @@
+import os
+from types import SimpleNamespace
+
+os.environ.setdefault("SDL_VIDEODRIVER", "dummy")
+os.environ.setdefault("SDL_AUDIODRIVER", "dummy")
+
 import numpy as np
+import pygame
 
 from effects.atmosphere_shaders import AtmosphereShaders, FRAGMENTS
 from effects.fabrik import fabrik_step
@@ -49,3 +56,20 @@ def test_cyber_crawler_uses_fabrik_solver():
     result = fabrik_step(joints, np.array([1., 1.], dtype=np.float32), lengths, iters=5)
     assert result is joints
     assert np.all(np.isfinite(result))
+
+
+def test_new_source_adapters_and_crawler_draw_headlessly():
+    pygame.init()
+    pygame.display.set_mode((1, 1))
+    engine = SimpleNamespace()
+    kaleidoscope = ASCIIKaleidoscopeScene(engine)
+    kaleidoscope.update(1.0 / 60.0)
+    kaleidoscope.draw(pygame.Surface(kaleidoscope.native_size))
+    year_end = LastNightOfYearScene(engine)
+    year_end.update(1.0 / 60.0)
+    year_end.draw(pygame.Surface(year_end.native_size))
+    year_end.on_exit()
+    crawler = CyberCrawlerScene(engine)
+    crawler.update(1.0 / 60.0)
+    crawler.draw(pygame.Surface(crawler.native_size))
+    pygame.quit()
