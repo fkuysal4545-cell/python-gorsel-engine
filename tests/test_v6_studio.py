@@ -12,6 +12,8 @@ from core.presets import PresetManager
 from core.auto_director import AutoDirector
 from effects.fractals import l_system,mandelbulb,mandelbulb_slice
 from core.studio import SettingsStore,StudioMenu
+from core.engine import VisualEngine
+from scenes.sahne_fraktal import FractalNatureScene
 
 class V6StudioTests(unittest.TestCase):
     @classmethod
@@ -40,6 +42,17 @@ class V6StudioTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             store=SettingsStore(Path(tmp)/"settings.json");store.values["director"]=True;store.save()
             self.assertTrue(SettingsStore(Path(tmp)/"settings.json").values["director"])
+    def test_fractal_scene_headless(self):
+        engine=VisualEngine(160,120,fps=24)
+        scene=FractalNatureScene(engine)
+        engine.set_scene(scene)
+        scene.update(1/60)
+        scene.draw(engine.screen)
+        self.assertGreater(int(pygame.surfarray.array3d(engine.screen).max()),0)
+        scene.on_exit()
+        pygame.quit()
+        pygame.init()
+        pygame.display.set_mode((1,1))
     def test_studio_menu_headless(self):
         menu=StudioMenu();menu.toggle();menu.draw(pygame.Surface((400,450)));self.assertEqual(menu.hit_test((30,110)),0)
 
