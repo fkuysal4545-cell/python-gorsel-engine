@@ -1,6 +1,6 @@
 # Phlox Visual Studio — V6.2 Studio Edition
 
-Phlox, Python 3.12 ve Pygame tabanlı modüler creative-coding stüdyosudur. V6.1; gerçek zamanlı görsel sahneler, ses reaktivitesi, medya efektleri, JSON presetler, Wallpaper Engine yayınlama ve MP4 dışa aktarımı içerir.
+Phlox, Python 3.12 ve Pygame tabanlı modüler creative-coding stüdyosudur. V6.2; gerçek zamanlı görsel sahneler, ses reaktivitesi, medya efektleri, JSON presetler, Wallpaper Engine yayınlama ve MP4 dışa aktarımı içerir.
 
 ## Kurulum
 
@@ -53,7 +53,7 @@ Panel, sahne görüntüsünün düşük çözünürlükte küçültülüp yenide
 
 TAB > Kayıt & Dışa Aktar sekmesinde kadraj, temiz kayıt, 12/20/30/60 saniye veya Manuel süre, 720p/1080p/2K/4K kalite ve 30/60 FPS seçilir. Dikey kadraj seçildiğinde uygulama önizleme penceresi 540x960 boyutuna geçer; MP4 ve Wallpaper Engine çıktısı seçilen yönü korur. Ayarlar `settings.json` içine kaydedilir. Temiz kayıt açıkken Master Showcase HUD, FPS ve kod açıklama panelini dışa aktarılan görüntüden çıkarır. Süreli MP4 kayıtları hedef kare sayısına ulaşınca otomatik kapanır.
 
-Not: Manuel MP4 kaydı F12 ile başlatılıp tekrar F12 ile bitirilir. Sistem sesi loopback kaydı desteklenen Windows ses cihazına bağlıdır. Ses kaynağı menüsündeki Mikrofon/Oto-Ritim tercihlerinin kaynak yönlendirmesi bu sürümde henüz ayrı capture backend'lerine bağlanmış değildir.
+Not: Manuel MP4 kaydı F12 ile başlatılıp tekrar F12 ile bitirilir. Sistem sesi loopback kaydı desteklenen Windows ses cihazına bağlıdır.
 
 ## Wallpaper Engine
 
