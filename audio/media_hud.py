@@ -7,6 +7,7 @@ class MediaHUD:
         self.artist="Optional Windows integration"
         self.source="No active session"
         self.available=False
+        self._text_cache={}
 
     async def refresh_windows(self):
         if sys.platform!="win32":
@@ -37,6 +38,13 @@ class MediaHUD:
             self.available=False
             return False
 
+    def _text(self,font,text,color):
+        key=(font.get_height(),str(text),tuple(color))
+        if key not in self._text_cache:
+            self._text_cache[key]=font.render(str(text),True,color)
+            if len(self._text_cache)>32:self._text_cache.clear();self._text_cache[key]=font.render(str(text),True,color)
+        return self._text_cache[key]
+
     def draw(self,surface,font=None):
         font=font or pygame.font.Font(None,18)
         width=max(120,min(330,surface.get_width()-24))
@@ -45,6 +53,6 @@ class MediaHUD:
         panel.fill((12,16,30,190))
         surface.blit(panel,rect)
         status="SPOTIFY / MEDIA" if self.available else "MEDIA SESSION OFFLINE"
-        surface.blit(font.render(status,True,(100,220,190)),(rect.x+10,rect.y+5))
-        surface.blit(font.render(self.title[:40],True,(235,245,255)),(rect.x+10,rect.y+24))
-        surface.blit(font.render(self.artist[:42],True,(120,210,235)),(rect.x+10,rect.y+42))
+        surface.blit(self._text(font,status,(100,220,190)),(rect.x+10,rect.y+5))
+        surface.blit(self._text(font,self.title[:40],(235,245,255)),(rect.x+10,rect.y+24))
+        surface.blit(self._text(font,self.artist[:42],(120,210,235)),(rect.x+10,rect.y+42))
