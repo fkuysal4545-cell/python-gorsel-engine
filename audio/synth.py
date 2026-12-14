@@ -15,16 +15,26 @@ class SynthEngine:
         self.duration = float(duration)
         self.volume = float(volume)
         self.root_midi = int(root_midi)
+        if self.sample_rate <= 0 or not math.isfinite(self.duration) or self.duration <= 0.0:
+            raise ValueError("sample_rate and duration must be positive and finite")
+        if not math.isfinite(self.volume) or self.volume < 0.0:
+            raise ValueError("volume must be finite and non-negative")
         self.scale = self.PENTATONIC if scale == "pentatonic" else self.MINOR
         self.enabled = False
         self.sounds = {}
         self._lock = threading.RLock()
         self._next_channel = 0
-        self._channel_count = int(channels)
+        self._channel_count = max(1, int(channels))
+        self._owned_channels = []
         try:
             if pygame.mixer.get_init() is None:
                 pygame.mixer.init(frequency=self.sample_rate, size=-16, channels=1, buffer=512)
+            mixer_info = pygame.mixer.get_init()
+            if mixer_info is None:
+                raise pygame.error("Mixer initialization did not complete")
+            self.sample_rate = int(mixer_info[0])
             pygame.mixer.set_num_channels(max(self._channel_count, 8))
+            self._channel_count = pygame.mixer.get_num_channels()
             self.enabled = True
         except pygame.error:
             self.enabled = False
@@ -33,8 +43,7 @@ class SynthEngine:
         return 440.0 * (2.0 ** ((int(note) - 69) / 12.0))
 
     def scale_note(self, index, octave=0):
-        degree_count = len(self.scale)
-        octave_shift, degree = divmod(int(index), degree_count)
+        octave_shift, degree = divmod(int(index), len(self.scale))
         return self.root_midi + self.scale[degree] + 12 * (int(octave) + octave_shift)
 
     def _build_sound(self, midi_note, energy=1.0):
@@ -63,22 +72,38 @@ class SynthEngine:
     def play_note(self, midi_note, energy=1.0):
         if not self.enabled:
             return False
-        key = (int(midi_note), round(float(energy), 1))
+        energy = float(energy)
+        if not math.isfinite(energy):
+            return False
+        key = (int(midi_note), round(energy, 1))
         with self._lock:
-            sound = self.sounds.get(key)
-            if sound is None:
-                sound = self._build_sound(key[0], key[1])
-                self.sounds[key] = sound
-            channel = pygame.mixer.Channel(self._next_channel % self._channel_count)
-            self._next_channel += 1
-            channel.play(sound)
-        return True
+            try:
+                sound = self.sounds.get(key)
+                if sound is None:
+                    sound = self._build_sound(key[0], key[1])
+                    self.sounds[key] = sound
+                channel = pygame.mixer.Channel(self._next_channel % self._channel_count)
+                if channel not in self._owned_channels:
+                    self._owned_channels.append(channel)
+                self._next_channel += 1
+                channel.play(sound)
+                return True
+            except pygame.error:
+                return False
 
     def play_collision(self, collision_index=0, energy=1.0):
         note = self.scale_note(collision_index)
-        return self.play_note(note, energy)
+        played = self.play_note(note, energy)
+        self.play_note(note + 12, float(energy) * 0.22)
+        return played
 
     def close(self):
         with self._lock:
+            for channel in self._owned_channels:
+                try:
+                    channel.stop()
+                except pygame.error:
+                    pass
+            self._owned_channels.clear()
             self.sounds.clear()
             self.enabled = False
