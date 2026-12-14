@@ -250,7 +250,8 @@ class MasterShowcase(Scene):
             for i,line in enumerate(("3D wireframe core / raymarched SDF metaballs / spatial hash","loopback spectral flux / Windows media session / modulator","GPU CRT shader / drag-drop media / ASCII snow optics")):
                 surface.blit(self._hud_text(self.small,line,c["secondary"]),(24,surface.get_height()-76+i*18))
         if self.media_loader.frames:
-            self.media_loader.draw(surface,pygame.Rect(surface.get_width()-300,92,276,170),zoom=self.engine.settings.values.get("image_zoom",1.0),fit_mode=self.engine.settings.values.get("fit_mode","Fit"))
+            self.media_loader.set_theme(self.engine.settings.values.get("theme","CYBERPUNK"))
+            self.media_loader.draw(surface,pygame.Rect(0,0,surface.get_width(),surface.get_height()),zoom=self.engine.settings.values.get('image_zoom',1.0),fit_mode='Fill')
         if not clean:
             self.media.draw(surface,self.small)
             self.lyrics.draw(surface,self.font,max(self.stem_state.values()) if self.stem_state else 0.0)
@@ -292,27 +293,9 @@ class MasterShowcase(Scene):
         self.shader.close()
 
 def main():
-    engine=VisualEngine(1080,720,"Python Görsel Engine V6.0 Studio Edition",60)
-    scene_name=engine.settings.values.get('scene','MasterShowcase')
-    if scene_name=='ContourRevealScene':
-        from scenes.sahne_contour_reveal import ContourRevealScene
-        scene=ContourRevealScene(engine)
-    elif scene_name=='FractalNatureScene':
-        from scenes.sahne_fraktal import FractalNatureScene
-        scene=FractalNatureScene(engine)
-    elif scene_name=='ASCIIEyeScene':
-        from scenes.sahne_ascii_eye import ASCIIEyeScene
-        scene=ASCIIEyeScene(engine)
-    else:
-        scene=MasterShowcase(engine)
-    engine.set_scene(scene)
-    if hasattr(scene,'theme'):
-        saved_theme=engine.settings.values.get('theme')
-        if saved_theme in scene.theme.names:
-            scene.theme.index=scene.theme.names.index(saved_theme)
-    if hasattr(scene,'director'):
-        scene.director.enabled=bool(engine.settings.values.get('director',False))
-        scene.lyrics.enabled=bool(engine.settings.values.get('lyrics',False))
+    from scenes.welcome import WelcomeScene
+    engine=VisualEngine(1080,720,"Phlox Visual Studio V7.0 Pro",60)
+    engine.set_scene(WelcomeScene(engine))
     engine.run()
 
 if __name__=="__main__":

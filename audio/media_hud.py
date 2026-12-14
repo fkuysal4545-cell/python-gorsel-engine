@@ -7,6 +7,8 @@ class MediaHUD:
         self.artist="Optional Windows integration"
         self.source="No active session"
         self.available=False
+        self.position=0.0
+        self.duration=0.0
         self._text_cache={}
 
     async def refresh_windows(self):
@@ -32,6 +34,13 @@ class MediaHUD:
             self.title=properties.title or "Unknown title"
             self.artist=properties.artist or "Unknown artist"
             self.source=str(getattr(selected,"source_app_user_model_id","Media session"))
+            try:
+                timeline=selected.get_timeline_properties()
+                self.position=max(0.0,float(timeline.position.total_seconds()))
+                self.duration=max(0.0,float(timeline.end_time.total_seconds()))
+            except Exception:
+                self.position=0.0
+                self.duration=0.0
             self.available=True
             return True
         except Exception:
@@ -46,13 +55,39 @@ class MediaHUD:
         return self._text_cache[key]
 
     def draw(self,surface,font=None):
-        font=font or pygame.font.Font(None,18)
-        width=max(120,min(330,surface.get_width()-24))
-        rect=pygame.Rect(surface.get_width()-width-12,surface.get_height()-72,width,60)
+        try:
+            from assets.download_fonts import pygame_font
+            font=font or pygame_font("Inter-Medium.ttf",16)
+            mono=pygame_font("JetBrainsMono-Regular.ttf",11)
+        except Exception:
+            font=font or pygame.font.Font(None,18)
+            mono=pygame.font.Font(None,13)
+        width=max(230,min(340,surface.get_width()-28))
+        height=88
+        rect=pygame.Rect(surface.get_width()-width-14,surface.get_height()-height-14,width,height)
         panel=pygame.Surface(rect.size,pygame.SRCALPHA)
-        panel.fill((12,16,30,190))
+        panel.fill((7,12,24,218))
+        pygame.draw.rect(panel,(80,190,205,95),panel.get_rect(),1,border_radius=12)
+        pygame.draw.line(panel,(90,225,220,160),(12,1),(width-12,1),1)
         surface.blit(panel,rect)
-        status="SPOTIFY / MEDIA" if self.available else "MEDIA SESSION OFFLINE"
-        surface.blit(self._text(font,status,(100,220,190)),(rect.x+10,rect.y+5))
-        surface.blit(self._text(font,self.title[:40],(235,245,255)),(rect.x+10,rect.y+24))
-        surface.blit(self._text(font,self.artist[:42],(120,210,235)),(rect.x+10,rect.y+42))
+        status="SPOTIFY  /  NOW PLAYING" if self.available else "MEDIA SESSION OFFLINE"
+        surface.blit(self._text(mono,status,(100,220,205)),(rect.x+14,rect.y+9))
+        title_surface=self._text(font,self.title,(240,246,252))
+        artist_surface=self._text(mono,self.artist,(155,185,205))
+        max_text=width-28
+        if title_surface.get_width()>max_text:
+            title_surface=pygame.transform.smoothscale(title_surface,(max_text,title_surface.get_height()))
+        if artist_surface.get_width()>max_text:
+            artist_surface=pygame.transform.smoothscale(artist_surface,(max_text,artist_surface.get_height()))
+        surface.blit(title_surface,(rect.x+14,rect.y+29))
+        surface.blit(artist_surface,(rect.x+14,rect.y+52))
+        bar=pygame.Rect(rect.x+14,rect.bottom-13,width-28,3)
+        pygame.draw.rect(surface,(45,62,78),bar,border_radius=2)
+        if self.duration>0:
+            progress=max(0.0,min(1.0,self.position/self.duration))
+            fill=bar.copy()
+            fill.width=int(bar.width*progress)
+            if fill.width>0:
+                pygame.draw.rect(surface,(70,220,205),fill,border_radius=2)
+        else:
+            pygame.draw.rect(surface,(70,220,205),pygame.Rect(bar.x,bar.y,max(18,bar.width//5),3),border_radius=2)

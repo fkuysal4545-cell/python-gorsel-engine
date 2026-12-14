@@ -33,6 +33,17 @@ class ASCIIEyeScene(Scene):
         self.recording=False
         self.export_error=None
         self._row_surface_cache={}
+        self.raymarch=None
+        self.ascii_renderer=None
+        try:
+            from effects.eye_raymarch import EyeRaymarchRenderer
+            self.raymarch=EyeRaymarchRenderer()
+            if self.raymarch.available:
+                from effects.ascii_renderer import ColorASCII
+                self.ascii_renderer=ColorASCII(6,8)
+        except Exception:
+            self.raymarch=None
+        self._raymarch_surface=None
         self._grid_x,self._grid_y=np.meshgrid(np.linspace(-1.0,1.0,self.columns,dtype=np.float32),np.linspace(-1.0,1.0,self.rows,dtype=np.float32),indexing="ij")
 
     def on_resize(self,width,height):
@@ -104,23 +115,32 @@ class ASCIIEyeScene(Scene):
 
     def draw(self,surface):
         surface.fill((8,3,2))
-        luminance=self._luminance()
-        indices=np.clip((luminance*(len(ASCII_RAMP)-1)).astype(np.int32),0,len(ASCII_RAMP)-1)
-        line_height=self.font.get_linesize()
-        y0=(surface.get_height()-self.rows*line_height)//2
-        for row in range(self.rows):
-            line="".join(ASCII_RAMP[index] for index in indices[:,row])
-            shade=int(np.clip(np.mean(luminance[:,row]),0,1)*(len(AMBER_PALETTE)-1))
-            color=tuple(int(channel) for channel in AMBER_PALETTE[shade])
-            cache_key=(line,color)
-            glyph=self._row_surface_cache.get(cache_key)
-            if glyph is None:
-                glyph=self.font.render(line,True,color)
-                self._row_surface_cache[cache_key]=glyph
-                if len(self._row_surface_cache)>512:
-                    self._row_surface_cache.clear()
+        rendered_gpu=False
+        if self.raymarch is not None and self.raymarch.available and self.ascii_renderer is not None:
+            if self._raymarch_surface is None or self._raymarch_surface.get_size()!=surface.get_size():
+                self._raymarch_surface=pygame.Surface(surface.get_size()).convert()
+            rendered_gpu=self.raymarch.render(self._raymarch_surface,self.time,self.pupil,self.blink)
+            if rendered_gpu:
+                ascii_surface=self.ascii_renderer.render(self._raymarch_surface,surface.get_size(),True)
+                surface.blit(ascii_surface,(0,0))
+        if not rendered_gpu:
+            luminance=self._luminance()
+            indices=np.clip((luminance*(len(ASCII_RAMP)-1)).astype(np.int32),0,len(ASCII_RAMP)-1)
+            line_height=self.font.get_linesize()
+            y0=(surface.get_height()-self.rows*line_height)//2
+            for row in range(self.rows):
+                line="".join(ASCII_RAMP[index] for index in indices[:,row])
+                shade=int(np.clip(np.mean(luminance[:,row]),0,1)*(len(AMBER_PALETTE)-1))
+                color=tuple(int(channel) for channel in AMBER_PALETTE[shade])
+                cache_key=(line,color)
+                glyph=self._row_surface_cache.get(cache_key)
+                if glyph is None:
+                    glyph=self.font.render(line,True,color)
                     self._row_surface_cache[cache_key]=glyph
-            surface.blit(glyph,((surface.get_width()-glyph.get_width())//2,y0+row*line_height))
+                    if len(self._row_surface_cache)>512:
+                        self._row_surface_cache.clear()
+                        self._row_surface_cache[cache_key]=glyph
+                surface.blit(glyph,((surface.get_width()-glyph.get_width())//2,y0+row*line_height))
         if self.invert_mix>.03:
             overlay=pygame.Surface(surface.get_size(),pygame.SRCALPHA)
             overlay.fill((255,168,70,int(24*self.invert_mix)))
@@ -195,6 +215,8 @@ class ASCIIEyeScene(Scene):
             self.engine.mouse_position=event.pos
 
     def on_exit(self):
+        if self.raymarch is not None:
+            self.raymarch.close()
         if self.exporter:
             try:
                 self.exporter.close()

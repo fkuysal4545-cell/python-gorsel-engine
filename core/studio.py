@@ -46,7 +46,7 @@ class StudioMenu:
     FORMATS=("Yatay 16:9 PC","Dikey 9:16 Reels-TikTok")
     def __init__(self):
         self.open=False
-        self.rect=pygame.Rect(14,14,500,650)
+        self.rect=pygame.Rect(14,14,460,650)
         self.row_height=39
         self.scroll=0
         self.tab=0
@@ -98,9 +98,15 @@ class StudioMenu:
         return rows
     def _fonts(self):
         if self.font is None:
-            self.font=pygame.font.Font(None,25)
-            self.small=pygame.font.Font(None,21)
-            self.tiny=pygame.font.Font(None,15)
+            try:
+                from assets.download_fonts import pygame_font
+                self.font=pygame_font("Inter-Medium.ttf",25)
+                self.small=pygame_font("Inter-Medium.ttf",21)
+                self.tiny=pygame_font("JetBrainsMono-Regular.ttf",13)
+            except Exception:
+                self.font=pygame.font.Font(None,25)
+                self.small=pygame.font.Font(None,21)
+                self.tiny=pygame.font.Font(None,15)
     def _draw_switch(self,surface,rect,label,checked):
         track=pygame.Rect(rect.right-55,rect.y+10,42,20)
         pygame.draw.rect(surface,(27,177,190) if checked else (70,85,103),track,border_radius=11)
@@ -130,7 +136,7 @@ class StudioMenu:
         settings=settings or {}
         plugins=plugins or []
         self._fonts()
-        self.rect.width=max(200,min(540,surface.get_width()-28))
+        self.rect.width=max(200,min(460,surface.get_width()-28))
         self.rect.height=max(150,min(surface.get_height()-28,820))
         self.rect.topleft=(14,14)
         if self.blur_cache is None or self.blur_size!=self.rect.size or self.blur_counter%2==0:
@@ -163,7 +169,7 @@ class StudioMenu:
             pygame.draw.rect(surface,color,rect,border_radius=9)
             pygame.draw.rect(surface,(94,222,236,190) if active else (145,180,201,55),rect,1,border_radius=9)
             self._draw_tab_icon(surface,rect,i)
-            shown=name if self.rect.width>=470 else ("Sahne" if i==0 else "Tema" if i==1 else "Efekt" if i==2 else "Kayıt" if i==3 else "Galeri")
+            shown=name if self.rect.width>=440 else ("Sahne" if i==0 else "Tema" if i==1 else "Efekt" if i==2 else "Kayıt" if i==3 else "Galeri")
             label=self.tiny.render(shown,True,(240,252,255) if active else (151,181,199))
             surface.blit(label,label.get_rect(center=(rect.centerx+7,rect.centery)))
         clip=pygame.Rect(self.rect.x+12,self.rect.y+101,self.rect.width-24,self.rect.height-139)
