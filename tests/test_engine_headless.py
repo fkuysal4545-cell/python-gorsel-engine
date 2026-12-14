@@ -1,5 +1,8 @@
 import gc
+import importlib
 import os
+import sys
+import tempfile
 import tracemalloc
 import unittest
 
@@ -8,7 +11,7 @@ os.environ.setdefault("SDL_VIDEODRIVER", "dummy")
 import numpy as np
 import pygame
 
-from core.engine import Scene, VisualEngine
+from core.engine import PostProcessor, Scene, VisualEngine
 
 
 class QAProbeScene(Scene):
@@ -66,6 +69,49 @@ class HeadlessEngineTests(unittest.TestCase):
         tracemalloc.stop()
         self.assertLess(second - first, 256 * 1024)
 
+
+    def test_ping_pong_feedback_reuses_previous_frame(self):
+        processor = PostProcessor(80, 60)
+        frame = pygame.Surface((80, 60)).convert()
+        frame.fill((180, 90, 40))
+        processor.apply_feedback(frame, zoom=1.0, decay=0.92, rotation=0.0)
+        self.assertTrue(processor.feedback_valid)
+        frame.fill((0, 0, 0))
+        processor.apply_feedback(frame, zoom=1.0, decay=0.92, rotation=0.0)
+        pixel = pygame.surfarray.array3d(frame)[40, 30]
+        self.assertGreater(int(pixel.max()), 0)
+        self.assertLess(int(pixel.max()), 180)
+        self.assertNotEqual(processor.feedback_index, 0)
+
+    def test_hot_reload_updates_scene_class_without_replacing_instance(self):
+        with tempfile.TemporaryDirectory() as folder:
+            module_name = 'qa_hot_reload_probe'
+            path = os.path.join(folder, module_name + '.py')
+            initial = 'from core.engine import Scene\\nclass ProbeScene(Scene):\\n    marker = 1\\n'
+            with open(path, 'w', encoding='utf-8') as handle:
+                handle.write(initial)
+            sys.path.insert(0, folder)
+            try:
+                importlib.invalidate_caches()
+                module = importlib.import_module(module_name)
+                engine = VisualEngine(80, 60)
+                scene = module.ProbeScene(engine)
+                engine.set_scene(scene)
+                self.assertTrue(engine.watch_scene_file(path, module_name, 'ProbeScene', poll_interval=0.05))
+                changed = 'from core.engine import Scene\\nclass ProbeScene(Scene):\\n    marker = 222\\n    updated_live = True\\n'
+                with open(path, 'w', encoding='utf-8') as handle:
+                    handle.write(changed)
+                stat = os.stat(path)
+                os.utime(path, ns=(stat.st_atime_ns, stat.st_mtime_ns + 2_000_000_000))
+                self.assertTrue(engine._check_hot_reload(force=True))
+                self.assertIs(engine.active_scene, scene)
+                self.assertEqual(scene.marker, 222)
+                self.assertTrue(scene.updated_live)
+                self.assertIsNone(engine.hot_reload_error)
+            finally:
+                sys.path.remove(folder)
+                sys.modules.pop(module_name, None)
+                importlib.invalidate_caches()
 
 if __name__ == "__main__":
     unittest.main()
