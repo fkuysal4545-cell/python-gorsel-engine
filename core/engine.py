@@ -932,6 +932,9 @@ class VisualEngine:
                 ASCIIHeart30LanguagesScene, PlushKitten3DScene,
                 OceanDrive1986SourceScene, TwoOfUsScene,
             )
+            from scenes.experimental_sources import (
+                ASCIIKaleidoscopeScene, LastNightOfYearScene, CyberCrawlerScene,
+            )
             from scenes.sahne_black_hole import BlackHoleScene
             from scenes.sahne_star_nest import StarNestScene
             scenes=[
