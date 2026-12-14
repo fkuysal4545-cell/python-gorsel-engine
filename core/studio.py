@@ -8,7 +8,7 @@ def resource_path(relative):
     return str(base/relative)
 
 class SettingsStore:
-    DEFAULTS={"scene":"MasterShowcase","director":False,"lyrics":False,"theme":"CYBERPUNK","fullscreen":False,"clean_export":True,"duration":"12s","quality":"1080p","export_fps":60,"export_format":"landscape","fit_mode":"Fit","audio_source":"Sistem Sesi","watermark":True,"image_zoom":1.0,"atmosphere":"Kapalı","effects":{"VHS Glitch":False,"CRT Çizgileri":True,"Bayer Dithering":False,"Ping-Pong Tünel":False,"GPU Shader":True,"ASCII Modu":False,"Otomatik Yönetmen":False,"Kinetik Şarkı Sözleri":False,"Engine by Phlox Filigranı":True}}
+    DEFAULTS={"scene":"WelcomeScene","director":False,"lyrics":False,"theme":"CYBERPUNK","fullscreen":False,"clean_export":True,"duration":"12s","quality":"1080p","export_fps":60,"export_format":"landscape","fit_mode":"Fit","audio_source":"Sistem Sesi","watermark":True,"image_zoom":1.0,"atmosphere":"Kapalı","effects":{"VHS Glitch":False,"CRT Çizgileri":True,"Bayer Dithering":False,"Ping-Pong Tünel":False,"GPU Shader":True,"ASCII Modu":False,"Otomatik Yönetmen":False,"Kinetik Şarkı Sözleri":False,"Engine by Phlox Filigranı":True}}
     def __init__(self,path=None):
         default=Path(sys.executable).resolve().parent/"settings.json" if getattr(sys,"frozen",False) else Path("settings.json")
         self.path=Path(path) if path else default
