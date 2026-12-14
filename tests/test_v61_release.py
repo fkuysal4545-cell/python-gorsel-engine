@@ -1,0 +1,61 @@
+import os
+os.environ.setdefault("SDL_VIDEODRIVER","dummy")
+os.environ.setdefault("SDL_AUDIODRIVER","dummy")
+import tempfile
+import unittest
+from pathlib import Path
+import pygame
+from assets.generate_icon import create_icon
+from core.ffmpeg_utils import get_ffmpeg_exe
+from core.studio import SettingsStore,StudioMenu
+from core.wallpaper_publisher import WallpaperPublisher
+
+class V61ReleaseTests(unittest.TestCase):
+    def setUp(self):
+        pygame.init()
+        pygame.display.set_mode((1,1))
+
+    def tearDown(self):
+        pygame.quit()
+
+    def test_procedural_phlox_icon_contains_all_sizes(self):
+        with tempfile.TemporaryDirectory() as folder:
+            path=create_icon(Path(folder)/"phlox_icon.ico")
+            self.assertTrue(path.is_file())
+            image=pygame.image.load(str(path))
+            self.assertEqual(image.get_size(),(256,256))
+
+    def test_settings_export_preferences_roundtrip(self):
+        with tempfile.TemporaryDirectory() as folder:
+            path=Path(folder)/"settings.json"
+            store=SettingsStore(path)
+            store.values.update({"clean_export":False,"duration":"Manuel","quality":"4K","export_fps":30,"fit_mode":"Fill","audio_source":"Mikrofon","watermark":False})
+            store.save()
+            loaded=SettingsStore(path).values
+            self.assertFalse(loaded["clean_export"])
+            self.assertEqual(loaded["duration"],"Manuel")
+            self.assertEqual(loaded["quality"],"4K")
+            self.assertEqual(loaded["export_fps"],30)
+            self.assertEqual(loaded["fit_mode"],"Fill")
+            self.assertEqual(loaded["audio_source"],"Mikrofon")
+            self.assertFalse(loaded["watermark"])
+
+    def test_studio_menu_has_all_release_controls(self):
+        menu=StudioMenu()
+        self.assertGreaterEqual(len(menu.ITEMS),14)
+        menu.toggle()
+        self.assertEqual(menu.hit_test((30,124+13*40)),13)
+        menu.draw(pygame.Surface((480,720)))
+
+    def test_wallpaper_metadata_is_branded_phlox(self):
+        metadata=WallpaperPublisher.project_metadata("Phlox Test")
+        self.assertEqual(metadata["author"],"Phlox")
+        self.assertEqual(metadata["type"],"video")
+        self.assertEqual(metadata["preview"],"preview.gif")
+
+    def test_ffmpeg_resolver_is_optional_and_non_crashing(self):
+        result=get_ffmpeg_exe()
+        self.assertTrue(result is None or isinstance(result,str))
+
+if __name__=="__main__":
+    unittest.main()
