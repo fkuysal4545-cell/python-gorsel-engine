@@ -43,7 +43,12 @@ class VideoExporter:
     def write(self, surface):
         import pygame
         if self.path is None: raise RuntimeError("exporter not started")
-        image=pygame.transform.smoothscale(surface,(self.width,self.height))
+        image=pygame.Surface((self.width,self.height))
+        image.fill((0,0,0))
+        scale=min(self.width/surface.get_width(),self.height/surface.get_height())
+        size=(max(1,round(surface.get_width()*scale)),max(1,round(surface.get_height()*scale)))
+        fitted=pygame.transform.smoothscale(surface,size)
+        image.blit(fitted,fitted.get_rect(center=image.get_rect().center))
         frame=np.ascontiguousarray(np.transpose(pygame.surfarray.array3d(image),(1,0,2)))
         if self.backend=="ffmpeg":
             if self.process.poll() is not None: raise RuntimeError("FFmpeg video process exited")
