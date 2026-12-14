@@ -127,7 +127,7 @@ def test_image_can_be_selected_before_python_file(tmp_path):
     studio.bind_image(image)
     assert studio.pending_image_path == str(image.resolve())
     assert studio.pending_preview.get_size() == (12, 8)
-    assert "şimdi .py" in studio.notice
+    assert "şimdi .py veya .bat" in studio.notice
 
 
 def test_image_binding_after_python_restarts_scene(tmp_path):
@@ -149,4 +149,4 @@ def test_image_binding_after_python_restarts_scene(tmp_path):
     assert studio.engine.bound == str(image.resolve())
     assert studio.pending_image_path == str(image.resolve())
     assert studio.pending_preview is None
-    assert "sahne yenilendi" in studio.notice
+    assert "yeniden başlatıldı" in studio.notice
