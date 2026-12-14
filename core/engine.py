@@ -1059,7 +1059,8 @@ class VisualEngine:
                         self.scene_surface.blit(label,(self.w-label.get_width()-18,18))
                 if not getattr(self.active_scene,"source_path",None):
                     self.plugin_manager.draw(self.scene_surface)
-                self._draw_atmosphere(self.scene_surface,dt)
+                if not getattr(self.active_scene,"source_path",None):
+                    self._draw_atmosphere(self.scene_surface,dt)
                 clean_hud=bool(self.settings.values.get("clean_export",True) and (self.clean_capture or (self.active_scene is not None and getattr(self.active_scene,"recording",False)) or self.global_exporter is not None))
                 if v9_effects.get("Canlı Kod Paneli",False) and not clean_hud and self.active_scene is not None and not getattr(self.active_scene,"embedded_code_panel",False):
                     try:

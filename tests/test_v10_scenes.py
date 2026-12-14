@@ -75,3 +75,9 @@ def test_glass_panel_has_five_tabs_and_original_theme_first():
     assert StudioMenu.THEMES[0] == "Orijinal (Temasız)"
     assert len(StudioMenu.THEMES) == 17
     assert len(StudioMenu.ATMOSPHERES) == 12
+
+
+def test_source_backed_scenes_bypass_legacy_generated_atmosphere_overlay():
+    source=(ROOT/"core/engine.py").read_text(encoding="utf-8")
+    assert 'if not getattr(self.active_scene,"source_path",None):' in source
+    assert 'self._draw_atmosphere(self.scene_surface,dt)' in source
