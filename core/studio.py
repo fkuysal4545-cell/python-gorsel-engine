@@ -92,7 +92,7 @@ class StudioMenu:
         if self.font is None:
             self.font=pygame.font.Font(None,25)
             self.small=pygame.font.Font(None,21)
-            self.tiny=pygame.font.Font(None,17)
+            self.tiny=pygame.font.Font(None,15)
     def _draw_switch(self,surface,rect,label,checked):
         track=pygame.Rect(rect.right-55,rect.y+10,42,20)
         pygame.draw.rect(surface,(27,177,190) if checked else (70,85,103),track,border_radius=11)
@@ -127,9 +127,13 @@ class StudioMenu:
         self.rect.topleft=(14,14)
         source=surface.subsurface(self.rect).copy()
         small=pygame.transform.smoothscale(source,(max(1,self.rect.width//9),max(1,self.rect.height//9)))
-        blurred=pygame.transform.smoothscale(small,self.rect.size)
+        blurred=pygame.Surface(self.rect.size,pygame.SRCALPHA)
+        blurred.blit(pygame.transform.smoothscale(small,self.rect.size),(0,0))
         blurred.fill((5,12,27,174),special_flags=pygame.BLEND_RGBA_MULT)
         blurred.fill((7,14,30,152),special_flags=pygame.BLEND_RGBA_ADD)
+        mask=pygame.Surface(self.rect.size,pygame.SRCALPHA)
+        pygame.draw.rect(mask,(255,255,255,255),mask.get_rect(),border_radius=20)
+        blurred.blit(mask,(0,0),special_flags=pygame.BLEND_RGBA_MULT)
         blurred.set_alpha(236)
         surface.blit(blurred,self.rect)
         pygame.draw.rect(surface,(205,241,255,42),self.rect,1,border_radius=20)
