@@ -13,8 +13,8 @@ from PIL import Image, ImageDraw, ImageFilter, ImageFont
 HANDLE = '@ascii.lab'
 
 W, H, FPS = 1080, 1920, 30
-CW, CH, COLS = 12, 18, 90
-ROWS_CODE, ROWS_FULL = 72, 106                       # scene rows with the code panel / without
+CW, CH, COLS = 24, 36, 45
+ROWS_CODE, ROWS_FULL = 36, 53                       # scene rows with the code panel / without
 TAU = 2 * np.pi
 FONT_PATHS = ("/System/Library/Fonts/Menlo.ttc", "DejaVuSansMono.ttf", "consola.ttf")
 CAM_D = 7.0
@@ -880,7 +880,7 @@ def font(size):
 
 def make_atlas():
     out = np.zeros((96, CH, CW), np.float32)
-    f = font(20)
+    f = font(40)
     for i in range(95):
         im = Image.new("L", (CW, CH), 0)
         lift = 5 if chr(32 + i) == "_" else 3        # Make room for the underscore below the baseline.
