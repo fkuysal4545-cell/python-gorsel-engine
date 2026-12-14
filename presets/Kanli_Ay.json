@@ -1,0 +1,8 @@
+{
+  "name": "Kanli Ay",
+  "palette": "GOTHIC_NOIR",
+  "snow_density": 0.0,
+  "rain_density": 0.15,
+  "glitch_strength": 0.18,
+  "effects": {"ascii": false, "snow": false, "post": true, "vhs": false, "dither": false}
+}
