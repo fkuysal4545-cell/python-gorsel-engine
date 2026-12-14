@@ -36,7 +36,7 @@ class V61ReleaseTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as folder:
             path=Path(folder)/"settings.json"
             store=SettingsStore(path)
-            store.values.update({"clean_export":False,"duration":"Manuel","quality":"4K","export_fps":30,"fit_mode":"Fill","audio_source":"Mikrofon","watermark":False})
+            store.values.update({"clean_export":False,"duration":"Manuel","quality":"4K","export_fps":30,"fit_mode":"Fill","audio_source":"Mikrofon","watermark":False,"export_format":"portrait"})
             store.save()
             loaded=SettingsStore(path).values
             self.assertFalse(loaded["clean_export"])
@@ -46,6 +46,7 @@ class V61ReleaseTests(unittest.TestCase):
             self.assertEqual(loaded["fit_mode"],"Fill")
             self.assertEqual(loaded["audio_source"],"Mikrofon")
             self.assertFalse(loaded["watermark"])
+            self.assertEqual(loaded["export_format"],"portrait")
 
     def test_settings_migrate_legacy_and_malformed_effect_map(self):
         with tempfile.TemporaryDirectory() as folder:
