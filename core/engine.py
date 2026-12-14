@@ -822,7 +822,7 @@ class VisualEngine:
                             dx, dy = self.mouse_delta
                             self.mouse_delta = (dx + event.rel[0], dy + event.rel[1])
                     if self.active_scene is not None:
-                        if event.type!=pygame.KEYDOWN or event.key in (pygame.K_SPACE,pygame.K_F12):
+                        if event.type!=pygame.KEYDOWN or event.key==pygame.K_F12:
                             if not (event.type==pygame.MOUSEWHEEL and self.studio_menu.open and self.studio_menu.rect.collidepoint(pygame.mouse.get_pos())):
                                 self.active_scene.handle_event(event)
                 self.step(dt)
