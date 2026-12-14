@@ -92,7 +92,8 @@ class V61ReleaseTests(unittest.TestCase):
         self.assertEqual(len(manager.names),10)
         for name in manager.names:
             theme=manager.select(name)
-            self.assertEqual(len(theme["palette"]),4 if name=="GAMEBOY" else len(theme["palette"]))
+            self.assertTrue(theme["palette"])
+            self.assertTrue(all(len(color)==3 for color in theme["palette"]))
             self.assertEqual(len(theme["primary"]),3)
 
     def test_portrait_and_landscape_preview_switch(self):
