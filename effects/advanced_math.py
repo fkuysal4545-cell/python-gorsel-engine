@@ -45,13 +45,17 @@ def vorticity_2d(positions, time=0.0, scale=0.0035, strength=1.0):
     points = np.asarray(positions, dtype=np.float64)
     if points.ndim != 2 or points.shape[1] != 2:
         raise ValueError("positions must have shape (N, 2)")
+    if not np.isfinite(points).all() or not math.isfinite(float(time)):
+        raise ValueError("positions and time must be finite")
+    if not math.isfinite(float(scale)) or scale <= 0.0 or not math.isfinite(float(strength)):
+        raise ValueError("scale must be positive and strength must be finite")
     x = points[:, 0] * scale
     y = points[:, 1] * scale
     laplacian = np.zeros(points.shape[0], dtype=np.float64)
     for kx, ky, amplitude, frequency, phase in _MODE_WAVES:
         angle = kx * x + ky * y + time * frequency + phase
         laplacian -= (kx * kx + ky * ky) * amplitude * np.sin(angle)
-    return -laplacian * (float(strength) * scale * scale * 260.0)
+    return laplacian * (float(strength) * scale * scale * 260.0)
 
 
 def vortex_force(positions, center, mouse_velocity=(0.0, 0.0), radius=190.0, strength=1.0):
