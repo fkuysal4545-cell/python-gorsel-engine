@@ -32,7 +32,11 @@ class LoopbackCapture:
             speaker = sc.default_speaker()
             if speaker is None:
                 raise RuntimeError("No default output device")
-            with speaker.recorder(samplerate=self.samplerate, channels=2) as recorder:
+            try:
+                loopback = sc.get_microphone(speaker.name, include_loopback=True)
+            except Exception:
+                loopback = speaker
+            with loopback.recorder(samplerate=self.samplerate, channels=2) as recorder:
                 self.available = True
                 while not self._stop.is_set():
                     block = np.asarray(recorder.record(numframes=self.blocksize), dtype=np.float32)
