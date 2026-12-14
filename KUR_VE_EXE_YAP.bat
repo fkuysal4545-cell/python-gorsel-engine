@@ -10,6 +10,8 @@ if errorlevel 1 (
 echo [1/3] Bagimliliklar kuruluyor...
 %PY% -m pip install -r requirements.txt
 if errorlevel 1 goto failed
+%PY% -m pip install winrt-Windows.Media.Control winrt-Windows.Foundation
+if errorlevel 1 goto failed
 echo [2/3] Testler calistiriliyor...
 %PY% -m pytest -q
 if errorlevel 1 goto failed
