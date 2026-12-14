@@ -85,7 +85,7 @@ def test_recorder_fit_mode_preserves_aspect_ratio():
 def test_force_landscape_rewrites_only_runtime_python_constants(tmp_path):
     marker = tmp_path / "dimensions.txt"
     scene = tmp_path / "portrait.py"
-    scene.write_text("W, H = 480, 854\\nWIDTH = 720\\nHEIGHT = 1280\\nfrom pathlib import Path\\nPath('dimensions.txt').write_text(f'{W},{H}|{WIDTH},{HEIGHT}')\\n", encoding="utf-8")
+    scene.write_text("W, H = 480, 854\nWIDTH = 720\nHEIGHT = 1280\nfrom pathlib import Path\nPath('dimensions.txt').write_text(f'{W},{H}|{WIDTH},{HEIGHT}')\n", encoding="utf-8")
     from core.drop_play import ProcessAdapter
     adapter = ProcessAdapter(scene, force_wide=True)
     adapter.process.wait(timeout=10)
