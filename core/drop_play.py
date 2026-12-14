@@ -86,6 +86,7 @@ class PygameProcess:
         self.frames, self.events, self.stop_event = ctx.Queue(1), ctx.Queue(), ctx.Event()
         self.process = ctx.Process(target=pygame_worker, args=(str(path), self.frames, self.events, self.stop_event), daemon=True)
         self.latest = None
+        self.native_size = None
         self.error = None
         self.process.start()
 
@@ -100,6 +101,7 @@ class PygameProcess:
             else:
                 size, data = item
                 self.latest = pygame.image.frombuffer(data, size, "RGB").copy()
+                self.native_size = size
 
     def draw(self, surface):
         if self.error:
@@ -131,6 +133,7 @@ class ModuleAdapter:
     def __init__(self, path):
         self.path = Path(path)
         self.elapsed = 0.0
+        self.native_size = None
         self.legacy_surface = None
         self.originals = (pygame.display.set_mode, pygame.display.flip, pygame.display.update)
         pygame.display.set_mode = self.capture_set_mode
@@ -170,6 +173,7 @@ class ModuleAdapter:
                 frame = self.legacy_surface
             else:
                 return
+        self.native_size = frame.get_size()
         surface.blit(pygame.transform.smoothscale(frame, surface.get_size()), (0, 0))
 
     def close(self):
@@ -205,6 +209,10 @@ class DropPlayEngine:
     def draw(self, surface):
         if self.adapter:
             self.adapter.draw(surface)
+
+    @property
+    def native_size(self):
+        return getattr(self.adapter, "native_size", None) if self.adapter else None
 
     def send_event(self, event):
         if isinstance(self.adapter, PygameProcess):
