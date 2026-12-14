@@ -1,6 +1,6 @@
-# Phlox Visual Studio — V6.2 Studio Edition
+# Phlox Visual Studio — V6.3 Studio Edition
 
-Phlox, Python 3.12 ve Pygame tabanlı modüler creative-coding stüdyosudur. V6.2; gerçek zamanlı görsel sahneler, ses reaktivitesi, medya efektleri, JSON presetler, Wallpaper Engine yayınlama ve MP4 dışa aktarımı içerir.
+Phlox, Python 3.12 ve Pygame tabanlı modüler creative-coding stüdyosudur. V6.3; gerçek zamanlı görsel sahneler, ses reaktivitesi, medya efektleri, JSON presetler, Wallpaper Engine yayınlama ve MP4 dışa aktarımı içerir.
 
 ## Kurulum
 
@@ -35,19 +35,29 @@ Sahne, tema, efekt, atmosfer ve kayıt tercihleri için harf kısayolu gerekmez;
 - **Temalar:** Cyberpunk Neon, Gothic Noir, Matrix Terminal, Amber CRT, Vaporwave Sunset, Arctic Frost, Blood Moon, Retro GameBoy, Solar Flare ve Midnight Synth.
 - **Efekt & Atmosfer:** Dokuz efekt anahtarı ve Kapalı, Loş Kar, Siberpunk Yağmur, Matrix Dijital Yağmuru, Ateş Kıvılcımları, Kozmik Yıldızlar, Büyülü Ateşböcekleri, Sinematik Işık Hüzmeleri, Sakura / Kızıl Yapraklar, Şimşek ve Fırtına modları.
 - **Kayıt & Dışa Aktar:** Yatay 16:9 PC / Dikey 9:16 Reels-TikTok, 12/20/30/60 saniye veya Manuel, 720p/1080p/2K/4K, 30/60 FPS, temiz kayıt, görsel/preset seçimi, MP4 ve Wallpaper Engine çıktısı.
+- **Galeri:** Sahne önizlemeleri vault/ klasörüne küçük resim ve JSON ayar dosyasıyla kaydedilir. Kartı seçerek sahneyi, tema/atmosfer/efektleri, seed'i ve varsa görsel yolunu geri yükleyebilir; kartı sil butonu veya sağ tıkla kaldırabilirsin.
 
 Panel, sahne görüntüsünün düşük çözünürlükte küçültülüp yeniden büyütülmesiyle elde edilen gerçek zamanlı yumuşatılmış arka planı, koyu yarı saydam katmanı, ince kenarlığı ve toggle anahtarlarını kullanır.
 
 
-## V6.2 Phlox Studio UI ve paketleme
+## V6.3 Phlox Studio UI, Gallery Vault ve paketleme
 
-- Pencere başlığı `Phlox Visual Studio // V6.2` olarak ayarlanır.
+- Pencere başlığı `Phlox Visual Studio // V6.3` olarak ayarlanır.
+- core/gallery.py sahne önizlemesini thumb.png ve tüm sahne ayarlarını scene.json olarak vault/<kayıt>/ içine yazar. EXE derlemesi PhloxStudio.exe yanında vault/ klasörünü oluşturur.
 - Çok boyutlu neon geometrik ICO, `assets/generate_icon.py` tarafından Pillow ile oluşturulur ve `assets/phlox_icon.ico` olarak kaydedilir.
 - Pencere ikonu Pygame'e yüklenir; TAB panelinde dört sekmeli buzlu cam kontrol arayüzü ve açılıp kapanabilen Engine by Phlox imzası bulunur.
 - `core/ffmpeg_utils.py`, önce `imageio_ffmpeg.get_ffmpeg_exe()`, sonra PATH FFmpeg yolunu dener.
 - `run_engine.py`, konsolsuz PyInstaller modunda stdout/stderr None ise güvenli stream sağlar.
 - `build_exe.py`, `PhloxStudio.exe` üretir ve pygame, numpy, OpenCV, soundcard, WinRT, ModernGL, imageio-ffmpeg ve syncedlyrics verilerini toplamayı dener.
 - `KUR_VE_EXE_YAP.bat`, Python 3.12 için bilinen kurulum yolunu; ardından `py -3.12` veya `python` komutunu kullanır.
+
+## V6.3 performans hattı
+
+- Canlı sahneler mantıksal önizleme yüzeyinde çizilir: yatay 960x540, dikey 540x960. F11 tam ekranda da sahne bu düşük çözünürlükte render edilir ve ekrana ölçeklenir.
+- F10/F12 çıktısı, seçilen 720p/1080p/2K/4K çözünürlüğe kayıt sırasında yükseltilir; kayıt çözünürlüğü önizleme çözünürlüğünü değiştirmez.
+- Ekran modu DOUBLEBUF ile açılır; desteklenmezse güvenli standart moda düşer. MP4 dışa aktarımı hedef Surface ve NumPy kare tamponunu tekrar kullanır.
+- Master Showcase parçacık dönüşümleri, medya görsel ölçekleme/optik zinciri, HUD/şarkı sözü metinleri ve buzlu cam blur işlemi için önbellek veya ayrılmış tamponlar kullanılır.
+- 60 FPS bir hedef üst sınırdır; 4K/60 FPS kodlama, GPU sürücüsü, sahne ve FFmpeg ayarlarına göre değişir. CI testleri gerçek laptop FPS ölçümü değildir.
 
 ## Kayıt ayarları
 
@@ -71,7 +81,7 @@ F10 seçili süre/kalite/FPS ayarlarıyla sahne yakalar ve `wallpaper_release/<s
 - `core/auto_director.py`: ses kontrol değerlerinden kamera ve efekt parametreleri.
 - `effects/fractals.py`, `scenes/sahne_fraktal.py`: L-System ve Mandelbulb tabanlı fraktal sahne.
 - `scenes/sahne_ascii_eye.py`: NumPy vektörize 3D göz/iris gölgelendirmesi, yumuşak fare takibi, otomatik göz kırpma ve amber ASCII rampası. TAB > Sahneler üzerinden erişilir; F12 MP4 kaydını kullanır.
-- `core/studio.py`: kalıcı ayarlar ve PyInstaller resource path.
+- `core/studio.py`: kalıcı ayarlar, PyInstaller resource path, beş sekmeli panel ve iki karede bir yenilenen blur önbelleği.
 - `core/exporter.py`: kare/FPS tabanlı MP4 ve FFmpeg ses mux.
 
 ## Test
