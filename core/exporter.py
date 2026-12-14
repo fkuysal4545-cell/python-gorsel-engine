@@ -18,7 +18,7 @@ class VideoExporter:
         self.video_path=self.output_dir/(self.path.stem+".video.mp4")
         self.audio_path=self.output_dir/(self.path.stem+".audio.wav")
         if self.ffmpeg:
-            self.process=subprocess.Popen([self.ffmpeg,"-y","-f","rawvideo","-pix_fmt","rgb24","-s",f"{self.width}x{self.height}","-r",str(self.fps),"-i","-","-an","-c:v","libx264","-preset","medium","-crf","18","-pix_fmt","yuv420p",str(self.video_path)],stdin=subprocess.PIPE,stdout=subprocess.DEVNULL,stderr=subprocess.PIPE)
+            self.process=subprocess.Popen([self.ffmpeg,"-y","-f","rawvideo","-pix_fmt","rgb24","-s",f"{self.width}x{self.height}","-r",str(self.fps),"-i","-","-an","-c:v","libx264","-preset","medium","-crf","18","-pix_fmt","yuv420p",str(self.video_path)],stdin=subprocess.PIPE,stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL)
             self.backend="ffmpeg"
         else:
             import cv2
@@ -68,9 +68,8 @@ class VideoExporter:
             self.audio_file.close(); self.audio_file=None
         if self.process is not None:
             self.process.stdin.close()
-            stderr=self.process.stderr.read() if self.process.stderr else b""
             code=self.process.wait(); self.process=None
-            if code: raise RuntimeError("FFmpeg video encode failed: "+stderr.decode("utf-8","replace")[-1200:])
+            if code: raise RuntimeError(f"FFmpeg video encode failed with exit code {code}")
         if self.writer is not None:
             self.writer.release(); self.writer=None
         result=self.path
