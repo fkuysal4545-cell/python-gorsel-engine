@@ -8,6 +8,7 @@ from pathlib import Path
 
 import numpy as np
 import pygame
+from core.studio import resource_path
 
 from core.timeline import Timeline
 from core.wallpaper_publisher import WallpaperPublisher
@@ -312,7 +313,12 @@ class VisualEngine:
         self.h = int(height)
         self.fps = int(fps)
         self.screen = pygame.display.set_mode((self.w, self.h))
-        pygame.display.set_caption(title)
+        pygame.display.set_caption('Phlox Visual Studio // V6.0')
+        try:
+            icon=pygame.image.load(resource_path('assets/phlox_icon.ico'))
+            pygame.display.set_icon(icon)
+        except Exception:
+            pass
         self.clock = pygame.time.Clock()
         self.active_scene = None
         self.running = False
@@ -484,7 +490,7 @@ class VisualEngine:
             self.borderless_preview = False
         self.renderer = Renderer3D(self.w, self.h)
         self.post = PostProcessor(self.w, self.h)
-        pygame.display.set_caption("Python Görsel Engine")
+        pygame.display.set_caption('Phlox Visual Studio // V6.0')
         if self.active_scene is not None:
             callback = getattr(self.active_scene, "on_resize", None)
             if callable(callback):
@@ -533,6 +539,33 @@ class VisualEngine:
             pygame.event.post(pygame.event.Event(pygame.KEYDOWN,{'key':pygame.K_F12,'unicode':'','mod':0}))
         elif index==6 and scene is not None and hasattr(scene,'export_preset'):
             scene.export_preset()
+        elif index==7:
+            self.settings.values['clean_export']=not self.settings.values.get('clean_export',True)
+            self.settings.save()
+        elif index==8:
+            choices=['12s','20s','30s','60s','Manuel']
+            current=self.settings.values.get('duration','12s')
+            self.settings.values['duration']=choices[(choices.index(current)+1)%len(choices)]
+            self.settings.save()
+        elif index==9:
+            choices=['720p','1080p','2K','4K']
+            current=self.settings.values.get('quality','1080p')
+            self.settings.values['quality']=choices[(choices.index(current)+1)%len(choices)]
+            self.settings.save()
+        elif index==10:
+            self.settings.values['export_fps']=60 if self.settings.values.get('export_fps',60)==30 else 30
+            self.settings.save()
+        elif index==11:
+            self.settings.values['fit_mode']='Fill' if self.settings.values.get('fit_mode','Fit')=='Fit' else 'Fit'
+            self.settings.save()
+        elif index==12:
+            choices=['Sistem Sesi','Mikrofon','Oto-Ritim']
+            current=self.settings.values.get('audio_source','Sistem Sesi')
+            self.settings.values['audio_source']=choices[(choices.index(current)+1)%len(choices)]
+            self.settings.save()
+        elif index==13:
+            self.settings.values['watermark']=not self.settings.values.get('watermark',True)
+            self.settings.save()
 
     def run(self):
         self.running = True
@@ -579,10 +612,18 @@ class VisualEngine:
                     self.active_scene.draw(self.screen)
                 else:
                     self.screen.fill((0, 0, 0))
+                if self.active_scene is not None and getattr(self.active_scene,'recording',False):
+                    exporter=getattr(self.active_scene,'exporter',None)
+                    if exporter is not None:
+                        duration=self.settings.values.get('duration','12s')
+                        target={'12s':12,'20s':20,'30s':30,'60s':60}.get(duration,0)
+                        percent=min(99,int(exporter.frames/max(1,target*exporter.fps)*100)) if target else 0
+                        label=self._publisher_font.render(f'Rendering: {percent:02d}%',True,(100,245,220))
+                        self.screen.blit(label,(self.w-label.get_width()-18,18))
+                self.wallpaper_publisher.capture(self.screen,dt)
                 self.studio_menu.draw(self.screen)
                 if self.feedback_enabled:
                     self.post.apply_feedback(self.screen, enabled=True)
-                self.wallpaper_publisher.capture(self.screen, dt)
                 publish_state = self.wallpaper_publisher.poll()
                 if publish_state["state"] in ("capturing", "processing", "complete", "error"):
                     label = self._publisher_font.render("WALLPAPER: " + publish_state["status"][:100], True, (110, 245, 225))
