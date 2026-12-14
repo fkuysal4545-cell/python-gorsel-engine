@@ -28,3 +28,16 @@ Verified lessons from the Python Görsel Engine project. Measured results and de
 
 - The user's pre-existing 13 unittest checks were observed passing on Windows/Python 3.12 before this update.
 - New tests and CI are committed in this change. Do not claim the cloud run passed until its Actions result is inspected.
+
+
+## 2026-12-14 — Analytic curl field and 8,000-particle interactive flow
+
+- A two-dimensional divergence-free field can be constructed from a scalar stream function ψ using velocity (∂ψ/∂y, -∂ψ/∂x). The analytic construction avoids a costly per-particle noise-gradient finite difference.
+- The current field is a small deterministic sum of sinusoidal modes. It is a procedural curl field, not a full Perlin/Simplex curl-noise implementation or a Navier–Stokes fluid solver; this distinction matters when describing physical accuracy.
+- Mouse vortex force is tangential with Gaussian radial falloff and strength modulated by pointer speed. The gravity well uses a softened radial denominator so the force remains finite at the exact center. Shockwave impulse is a Gaussian radial ring.
+- The 8,000 particle state is stored in contiguous NumPy arrays. Particle advection, force evaluation, speed limiting, wrapping and color interpolation are array operations; Python loops are only used for the small fixed set of field modes and static background grid lines, not over individual particles.
+- Trail rendering uses a persistent RGB surface, multiplicative fade, and NumPy indexed accumulation. Bloom is approximated with downsample/upsample smoothing on the CPU; it is not a physically based HDR bloom or GPU shader.
+- Color mapping moves from blue through purple to near-white as speed increases. This is a visual mapping, not a physical temperature model.
+- Interactive controls: left mouse hold = speed-reactive vortex, right mouse hold = gravity well, double left click = expanding shockwave.
+- Authored starting parameters: 8,000 particles, field scale 0.0032, drag 0.992 per nominal 60 Hz frame, speed cap 245 px/s. These are initial artistic settings, not benchmark-proven optima. Actual FPS and memory must be measured on the target GPU/CPU before making performance claims.
+- Added headless coverage for field finiteness, numerical divergence, force modes, 8,000-particle update/draw and mouse interactions. CI result must be inspected before claiming cloud validation.
