@@ -33,6 +33,7 @@ class FluidCurlScene(Scene):
         self.trail_surface = pygame.Surface((self.w, self.h)).convert()
         self.trail_surface.fill((0, 0, 0))
         self.bloom_small = pygame.Surface((max(1, self.w // 4), max(1, self.h // 4))).convert()
+        self.bloom_full = pygame.Surface((self.w, self.h)).convert()
         self.background = pygame.Surface((self.w, self.h)).convert()
         self._build_background()
         self._pixel_x = np.empty(self.count, dtype=np.int32)
@@ -137,8 +138,8 @@ class FluidCurlScene(Scene):
         surface.blit(self.background, (0, 0))
         surface.blit(self.trail_surface, (0, 0), special_flags=pygame.BLEND_ADD)
         pygame.transform.smoothscale(self.trail_surface, self.bloom_small.get_size(), self.bloom_small)
-        bloom = pygame.transform.smoothscale(self.bloom_small, (self.w, self.h))
-        surface.blit(bloom, (0, 0), special_flags=pygame.BLEND_ADD)
+        pygame.transform.smoothscale(self.bloom_small, (self.w, self.h), self.bloom_full)
+        surface.blit(self.bloom_full, (0, 0), special_flags=pygame.BLEND_ADD)
         if self.shock_age < 0.9:
             radius = int(self.shock_age * self.shock_speed)
             if radius > 1:
