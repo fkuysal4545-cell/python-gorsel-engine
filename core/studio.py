@@ -24,16 +24,16 @@ def load_tr_font(size,bold=False):
 
 class SettingsStore:
     DEFAULTS={
-        "scene":"WelcomeScene","color_theme":"Orijinal (Temasız)","theme":"ORIGINAL",
+        "scene":"ClownfishScene","color_theme":"Orijinal (Temasız)","theme":"ORIGINAL",
         "director":False,"lyrics":False,"fullscreen":False,"clean_export":True,
         "duration":"12s","quality":"1080p","export_fps":60,"export_format":"landscape",
         "fit_mode":"Fit","audio_source":"Sistem Sesi","watermark":True,"image_zoom":1.0,
         "atmosphere":"Kapalı",
         "effects":{
             "Yağmurlu Pencere Camı":False,"Kim Asendorf Pixel Sorting":False,
-            "Bas Şok Dalgası":False,"Canlı Kod Paneli":False,"VHS Glitch":False,
-            "CRT Çizgileri":True,"Bayer Dithering":False,"Ping-Pong Tünel":False,
-            "GPU Shader":True,"ASCII Modu":False,"Otomatik Yönetmen":False,
+            "Bas Şok Dalgası":False,"Renkli ASCII":False,"Sinematik VHS":False,
+            "Kavisli CRT":False,"Bayer Dithering":False,"Ping-Pong Işık Tüneli":False,
+            "Canlı Kod Paneli":False,"GPU Shader":False,"Otomatik Yönetmen":False,
             "Kinetik Şarkı Sözleri":False,"Phlox Filigranı":True
         }
     }
@@ -71,10 +71,10 @@ class SettingsStore:
 
 class GlassControlPanel:
     TABS=("Sahneler","Temalar","Efektler","Atmosfer","Kayıt")
-    SCENES=("Crimson Eye Bloom","Event Horizon Black Hole","Cyber Crawler","Liquid Chrome","Contour Reveal","Ocean Drive 1986","Glowing Lilies","Upside Down","Gotham Noir","Titan Omnitrix")
+    SCENES=("3D Clownfish & Anemone","Crimson Eye","Event Horizon Black Hole","Star Nest Volumetric Nebula","Christmas Cat & Music Box","ASCII Heart — 30 Dil","3D Plush Kitten","Ocean Drive 1986","Two of Us")
     THEMES=("Orijinal (Temasız)","Blade Runner 2049","The Batman Noir","John Wick Neon","Dune (Arrakis)","Matrix Reloaded","Cyberpunk Edgerunners","Oppenheimer IMAX","Sin City Noir","Ghost of Tsushima","Amber CRT","Blood Moon","Vaporwave Sunset","Arctic Frost","Retro GameBoy","Solar Flare","Midnight Synth")
     THEME_KEYS=THEMES
-    EFFECTS=("Yağmurlu Pencere Camı","Kim Asendorf Pixel Sorting","Bas Şok Dalgası","Canlı Kod Paneli","VHS Glitch","CRT Çizgileri","Bayer Dithering","Ping-Pong Tünel","GPU Shader","ASCII Modu","Otomatik Yönetmen","Kinetik Şarkı Sözleri","Phlox Filigranı")
+    EFFECTS=("Yağmurlu Pencere Camı","Kim Asendorf Pixel Sorting","Bas Şok Dalgası","Renkli ASCII","Sinematik VHS","Kavisli CRT","Bayer Dithering","Ping-Pong Işık Tüneli","Canlı Kod Paneli","GPU Shader","Otomatik Yönetmen","Kinetik Şarkı Sözleri","Phlox Filigranı")
     ATMOSPHERES=("Kapalı","Derinlik Algılı Sinematik Kar","Gece Yağmuru & Su Sıçraması","Matrix Dijital Kod Yağmuru","Sıcak Köz & Ateş Kıvılcımları","Kozmik Yıldızlar & Meteorlar","Büyülü Ateşböcekleri & Bokeh","Hacimsel Işık Hüzmeleri (God Rays)","Rüzgarda Savrulan Sakura Yaprakları","Şimşekli Fırtına","Yüzen Kül Sisi (Ash)","Tron Siberpunk Izgara")
     DURATIONS=("12s","20s","30s","60s","Manuel")
     QUALITIES=("720p","1080p","2K","4K")

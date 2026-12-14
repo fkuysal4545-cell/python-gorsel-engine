@@ -158,3 +158,16 @@
 - LiveCodePanel reads the active scene or selected photo-effect source file, caches a syntax-colored line-number surface by path/mtime, and draws only when enabled. Clean recording suppresses the code panel.
 - Both video and Wallpaper Engine FFmpeg launches use CREATE_NO_WINDOW on Windows. The recording indicator is drawn at the top center and its timer resets when capture ends. WallpaperPublisher ignores stop/start requests during finalization.
 - Headless tests cover UI structure, Turkish font fallback, LUT count/identity, atmosphere rendering, CPU effect shape contracts, scene drawing, FABRIK link lengths and PyInstaller module collection. They do not verify Windows font appearance, OpenGL driver output, target-laptop FPS, or a real EXE launch.
+
+
+## V10.0 Source-faithful renderers and output contract
+
+- Original numbered source files 1–9 from `-zel-deneme` are stored byte-for-byte in `third_party/zel_deneme/originals/`. Files 3–9 expose callable frame renderers; files 1 and 2 own their own top-level Pygame loops. File 2 also references a missing `kar.jpg`. Do not import those two scripts into the live process until a separate, non-invasive frame adapter and the missing asset are available.
+- `source_adapters.py` imports the unchanged original sources by file path. It handles font path differences at the adapter boundary and converts H×W×RGB arrays to Pygame surfaces. The original render functions and source files are not rewritten.
+- The engine now accepts a scene's `native_size`, builds the scene render surface at that exact size, chooses a matching portrait/landscape window orientation, and aspect-fits the presentation instead of stretching/cropping. Recording reads the native scene surface.
+- Clownfish source is retained unchanged under the upstream MIT licence. Star Nest `XlfGRj` is retained unchanged with its MIT header. Black-hole `tsBXW3` is retained unchanged and requires its original Shadertoy iChannel0 image; the runtime fetches and caches that exact image. If unavailable, the renderer marks the input unavailable and uses a neutral black texture, not a replacement scene.
+- The provided FABRIK `fabrik_step` is stored in `effects/fabrik.py` and covered by a segment-length/convergence test. It is only the solver; it is not represented as Slava Rybin's unpublished Crawlers source.
+- The six `divyashrma18` repositories inspected have no licence files at the reviewed revisions. Their source/assets are not copied. The same applies to any visual technique that would require redistribution of their code.
+- GPU rain glass now uses the GLSL path with reusable texture/framebuffer targets. If ModernGL is unavailable, it leaves the frame unchanged; no CPU imitation is substituted.
+- V10.0 source audit intentionally removes prior generated scene modules from the selectable scene list. The scene registry is restricted to verified source adapters and the two attributed Shadertoy shaders.
+- Performance remains unbenchmarked on the target Windows/RTX laptop. Native source dimensions, CPU ray marching and GPU readback can materially affect frame rate; 60 FPS is not guaranteed by the CI tests.

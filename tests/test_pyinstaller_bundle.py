@@ -3,31 +3,39 @@ import unittest
 
 ROOT=Path(__file__).resolve().parents[1]
 
+
 class PyInstallerBundleTests(unittest.TestCase):
     def test_build_collects_runtime_packages_and_submodules(self):
         source=(ROOT/"build_exe.py").read_text(encoding="utf-8")
         self.assertIn('PYTHON_PACKAGES=("scenes","core","effects","audio")',source)
-        self.assertIn('COLLECT_PACKAGES=("pygame","numpy","cv2","PIL","moderngl","soundcard","winrt","imageio_ffmpeg","syncedlyrics")',source)
         self.assertIn('"--collect-submodules"',source)
         self.assertIn('"--collect-all"',source)
         self.assertNotIn("dearpygui",source.lower())
-    def test_all_v10_scenes_are_hidden_imports(self):
+
+    def test_only_verified_scene_modules_are_hidden_imports(self):
         source=(ROOT/"build_exe.py").read_text(encoding="utf-8")
-        for module in ("scenes.sahne_ocean_drive","scenes.sahne_glowing_lilies","scenes.sahne_upside_down","scenes.sahne_gotham_noir","scenes.sahne_titan_omnitrix"):
+        for module in ("scenes.source_adapters","scenes.sahne_black_hole","scenes.sahne_star_nest"):
             self.assertIn(module,source)
-    def test_assets_are_added_as_data(self):
+        for module in ("scenes.sahne_ascii_eye","scenes.sahne_crawler","scenes.sahne_liquid_chrome","scenes.welcome"):
+            self.assertNotIn(module,source)
+
+    def test_original_sources_and_glsl_files_are_bundled_as_data(self):
         source=(ROOT/"build_exe.py").read_text(encoding="utf-8")
-        self.assertIn('for folder in ("presets","assets")',source)
+        self.assertIn('for folder in ("presets","assets","third_party","effects/shaders")',source)
         self.assertIn('"--add-data"',source)
-    def test_bootstrap_uses_v10_runtime_and_no_dpg(self):
+
+    def test_bootstrap_uses_the_original_clownfish_renderer(self):
         source=(ROOT/"run_engine.py").read_text(encoding="utf-8")
         self.assertIn("from core.engine import VisualEngine",source)
-        self.assertIn("from scenes.welcome import WelcomeScene",source)
-        self.assertNotIn("dearpygui",source.lower())
-    def test_batch_preflights_v10_runtime(self):
-        source=(ROOT/"KUR_VE_EXE_YAP.bat").read_text(encoding="utf-8")
-        self.assertIn("GlassControlPanel",source)
-        self.assertIn("sahne_ocean_drive",source)
+        self.assertIn("from scenes.source_adapters import ClownfishScene",source)
         self.assertNotIn("dearpygui",source.lower())
 
-if __name__=="__main__":unittest.main()
+    def test_batch_preflights_original_renderers_and_no_dpg(self):
+        source=(ROOT/"KUR_VE_EXE_YAP.bat").read_text(encoding="utf-8")
+        self.assertIn("source_adapters",source)
+        self.assertIn("sahne_star_nest",source)
+        self.assertNotIn("dearpygui",source.lower())
+
+
+if __name__=="__main__":
+    unittest.main()

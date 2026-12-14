@@ -396,13 +396,14 @@ class VisualEngine:
         self.gallery = GalleryVault()
         self.gallery_entries = self.gallery.snapshot()
         self.borderless_preview = False
-        self._windowed_size = (self.w, self.h)
+        self._windowed_size = self.screen.get_size()
         self._publisher_font = pygame.font.Font(None, 22)
         self.studio_menu = StudioMenu()
         self.code_panel = None
         self.soft_atmosphere = None
         self.v9_pipeline = None
         self.gpu_shader = None
+        self.rain_glass = None
         self._recording_started_at = None
         self._sidebar_pointer_capture = False
         self.plugin_manager = PluginManager(self)
@@ -412,11 +413,38 @@ class VisualEngine:
         self._atmosphere_surface=pygame.Surface((self.w,self.h),pygame.SRCALPHA).convert_alpha()
         self.stem_state = {}
 
+    def _set_scene_native_size(self, size):
+        width, height = int(size[0]), int(size[1])
+        if width < 1 or height < 1:
+            raise ValueError("Scene native dimensions must be positive")
+        if (self.w, self.h) == (width, height) and self.scene_surface.get_size() == (width, height):
+            return
+        self.w, self.h = width, height
+        self.scene_surface = pygame.Surface((width, height)).convert()
+        self.renderer = Renderer3D(width, height)
+        self.post = PostProcessor(width, height)
+        self._atmosphere_surface = pygame.Surface((width, height), pygame.SRCALPHA).convert_alpha()
+        self._present_surface = pygame.Surface(self.screen.get_size()).convert()
+        self.mouse_position = (width // 2, height // 2)
+        if self.active_scene is not None:
+            callback = getattr(self.active_scene, "on_resize", None)
+            if callable(callback):
+                callback(width, height)
+
     def set_scene(self, scene):
         if self.active_scene is not None:
             self.active_scene.on_exit()
         self.active_scene = scene
-        self.settings.values['scene'] = type(scene).__name__ if scene is not None else 'master'
+        native_size = getattr(scene, "native_size", None) if scene is not None else None
+        if native_size:
+            desired_format = "portrait" if int(native_size[1]) > int(native_size[0]) else "landscape"
+            if desired_format != self.export_format:
+                self.apply_export_format(desired_format)
+            self._set_scene_native_size(native_size)
+        else:
+            base_size = (540, 960) if self.export_format == "portrait" else (960, 540)
+            self._set_scene_native_size(base_size)
+        self.settings.values["scene"] = type(scene).__name__ if scene is not None else "ClownfishScene"
         try:
             self.settings.save()
         except OSError:
@@ -550,9 +578,14 @@ class VisualEngine:
         self._windowed_size=(width,height)
         self.renderer=Renderer3D(width,height)
         self.post=PostProcessor(width,height)
+        self._atmosphere_surface=pygame.Surface((width,height),pygame.SRCALPHA).convert_alpha()
         if self.active_scene is not None:
-            callback=getattr(self.active_scene,"on_resize",None)
-            if callable(callback):callback(width,height)
+            native_size=getattr(self.active_scene,"native_size",None)
+            if native_size:
+                self._set_scene_native_size(native_size)
+            else:
+                callback=getattr(self.active_scene,"on_resize",None)
+                if callable(callback):callback(width,height)
         self.settings.save()
         return value
 
@@ -579,6 +612,21 @@ class VisualEngine:
                 callback(self.w, self.h)
         return self.borderless_preview
 
+
+    def _present_scene_to_window(self):
+        window_w,window_h=self.screen.get_size()
+        source_w,source_h=self.scene_surface.get_size()
+        scale=min(window_w/max(1,source_w),window_h/max(1,source_h))
+        target=(max(1,int(round(source_w*scale))),max(1,int(round(source_h*scale))))
+        self.screen.fill((0,0,0))
+        if target==(source_w,source_h):
+            rendered=self.scene_surface
+        else:
+            if self._present_surface.get_size()!=target:
+                self._present_surface=pygame.Surface(target).convert()
+            pygame.transform.smoothscale(self.scene_surface,target,self._present_surface)
+            rendered=self._present_surface
+        self.screen.blit(rendered,((window_w-target[0])//2,(window_h-target[1])//2))
 
     def _toggle_global_mp4(self):
         if self.global_exporter is not None:
@@ -621,14 +669,14 @@ class VisualEngine:
         effects=self.settings.values.setdefault("effects",{})
         scene=self.active_scene
         if scene is None:return
-        scene.vhs=bool(effects.get("VHS Glitch",False))
-        scene.glitch=bool(effects.get("VHS Glitch",False))
+        scene.vhs=bool(effects.get("Sinematik VHS",False))
+        scene.glitch=bool(effects.get("Sinematik VHS",False))
         scene.dither=bool(effects.get("Bayer Dithering",False))
-        scene.feedback=bool(effects.get("Ping-Pong Tünel",False))
+        scene.feedback=bool(effects.get("Ping-Pong Işık Tüneli",False))
         if hasattr(scene,"shader_enabled"):
             scene.shader_enabled=bool(effects.get("GPU Shader",False)) and bool(getattr(scene,"shader",None) and scene.shader.available)
         if hasattr(scene,"media_loader"):
-            scene.media_loader.set_effects(ascii_mode=bool(effects.get("ASCII Modu",False)))
+            scene.media_loader.set_effects(ascii_mode=bool(effects.get("Renkli ASCII",False)))
         if hasattr(scene,"theme") and hasattr(scene.theme,"select"):
             scene.theme.select(self.settings.values.get("theme","CYBERPUNK"))
         if hasattr(scene,"director"):scene.director.enabled=bool(effects.get("Otomatik Yönetmen",False))
@@ -661,19 +709,25 @@ class VisualEngine:
             self.apply_export_format(target)
         else:
             self.export_format=target
-        from scenes.welcome import WelcomeScene
-        from scenes.sahne_contour_reveal import ContourRevealScene
-        from scenes.sahne_ascii_eye import ASCIIEyeScene
+        from scenes.source_adapters import (
+            ClownfishScene, CrimsonEyeSourceScene, ChristmasCatMusicBoxScene,
+            ASCIIHeart30LanguagesScene, PlushKitten3DScene,
+            OceanDrive1986SourceScene, TwoOfUsScene,
+        )
         from scenes.sahne_black_hole import BlackHoleScene
-        from scenes.sahne_crawler import CyberCrawlerScene
-        from scenes.sahne_liquid_chrome import LiquidChromeScene
-        from scenes.sahne_ocean_drive import OceanDriveScene
-        from scenes.sahne_glowing_lilies import GlowingLiliesScene
-        from scenes.sahne_upside_down import UpsideDownScene
-        from scenes.sahne_gotham_noir import GothamNoirScene
-        from scenes.sahne_titan_omnitrix import TitanOmnitrixScene
-        classes={"ContourRevealScene":ContourRevealScene,"ASCIIEyeScene":ASCIIEyeScene,"BlackHoleScene":BlackHoleScene,"CyberCrawlerScene":CyberCrawlerScene,"LiquidChromeScene":LiquidChromeScene,"OceanDriveScene":OceanDriveScene,"GlowingLiliesScene":GlowingLiliesScene,"UpsideDownScene":UpsideDownScene,"GothamNoirScene":GothamNoirScene,"TitanOmnitrixScene":TitanOmnitrixScene,"WelcomeScene":WelcomeScene}
-        scene_class=classes.get(data.get("scene"),WelcomeScene)
+        from scenes.sahne_star_nest import StarNestScene
+        classes={
+            "ClownfishScene":ClownfishScene,
+            "CrimsonEyeSourceScene":CrimsonEyeSourceScene,
+            "BlackHoleScene":BlackHoleScene,
+            "StarNestScene":StarNestScene,
+            "ChristmasCatMusicBoxScene":ChristmasCatMusicBoxScene,
+            "ASCIIHeart30LanguagesScene":ASCIIHeart30LanguagesScene,
+            "PlushKitten3DScene":PlushKitten3DScene,
+            "OceanDrive1986SourceScene":OceanDrive1986SourceScene,
+            "TwoOfUsScene":TwoOfUsScene,
+        }
+        scene_class=classes.get(data.get("scene"),ClownfishScene)
         scene=scene_class(self)
         self.theme_manager.select(self.settings.values.get("theme","CYBERPUNK"))
         self.set_scene(scene)
@@ -707,31 +761,27 @@ class VisualEngine:
                 self.studio_menu.scroll=0
                 return
             if kind=="home":
-                from scenes.welcome import WelcomeScene
-                self.set_scene(WelcomeScene(self))
+                from scenes.source_adapters import ClownfishScene
+                self.set_scene(ClownfishScene(self))
                 return
             if kind=="scene":
-                from scenes.sahne_ascii_eye import ASCIIEyeScene
+                from scenes.source_adapters import (
+                    ClownfishScene, CrimsonEyeSourceScene, ChristmasCatMusicBoxScene,
+                    ASCIIHeart30LanguagesScene, PlushKitten3DScene,
+                    OceanDrive1986SourceScene, TwoOfUsScene,
+                )
                 from scenes.sahne_black_hole import BlackHoleScene
-                from scenes.sahne_crawler import CyberCrawlerScene
-                from scenes.sahne_liquid_chrome import LiquidChromeScene
-                from scenes.sahne_contour_reveal import ContourRevealScene
-                from scenes.sahne_ocean_drive import OceanDriveScene
-                from scenes.sahne_glowing_lilies import GlowingLiliesScene
-                from scenes.sahne_upside_down import UpsideDownScene
-                from scenes.sahne_gotham_noir import GothamNoirScene
-                from scenes.sahne_titan_omnitrix import TitanOmnitrixScene
-                classes=(ASCIIEyeScene,BlackHoleScene,CyberCrawlerScene,LiquidChromeScene,ContourRevealScene,OceanDriveScene,GlowingLiliesScene,UpsideDownScene,GothamNoirScene,TitanOmnitrixScene)
+                from scenes.sahne_star_nest import StarNestScene
+                classes=(
+                    ClownfishScene, CrimsonEyeSourceScene, BlackHoleScene, StarNestScene,
+                    ChristmasCatMusicBoxScene, ASCIIHeart30LanguagesScene,
+                    PlushKitten3DScene, OceanDrive1986SourceScene, TwoOfUsScene,
+                )
                 selected=classes[index[1]]
                 if scene is not None and type(scene) is selected:
-                    from scenes.welcome import WelcomeScene
-                    self.set_scene(WelcomeScene(self))
+                    self.set_scene(ClownfishScene(self))
                 else:
-                    if selected is ContourRevealScene:
-                        image_path=getattr(scene,"path",None) or self.current_image_path
-                        self.set_scene(selected(self,image_path=image_path))
-                    else:
-                        self.set_scene(selected(self))
+                    self.set_scene(selected(self))
                 return
             if kind=="theme":
                 key=StudioMenu.THEMES[index[1]]
@@ -815,12 +865,18 @@ class VisualEngine:
             except Exception:
                 pass
         elif index==1:
-            from scenes.sahne_ascii_eye import ASCIIEyeScene
+            from scenes.source_adapters import (
+                ClownfishScene, CrimsonEyeSourceScene, ChristmasCatMusicBoxScene,
+                ASCIIHeart30LanguagesScene, PlushKitten3DScene,
+                OceanDrive1986SourceScene, TwoOfUsScene,
+            )
             from scenes.sahne_black_hole import BlackHoleScene
-            from scenes.sahne_crawler import CyberCrawlerScene
-            from scenes.sahne_liquid_chrome import LiquidChromeScene
-            from scenes.sahne_contour_reveal import ContourRevealScene
-            scenes=[ASCIIEyeScene,BlackHoleScene,CyberCrawlerScene,LiquidChromeScene,ContourRevealScene]
+            from scenes.sahne_star_nest import StarNestScene
+            scenes=[
+                ClownfishScene, CrimsonEyeSourceScene, BlackHoleScene, StarNestScene,
+                ChristmasCatMusicBoxScene, ASCIIHeart30LanguagesScene,
+                PlushKitten3DScene, OceanDrive1986SourceScene, TwoOfUsScene,
+            ]
             current=type(scene)
             position=next((i for i,item in enumerate(scenes) if item is current),-1)
             self.set_scene(scenes[(position+1)%len(scenes)](self))
@@ -943,7 +999,7 @@ class VisualEngine:
                 else:
                     self.scene_surface.fill((0,0,0))
                 color_theme=self.settings.values.get("color_theme","Orijinal (Temasız)")
-                if self.current_image_path and type(self.active_scene).__name__!="WelcomeScene" and color_theme!="Orijinal (Temasız)":
+                if color_theme!="Orijinal (Temasız)":
                     try:
                         from core.color_lut import apply_lut
                         pixels=pygame.surfarray.array3d(self.scene_surface).transpose(1,0,2)
@@ -951,8 +1007,19 @@ class VisualEngine:
                         pygame.surfarray.blit_array(self.scene_surface,graded.transpose(1,0,2))
                     except Exception as exc:self.hot_reload_error=f"Color LUT: {type(exc).__name__}: {exc}"
                 v9_effects=self.settings.values.get("effects",{})
-                active_v9=[name for name in ("Yağmurlu Pencere Camı","Kim Asendorf Pixel Sorting","3D Derinlik Paralaksı","Bas Şok Dalgası","Sinematik VHS","Kavisli CRT","Renkli ASCII","Bayer Dithering","Ping-Pong Işık Tüneli") if v9_effects.get(name,False)]
-                if active_v9 and self.current_image_path:
+                active_v9=[name for name in ("Kim Asendorf Pixel Sorting","3D Derinlik Paralaksı","Bas Şok Dalgası","Sinematik VHS","Kavisli CRT","Renkli ASCII","Bayer Dithering","Ping-Pong Işık Tüneli") if v9_effects.get(name,False)]
+                if not self.current_image_path:
+                    active_v9=[name for name in active_v9 if name!="3D Derinlik Paralaksı"]
+                if v9_effects.get("Yağmurlu Pencere Camı",False):
+                    try:
+                        if self.rain_glass is None:
+                            from effects.raindrop_glass import RainDropGlass
+                            self.rain_glass=RainDropGlass()
+                        frame=pygame.surfarray.array3d(self.scene_surface).transpose(1,0,2)
+                        transformed=self.rain_glass.render(frame,pygame.time.get_ticks()/1000.0)
+                        pygame.surfarray.blit_array(self.scene_surface,transformed.transpose(1,0,2))
+                    except Exception as exc:self.hot_reload_error=f"GPU rain glass: {type(exc).__name__}: {exc}"
+                if active_v9:
                     try:
                         from effects.v9_pipeline import V9ImagePipeline
                         if self.v9_pipeline is None:self.v9_pipeline=V9ImagePipeline()
@@ -965,12 +1032,10 @@ class VisualEngine:
                         if self.gpu_shader is None:
                             from effects.shaders import ShaderPipeline
                             self.gpu_shader=ShaderPipeline()
-                        if self.gpu_shader.available:self.gpu_shader.apply(self.scene_surface)
+                        if self.gpu_shader.available:
+                            self.gpu_shader.apply(self.scene_surface)
                         else:
-                            from effects.v9_pipeline import bloom
-                            frame=pygame.surfarray.array3d(self.scene_surface).transpose(1,0,2)
-                            fallback=bloom(frame)
-                            pygame.surfarray.blit_array(self.scene_surface,fallback.transpose(1,0,2))
+                            self.hot_reload_error="GPU Shader unavailable; no CPU substitute is drawn."
                     except Exception as exc:self.hot_reload_error=f"GPU Shader: {type(exc).__name__}: {exc}"
                 if self.active_scene is not None and getattr(self.active_scene,'recording',False):
                     exporter=getattr(self.active_scene,'exporter',None)
@@ -980,33 +1045,22 @@ class VisualEngine:
                         percent=min(99,int(exporter.frames/max(1,target*exporter.fps)*100)) if target else 0
                         label=self._publisher_font.render(f'Rendering: {percent:02d}%',True,(100,245,220))
                         self.scene_surface.blit(label,(self.w-label.get_width()-18,18))
-                if type(self.active_scene).__name__ not in ("MasterShowcase","ASCIIEyeScene"):
-                    tint=pygame.Surface(self.scene_surface.get_size(),pygame.SRCALPHA).convert_alpha()
-                    tint.fill((*self.theme_manager.current["primary"],18))
-                    self.scene_surface.blit(tint,(0,0))
-                if type(self.active_scene).__name__ not in ("MasterShowcase","ASCIIEyeScene"):self.plugin_manager.draw(self.scene_surface)
-                if type(self.active_scene).__name__!="ASCIIEyeScene":self._draw_atmosphere(self.scene_surface,dt)
+                if not getattr(self.active_scene,"source_path",None):
+                    self.plugin_manager.draw(self.scene_surface)
+                self._draw_atmosphere(self.scene_surface,dt)
                 clean_hud=bool(self.settings.values.get("clean_export",True) and (self.clean_capture or (self.active_scene is not None and getattr(self.active_scene,"recording",False)) or self.global_exporter is not None))
-                if v9_effects.get("Canlı Kod Paneli",False) and not clean_hud and self.active_scene is not None:
+                if v9_effects.get("Canlı Kod Paneli",False) and not clean_hud and self.active_scene is not None and not getattr(self.active_scene,"embedded_code_panel",False):
                     try:
                         if self.code_panel is None:
                             from core.code_panel import LiveCodePanel
                             self.code_panel=LiveCodePanel()
                         self.code_panel.draw(self.scene_surface,self.active_scene,self.clock.get_fps(),v9_effects)
                     except Exception as exc:self.hot_reload_error=f"Code panel: {type(exc).__name__}: {exc}"
-                if type(self.active_scene).__name__!="ASCIIEyeScene" and self.settings.values.get("watermark",True) and not clean_hud:
+                if self.settings.values.get("watermark",True) and not clean_hud:
                     mark=self._publisher_font.render("Engine by Phlox",True,(150,190,205))
                     mark.set_alpha(125)
                     self.scene_surface.blit(mark,(self.w-mark.get_width()-16,self.h-28))
                 effects=self.settings.values.get("effects",{})
-                if effects.get("VHS Glitch",False) and type(self.active_scene).__name__!="ASCIIEyeScene":
-                    self.post.trigger_glitch(1)
-                    self.post.apply_vhs_glitch(self.scene_surface)
-                if effects.get("Bayer Dithering",False) and type(self.active_scene).__name__!="ASCIIEyeScene":
-                    palette=getattr(getattr(self.active_scene,"theme",None),"current",{}).get("palette",((0,0,0),(70,180,210),(245,245,255)))
-                    self.post.apply_bayer_dither(self.scene_surface,palette,22)
-                if effects.get("CRT Çizgileri",False) and type(self.active_scene).__name__!="ASCIIEyeScene":self.post.apply_crt(self.scene_surface)
-                if effects.get("Ping-Pong Tünel",False) and type(self.active_scene).__name__!="ASCIIEyeScene":self.post.apply_feedback(self.scene_surface,True)
                 if self.global_exporter is not None:
                     try:
                         self.global_exporter.write(self.scene_surface)
@@ -1021,12 +1075,7 @@ class VisualEngine:
                         self.global_exporter=None
                         self.hot_reload_error=f"MP4: {type(exc).__name__}: {exc}"
                 self.wallpaper_publisher.capture(self.scene_surface,dt)
-                self.screen.fill((0,0,0))
-                if self.scene_surface.get_size()==self.screen.get_size():
-                    self.screen.blit(self.scene_surface,(0,0))
-                else:
-                    pygame.transform.smoothscale(self.scene_surface,self.screen.get_size(),self._present_surface)
-                    self.screen.blit(self._present_surface,(0,0))
+                self._present_scene_to_window()
                 gallery_rows=self.gallery_entries if self.studio_menu.tab==4 else None
                 self.studio_menu.draw(self.screen,self.settings.values,self.plugin_manager.snapshot(),gallery_rows)
                 publish_state = self.wallpaper_publisher.poll()
@@ -1057,6 +1106,7 @@ class VisualEngine:
                 self.global_exporter=None
             self.wallpaper_publisher.close(wait=True)
             if self.gpu_shader is not None:self.gpu_shader.close()
+            if self.rain_glass is not None:self.rain_glass.close()
             try:
                 self.settings.save()
             except OSError:

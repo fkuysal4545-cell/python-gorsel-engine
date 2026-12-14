@@ -1,88 +1,91 @@
-# Phlox Visual Studio — V10.0 Glass Studio
+# Phlox Visual Studio — V10.0 Source-Faithful Renderers
 
-Phlox, Python 3.12 ve Pygame tabanlı modüler bir creative-coding stüdyosudur. V10.0 ile kontrol arayüzü tek Pygame penceresinin içine taşındı; ayrı DearPyGui penceresi kaldırıldı. Türkçe Windows fontları (Segoe UI / Arial) kullanılır. Sahneler, sinematik renk profilleri, atmosferler, fotoğraf efektleri ve kayıt araçları aynı Glassmorphism panelinden yönetilir.
+Phlox is a single-window Pygame visual engine. V10.0 focuses on integrating verifiable source renderers without redrawing or simplifying their scene algorithms. Original NumPy/Pillow RGB frames are passed into the engine at their declared native dimensions; the display layer preserves their aspect ratio instead of stretching or cropping them.
 
-## Kurulum
+## Verified scene renderers
 
-Windows 11 ve Python 3.12 önerilir.
+The scene selector contains only source-backed renderers currently wired into the engine:
+
+1. **3D Clownfish & Anemone** — the original `grid(t, rows)`, three-layer `paint(chars, ink)` glow and `frame()` renderer from Aleksandr Sapozhkov's `ascii-lab-public`. Original file retained unchanged.
+2. **Crimson Eye** — original NumPy 3D ASCII eye. `setup()` precomputes its vein field, character LUT and static eye arrays; `render_live()` produces the live RGB frame and follows pointer/click input.
+3. **Event Horizon Black Hole** — set111's original Shadertoy Image-pass shader (`tsBXW3`) adapted to a ModernGL full-screen pass. The original iChannel0 image is downloaded from its original Shadertoy media URL on first use and cached under the user's home cache directory. If the texture cannot be retrieved, the scene reports the missing source input and uses a neutral black texture; that is a degraded mode, not the full original composition.
+4. **Star Nest Volumetric Nebula** — Pablo Roman Andrioli's original `XlfGRj` shader, wrapped for ModernGL uniforms and framebuffer output.
+5. **Christmas Cat & Music Box** — original `build_scene()`, `ParticlePool`, `render_frame()` and music-box audio engine.
+6. **ASCII Heart — 30 Dil** — original 30-language heart renderer and frame composer.
+7. **3D Plush Kitten** — original NumPy SDF/ray-marching renderer and optional built-in source-code panel.
+8. **Ocean Drive 1986** — the refined original file 8 renderer, not the earlier re-created approximation in `scenes/sahne_ocean_drive.py`.
+9. **Two of Us** — original four-scene animation and optional built-in source-code panel.
+
+Original numbered files 1–9 are preserved byte-for-byte in `third_party/zel_deneme/originals/`. File 1 (ASCII Kaleidoscope) and file 2 (Last Night of the Year) are retained as source archives but are not selectable scenes yet: both own a top-level Pygame display/event loop, and file 2 also expects a `kar.jpg` asset that is absent from the source repository. Importing either directly would seize the main engine window or fail on the missing asset. See [the source archive map](third_party/SOURCE_ARCHIVE.md).
+
+## Control panel
+
+- `TAB` opens/closes the 440 px Glassmorphism panel inside the main Pygame window.
+- Panel text uses Segoe UI / Arial fallbacks for Turkish glyphs.
+- Tabs: **Sahneler**, **Temalar**, **Efektler**, **Atmosfer**, **Kayıt**.
+- Mouse wheel scrolls the active tab. Pointer events are consumed while the panel is open so clicks do not reach the scene behind it.
+- The first theme is **Orijinal (Temasız)**.
+
+## 17 cinematic LUT themes
+
+Orijinal (Temasız), Blade Runner 2049, The Batman Noir, John Wick Neon, Dune (Arrakis), Matrix Reloaded, Cyberpunk Edgerunners, Oppenheimer IMAX, Sin City Noir, Ghost of Tsushima, Amber CRT, Blood Moon, Vaporwave Sunset, Arctic Frost, Retro GameBoy, Solar Flare and Midnight Synth.
+
+Each LUT is a cached 33×33×33 RGB cube. The original theme is an identity transform.
+
+## Effects and atmospheres
+
+### Post-processing
+- GPU GLSL Rainy Window Glass (`RAINDROP_FRAG`) with reusable ModernGL texture/framebuffer targets. If the GPU context is unavailable, it leaves the source frame unchanged rather than drawing a CPU imitation.
+- Kim Asendorf-style beat-gated Pixel Sorting.
+- Bass-triggered shockwave/chromatic displacement.
+- Color ASCII, cinematic VHS, curved CRT, Bayer dithering and ping-pong feedback.
+- Optional Live Code Panel. It reads the actual active scene/effect source path, displays line numbers and syntax colors, and scrolls with the active code. Original scenes that already include their own code panel retain that panel rather than receiving a duplicate.
+
+### Atmospheres
+Kapalı, Derinlik Algılı Sinematik Kar, Gece Yağmuru & Su Sıçraması, Matrix Dijital Kod Yağmuru, Sıcak Köz & Ateş Kıvılcımları, Kozmik Yıldızlar & Meteorlar, Büyülü Ateşböcekleri & Bokeh, Hacimsel Işık Hüzmeleri (God Rays), Rüzgarda Savrulan Sakura Yaprakları, Şimşekli Fırtına, Yüzen Kül Sisi (Ash) and Tron Siberpunk Izgara.
+
+## Recording and shortcuts
+
+| Key | Action |
+|---|---|
+| `TAB` | Toggle the in-window control panel |
+| Mouse wheel | Scroll the open panel / code panel |
+| `SPACE` | Pause/resume engine timeline |
+| `F10` | Start/stop Wallpaper Engine capture |
+| `F11` | Toggle borderless preview |
+| `F12` | Start/stop MP4 recording |
+| `ESC` | Exit |
+| `M` | Mute/unmute Christmas Cat music box |
+| `R` | Restart Christmas Cat sequence |
+
+FFmpeg child processes use `CREATE_NO_WINDOW` on Windows. While F10/F12 recording is active, the main window shows the red **● KAYIT DEVAM EDİYOR** timer.
+
+## Install and run
+
+Python 3.12 is recommended.
 
 ```powershell
-py -3.12 -m pip install -r requirements.txt
-py -3.12 -m pip install -r requirements-media.txt
+python -m pip install -r requirements.txt
+python -m pip install -r requirements-media.txt
 python run_engine.py
 ```
 
-Tek tıkla kurulum ve EXE derlemesi için `KUR_VE_EXE_YAP.bat` dosyasını çalıştır. EXE `dist/PhloxStudio.exe` konumuna oluşturulur. Paketleme betiği Python modüllerini PyInstaller collect-all / collect-submodules ile toplar; `assets/` ve `presets/` veri olarak eklenir.
+On Windows, `KUR_VE_EXE_YAP.bat` installs dependencies, preflights the source renderers and builds `dist/PhloxStudio.exe`.
 
-## V10.0 Glassmorphism kontrol paneli
+## Rendering and performance notes
 
-TAB tuşu ana Pygame penceresinin sağ tarafında 440 px genişliğinde yarı saydam koyu cam paneli açar/kapatır. Panel ayrı pencere oluşturmaz. Panelde Türkçe karakterler için Windows Segoe UI / Arial fontları yüklenir. Panel açıkken fare olayları sahneye iletilmez; panelin dışındaki tıklamalar da sahneye geçmez. İçerik fare tekerleğiyle kaydırılır.
+- Original source renderers keep their own native frame dimensions and RGB channel order. The engine scales only for window presentation; recording consumes the scene render surface.
+- The Shadertoy shaders require a working OpenGL 3.3 / ModernGL context. GPU rendering and framebuffer readback still have CPU overhead.
+- The 3D Plush Kitten and other NumPy/Pillow source renderers are CPU work. A 60 FPS cap is a target, not a measured guarantee. Performance must be benchmarked on the target Windows laptop and each scene.
+- Linux headless CI cannot verify Windows PyInstaller startup, the Shadertoy network texture download, GPU driver compatibility or sustained 60 FPS.
 
-Beş sekme:
+## Source and licence boundaries
 
-- **Sahneler:** Crimson Eye Bloom, Event Horizon Black Hole, Cyber Crawler, Liquid Chrome, Contour Reveal, Ocean Drive 1986, Glowing Lilies, Upside Down, Gotham Noir ve Titan Omnitrix.
-- **Temalar:** Orijinal (Temasız), Blade Runner 2049, The Batman Noir, John Wick Neon, Dune (Arrakis), Matrix Reloaded, Cyberpunk Edgerunners, Oppenheimer IMAX, Sin City Noir, Ghost of Tsushima, Amber CRT, Blood Moon, Vaporwave Sunset, Arctic Frost, Retro GameBoy, Solar Flare ve Midnight Synth. LUT'lar 33³ renk küpü olarak önbelleğe alınır.
-- **Efektler:** Yağmurlu Pencere Camı, Kim Asendorf Pixel Sorting, Bas Şok Dalgası, Canlı Kod Paneli, VHS Glitch, CRT Çizgileri, Bayer Dithering, Ping-Pong Tünel, GPU Shader, ASCII Modu, Otomatik Yönetmen, Kinetik Şarkı Sözleri ve Phlox Filigranı.
-- **Atmosfer:** Kapalı, Derinlik Algılı Sinematik Kar, Gece Yağmuru & Su Sıçraması, Matrix Dijital Kod Yağmuru, Sıcak Köz & Ateş Kıvılcımları, Kozmik Yıldızlar & Meteorlar, Büyülü Ateşböcekleri & Bokeh, Hacimsel Işık Hüzmeleri, Sakura Yaprakları, Şimşekli Fırtına, Yüzen Kül Sisi ve Tron Siberpunk Izgara.
-- **Kayıt:** Yatay/dikey kadraj, süre, çözünürlük, FPS, temiz kayıt, MP4 ve Wallpaper Engine yakalama kontrolleri.
+- Clownfish: upstream MIT licence is included at `third_party/ascii_lab/LICENSE`.
+- Star Nest (`XlfGRj`): original shader identifies MIT licensing in its source header.
+- Black hole (`tsBXW3`): Shadertoy default CC BY-NC-SA 3.0 Unported terms apply; attribution, non-commercial use and share-alike requirements must be preserved.
+- The numbered `-zel-deneme` source files are from the user's own repository and are retained unchanged.
+- Slava Rybin's **Crawlers** is an artwork reference; a verifiable original source-code repository was not found. The supplied FABRIK solver is preserved in `effects/fabrik.py`, but a visual crawler scene is deliberately not fabricated or attributed to Rybin.
+- The inspected `divyashrma18` repositories have no licence files at the inspected revisions. Their code/assets are not copied. Obtain permission before redistributing their source.
 
-## Sahneler ve efekt mimarisi
-
-- **Event Horizon Black Hole:** ModernGL mevcutsa GLSL tabanlı ışık bükülmesi ve akresyon diski; uyumlu GL context açılamazsa sahne güvenli fallback durumuna geçer.
-- **Crimson Eye Bloom:** NumPy tabanlı göz/iris alanı ve isteğe bağlı GLSL raymarch yolu. Karakter/renk eşleme verileri sahne başlatılırken önbelleğe alınır.
-- **Cyber Crawler:** Sekiz bacaklı prosedürel robot; FABRIK ters kinematik çözücüsüyle eklem zincirlerini hedefe uydurur.
-- **Ocean Drive 1986:** Neon günbatımı, perspektif yol, hareketli şeritler, palmiye silüetleri ve mini harita; OpenCV mevcutsa çizim hızlandırılır.
-- **Glowing Lilies / Upside Down / Gotham Noir / Titan Omnitrix:** Parçacık, ışık, yağmur, yıldırım ve neon geometri katmanları.
-- **Yağmurlu Pencere Camı:** GLSL shader kaynağı ve OpenCV remap tabanlı CPU uyumlu kırılma yolu.
-- **Kim Asendorf Pixel Sorting:** Bas seviyesi eşik üstüne çıktığında parlak pikselleri dikey yönde kaydırır.
-- **Bas Şok Dalgası:** Merkezden dışa yayılan kromatik sapma ve görüntü yer değiştirmesi.
-- **Canlı Kod Paneli:** Etkin sahnenin veya seçili fotoğraf efektinin gerçek Python kaynak dosyasını satır numarası ve sözdizimi renkleriyle alt panelde gösterir. Kayıt temiz modu açıkken dışa aktarılan kareye eklenmez.
-
-## Kısayollar
-
-| Tuş / hareket | İşlev |
-|---|---|
-| TAB | Glassmorphism kontrol panelini aç / kapat |
-| SPACE | Zaman çizelgesini duraklat / sürdür |
-| F10 | Wallpaper Engine kaydını başlat / bitir |
-| F11 | Kenarlıksız tam ekran önizlemesi |
-| F12 | MP4 kaydını başlat / bitir |
-| ESC | Uygulamadan çık |
-| Fare tekerleği | Panel açıkken panel içeriğini kaydır |
-| Sürükle-Bırak | Fotoğraf veya desteklenen dosyayı yükle |
-
-Kayıt sırasında ekranın üst ortasında kırmızı **● KAYIT DEVAM EDİYOR** göstergesi ve geçen süre görünür. FFmpeg Windows'ta konsol penceresi açmadan çalıştırılır. F10 ikinci basışı, yayıncı zaten sonlandırma/işleme durumundaysa yeni bir kayıt başlatmaz.
-
-## Performans ve GPU notları
-
-Sahneler hedef FPS'i motor ayarından alır; ModernGL shader'ları yalnızca uygun OpenGL 3.3 context oluşturulabildiğinde GPU'da çalışır. Context yoksa ilgili sahne güvenli şekilde hata durumuna geçer veya CPU yolunu kullanır. OpenCV/NumPy efektleri CPU'da çalışır ve tam çözünürlükte maliyetlidir. 60 FPS bir hedef/kare sınırıdır; her sahnede, her çözünürlükte veya kayıt sırasında sabit 60 FPS garantisi değildir. RTX 4060'ın kullanılması tek başına CPU tabanlı NumPy işlemlerini GPU'ya taşımaz.
-
-## Kayıt ve Wallpaper Engine
-
-- F12 MP4 yakalamayı açıp kapatır.
-- F10 Wallpaper Engine için `wallpaper.mp4`, `preview.gif` ve `project.json` çıktısı üretir.
-- Süreli kayıtlar hedef kare sayısına ulaştığında otomatik kapanır.
-- FFmpeg yoksa OpenCV codec yolu denenir; ses mux işlemi başarısız olursa video ve WAV yan dosyası korunur.
-- Temiz kayıt etkin olduğunda kontrol HUD'ı, canlı kod paneli ve kayıt dışı bilgi katmanları çıktıdan çıkarılır.
-
-## Eklentiler
-
-EXE yanında bulunan `plugins/` klasörüne güvenilir kaynaktan alınmış Python eklentileri eklenebilir. Bir eklenti `Plugin(engine)` sınıfı veya `create_plugin(engine)` fabrikası sunmalı; `update(dt)` ve `draw(surface)` metotlarını sağlamalıdır. Python eklentileri tam kod çalıştırma yetkisine sahiptir; yalnızca güvendiğin dosyaları ekle.
-
-## Test
-
-```powershell
-$env:SDL_VIDEODRIVER="dummy"
-$env:SDL_AUDIODRIVER="dummy"
-python -m pytest -q
-```
-
-GitHub Actions Python 3.12 üzerinde headless CPU testlerini çalıştırır. CI; gerçek Windows EXE açılışını, RTX 4060 sürücü yolunu, GPU shader görüntüsünü, Windows ses loopback'ini veya hedef laptop FPS'ini kanıtlamaz. Bunlar Windows cihazında ayrıca kabul testinden geçirilmelidir.
-
-## Teknik belgeler
-
-- [Mimari ve modül haritası](docs/ARCHITECTURE.md)
-- [Teknik standartlar](docs/TECHNICAL_STANDARDS.md)
-- [Proje yol haritası](docs/PROJECT_ROADMAP.md)
-- [İleri teknikler](docs/07_TICARI_VE_ILERI_TEKNIKLER.md)
-- [Mühendislik öğrenimleri](docs/LEARNINGS.md)
+See [the full source/licence audit](docs/THIRD_PARTY_SOURCES.md) and [engineering learnings](docs/LEARNINGS.md).

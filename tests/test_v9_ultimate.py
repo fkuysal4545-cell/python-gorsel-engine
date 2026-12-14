@@ -12,9 +12,9 @@ from core.studio import GlassControlPanel,StudioMenu,load_tr_font
 from core.code_panel import LiveCodePanel
 from core.wallpaper_publisher import WallpaperPublisher
 from effects.v9_pipeline import EFFECTS,rain_refraction,depth_parallax,bass_shockwave,analog_tape,curved_crt,color_ascii,bayer_dither,FeedbackTunnel,bloom
-from effects.raindrop_glass import RAINDROP_FRAG,apply_rain_glass
+from effects.raindrop_glass import RAINDROP_FRAG
 from effects.pixel_sort import apply_pixel_sort
-from scenes.sahne_crawler import fabrik
+from effects.fabrik import fabrik_step
 
 class V10StudioTests(unittest.TestCase):
     @classmethod
@@ -57,7 +57,7 @@ class V10StudioTests(unittest.TestCase):
     def test_image_effects_are_shape_stable(self):
         for fn,args in ((rain_refraction,(.2,)),(depth_parallax,(.001,)),(analog_tape,(.2,)),(curved_crt,(.12,)),(bloom,(.5,))):
             self.assertEqual(fn(self.frame,*args).shape,self.frame.shape)
-        self.assertEqual(apply_rain_glass(self.frame,.2).shape,self.frame.shape)
+        self.assertIn("rainLayer",RAINDROP_FRAG)
         self.assertIn("#version 330",RAINDROP_FRAG)
         self.assertEqual(bass_shockwave(self.frame,0).shape,self.frame.shape)
         self.assertEqual(bayer_dither(self.frame).shape,self.frame.shape)
@@ -69,7 +69,7 @@ class V10StudioTests(unittest.TestCase):
     def test_fabrik_preserves_link_lengths_and_reaches_target(self):
         points=np.array([[0,0],[10,0],[20,0],[30,0]],np.float32)
         lengths=np.array([10,10,10],np.float32)
-        solved=fabrik(points,(20,10),lengths)
+        solved=fabrik_step(points.copy(),np.array([20,10],np.float32),lengths,iters=12)
         self.assertTrue(np.allclose(np.linalg.norm(np.diff(solved,axis=0),axis=1),lengths,atol=.02))
         self.assertLess(np.linalg.norm(solved[-1]-np.array([20,10])),1.0)
     def test_wallpaper_stop_is_idempotent_while_processing(self):

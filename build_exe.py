@@ -8,17 +8,9 @@ ROOT=Path(__file__).resolve().parent
 PYTHON_PACKAGES=("scenes","core","effects","audio")
 COLLECT_PACKAGES=("pygame","numpy","cv2","PIL","moderngl","soundcard","winrt","imageio_ffmpeg","syncedlyrics")
 SCENE_MODULES=(
-    "scenes.welcome",
-    "scenes.sahne_ascii_eye",
+    "scenes.source_adapters",
     "scenes.sahne_black_hole",
-    "scenes.sahne_crawler",
-    "scenes.sahne_liquid_chrome",
-    "scenes.sahne_contour_reveal",
-    "scenes.sahne_ocean_drive",
-    "scenes.sahne_glowing_lilies",
-    "scenes.sahne_upside_down",
-    "scenes.sahne_gotham_noir",
-    "scenes.sahne_titan_omnitrix",
+    "scenes.sahne_star_nest",
 )
 
 def main():
@@ -40,7 +32,7 @@ def main():
         command.extend(["--collect-all",package])
     for module in SCENE_MODULES:
         command.extend(["--hidden-import",module])
-    for folder in ("presets","assets"):
+    for folder in ("presets","assets","third_party","effects/shaders"):
         source=ROOT/folder
         if source.is_dir():
             command.extend(["--add-data",f"{source}{separator}{folder}"])

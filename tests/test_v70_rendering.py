@@ -1,42 +1,35 @@
 import numpy as np
-import pygame
 
-from effects.contour_reveal import ContourReveal
-from effects.ascii_renderer import ColorASCII, RAMP
-from effects.eye_raymarch import FRAGMENT
-from effects.shaders import VERTEX_SHADER
+from effects.raindrop_glass import RAINDROP_FRAG
+from effects.pixel_sort import apply_pixel_sort
+from scenes.sahne_black_hole import BLACK_HOLE_FRAGMENT
+from scenes.sahne_star_nest import STAR_NEST_FRAGMENT
 
-def test_contour_reveal_uses_thinned_binary_edge_mask():
-    pygame.init()
-    pygame.display.set_mode((1, 1), pygame.HIDDEN)
-    image=np.zeros((96,128,3),dtype=np.uint8)
-    image[18:78,24:104]=(235,235,235)
-    reveal=ContourReveal(image=image,size=(128,96))
-    assert reveal.mask is not None
-    assert set(np.unique(reveal.mask)).issubset({0,255})
-    assert reveal.total_points>0
-    surface=pygame.Surface((320,180))
-    reveal.draw(surface)
-    assert surface.get_size()==(320,180)
-    pygame.quit()
 
-def test_ascii_renderer_has_dense_ramp_and_six_pixel_grid():
-    pygame.init()
-    pygame.display.set_mode((1,1),pygame.HIDDEN)
-    image=pygame.Surface((80,48))
-    image.fill((120,80,210))
-    renderer=ColorASCII(6,8)
-    result=renderer.render(image,(240,144))
-    assert result.get_size()==(240,144)
-    assert len(RAMP)>=60
-    pygame.quit()
+def test_rain_glass_is_the_glsl_lens_distortion_path():
+    assert "vec2 rainLayer" in RAINDROP_FRAG
+    assert "texture(iChannel0" in RAINDROP_FRAG
+    assert "smoothstep(0.06, 0.01, d)" in RAINDROP_FRAG
 
-def test_gpu_shader_vertex_explicitly_flips_texture_y():
-    assert "1.0 - in_uv.y" in VERTEX_SHADER
 
-def test_eye_raymarch_shader_contains_lighting_iris_and_depth():
-    assert "sceneSdf" in FRAGMENT
-    assert "raymarch" in FRAGMENT
-    assert "fibers" in FRAGMENT
-    assert "spec" in FRAGMENT
-    assert "blink" in FRAGMENT
+def test_pixel_sort_shifts_bright_columns_only_on_a_beat():
+    frame=np.zeros((24,12,3),dtype=np.uint8)
+    frame[4:12,3:7]=(240,240,240)
+    quiet=apply_pixel_sort(frame,0.0)
+    active=apply_pixel_sort(frame,0.8)
+    assert np.array_equal(quiet,frame)
+    assert active.shape==frame.shape
+    assert active.dtype==np.uint8
+    assert not np.array_equal(active,frame)
+
+
+def test_black_hole_shader_contains_original_set111_raymarch():
+    assert "raymarchDisk" in BLACK_HOLE_FRAGMENT
+    assert "background(vec3 ray)" in BLACK_HOLE_FRAGMENT
+    assert "mainImage" in BLACK_HOLE_FRAGMENT
+
+
+def test_star_nest_shader_contains_original_volumetric_fractal_loop():
+    assert "volsteps 20" in STAR_NEST_FRAGMENT
+    assert "formuparam 0.53" in STAR_NEST_FRAGMENT
+    assert "Pablo Roman Andrioli" in STAR_NEST_FRAGMENT

@@ -25,9 +25,9 @@ if root_text not in sys.path:
 
 def main():
     from core.engine import VisualEngine
-    from scenes.welcome import WelcomeScene
+    from scenes.source_adapters import ClownfishScene
     engine=VisualEngine(title="Phlox Visual Studio // V10.0 Glass Studio",fps=60)
-    engine.set_scene(WelcomeScene(engine))
+    engine.set_scene(ClownfishScene(engine))
     engine.run()
 
 if __name__=="__main__":
