@@ -87,7 +87,7 @@ class HeadlessEngineTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as folder:
             module_name = 'qa_hot_reload_probe'
             path = os.path.join(folder, module_name + '.py')
-            initial = 'from core.engine import Scene\\nclass ProbeScene(Scene):\\n    marker = 1\\n'
+            initial = 'from core.engine import Scene\nclass ProbeScene(Scene):\n    marker = 1\n'
             with open(path, 'w', encoding='utf-8') as handle:
                 handle.write(initial)
             sys.path.insert(0, folder)
@@ -98,7 +98,7 @@ class HeadlessEngineTests(unittest.TestCase):
                 scene = module.ProbeScene(engine)
                 engine.set_scene(scene)
                 self.assertTrue(engine.watch_scene_file(path, module_name, 'ProbeScene', poll_interval=0.05))
-                changed = 'from core.engine import Scene\\nclass ProbeScene(Scene):\\n    marker = 222\\n    updated_live = True\\n'
+                changed = 'from core.engine import Scene\nclass ProbeScene(Scene):\n    marker = 222\n    updated_live = True\n'
                 with open(path, 'w', encoding='utf-8') as handle:
                     handle.write(changed)
                 stat = os.stat(path)
