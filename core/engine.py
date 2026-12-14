@@ -710,16 +710,13 @@ class VisualEngine:
             self.apply_export_format(target)
         else:
             self.export_format=target
-        from scenes.master_showcase import MasterShowcase
+        from scenes.welcome import WelcomeScene
         from scenes.sahne_contour_reveal import ContourRevealScene
         from scenes.sahne_fraktal import FractalNatureScene
         from scenes.sahne_ascii_eye import ASCIIEyeScene
-        classes={"MasterShowcase":MasterShowcase,"ContourRevealScene":ContourRevealScene,"FractalNatureScene":FractalNatureScene,"ASCIIEyeScene":ASCIIEyeScene}
-        scene_class=classes.get(data.get("scene"),MasterShowcase)
-        if scene_class is MasterShowcase:
-            scene=scene_class(self,seed=data.get("seed"))
-        else:
-            scene=scene_class(self)
+        classes={"ContourRevealScene":ContourRevealScene,"FractalNatureScene":FractalNatureScene,"ASCIIEyeScene":ASCIIEyeScene,"WelcomeScene":WelcomeScene}
+        scene_class=classes.get(data.get("scene"),WelcomeScene)
+        scene=scene_class(self)
         self.theme_manager.select(self.settings.values.get("theme","CYBERPUNK"))
         self.set_scene(scene)
         image_path=data.get("image_path")
@@ -740,13 +737,21 @@ class VisualEngine:
                 self.studio_menu.tab=index[1]
                 self.studio_menu.scroll=0
                 return
+            if kind=="home":
+                from scenes.welcome import WelcomeScene
+                self.set_scene(WelcomeScene(self))
+                return
             if kind=="scene":
-                from scenes.master_showcase import MasterShowcase
                 from scenes.sahne_contour_reveal import ContourRevealScene
                 from scenes.sahne_fraktal import FractalNatureScene
                 from scenes.sahne_ascii_eye import ASCIIEyeScene
-                classes=(MasterShowcase,ContourRevealScene,FractalNatureScene,ASCIIEyeScene)
-                self.set_scene(classes[index[1]](self))
+                classes=(ContourRevealScene,FractalNatureScene,ASCIIEyeScene)
+                selected=classes[index[1]]
+                if scene is not None and type(scene) is selected:
+                    from scenes.welcome import WelcomeScene
+                    self.set_scene(WelcomeScene(self))
+                else:
+                    self.set_scene(selected(self))
                 return
             if kind=="theme":
                 from core.studio import StudioMenu
@@ -888,6 +893,7 @@ class VisualEngine:
                 dt = min(self.clock.tick(self.fps) / 1000.0, 0.05)
                 self.mouse_delta = (0.0, 0.0)
                 for event in pygame.event.get():
+                    event_consumed=False
                     if event.type == pygame.QUIT:
                         self.running = False
                     elif event.type == pygame.VIDEORESIZE and not self.borderless_preview:
@@ -913,26 +919,31 @@ class VisualEngine:
                     elif event.type == pygame.KEYDOWN and event.key == pygame.K_TAB:
                         self.studio_menu.toggle()
                     elif event.type == pygame.MOUSEWHEEL and self.studio_menu.open and self.studio_menu.rect.collidepoint(pygame.mouse.get_pos()):
+                        event_consumed=True
                         self.studio_menu.scroll_by(event.y)
-                    elif event.type == pygame.MOUSEBUTTONDOWN and event.button == 1 and self.studio_menu.open:
+                    elif event.type == pygame.MOUSEBUTTONDOWN and event.button == 1 and self.studio_menu.open and self.studio_menu.rect.collidepoint(event.pos):
+                        event_consumed=True
                         action=self.studio_menu.hit_test(event.pos)
                         if action is not None:
                             self._studio_action(action)
-                    elif event.type == pygame.MOUSEBUTTONDOWN and event.button == 3 and self.studio_menu.open and self.studio_menu.tab==4:
-                        action=self.studio_menu.hit_test(event.pos)
-                        if action is not None and action[0] in ("gallery_load","gallery_delete"):
-                            self._studio_action(("gallery_delete",action[1]))
+                    elif event.type == pygame.MOUSEBUTTONDOWN and event.button == 3 and self.studio_menu.open and self.studio_menu.rect.collidepoint(event.pos):
+                        event_consumed=True
+                        if self.studio_menu.tab==4:
+                            action=self.studio_menu.hit_test(event.pos)
+                            if action is not None and action[0] in ("gallery_load","gallery_delete"):
+                                self._studio_action(("gallery_delete",action[1]))
                     elif event.type == pygame.MOUSEBUTTONDOWN and event.button == 1:
                         self.mouse_dragging = True
                         self.mouse_position = (int(event.pos[0]*self.w/max(1,self.screen.get_width())),int(event.pos[1]*self.h/max(1,self.screen.get_height())))
                     elif event.type == pygame.MOUSEBUTTONUP and event.button == 1:
                         self.mouse_dragging = False
+                        event_consumed=bool(self.studio_menu.open and self.studio_menu.rect.collidepoint(event.pos))
                     elif event.type == pygame.MOUSEMOTION:
                         self.mouse_position = (int(event.pos[0]*self.w/max(1,self.screen.get_width())),int(event.pos[1]*self.h/max(1,self.screen.get_height())))
                         if self.mouse_dragging:
                             dx, dy = self.mouse_delta
                             self.mouse_delta = (dx + event.rel[0]*self.w/max(1,self.screen.get_width()), dy + event.rel[1]*self.h/max(1,self.screen.get_height()))
-                    if self.active_scene is not None:
+                    if self.active_scene is not None and not event_consumed:
                         if event.type!=pygame.KEYDOWN or event.key==pygame.K_F12:
                             if not (event.type==pygame.MOUSEWHEEL and self.studio_menu.open and self.studio_menu.rect.collidepoint(pygame.mouse.get_pos())):
                                 self.active_scene.handle_event(event)
