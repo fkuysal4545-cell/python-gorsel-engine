@@ -1,6 +1,6 @@
-# Python Görsel Engine V5.0
+# Python Görsel Engine V6.0 Studio Edition
 
-Modüler Python/Pygame creative-coding motoru. V5.0 vitrin sahnesi; loopback ses analizi, Windows medya HUD, isteğe bağlı ModernGL shader, sesli MP4 dışa aktarımı, medya efektleri, 3D tel kafes ve CPU SDF metaball katmanlarını bir araya getirir.
+Modüler Python/Pygame creative-coding motoru. V6.0 Studio Edition; loopback ses analizi, Windows medya HUD, isteğe bağlı ModernGL shader, sesli MP4 dışa aktarımı, medya efektleri, 3D tel kafes ve CPU SDF metaball katmanlarını bir araya getirir.
 
 ## Kurulum
 
@@ -31,6 +31,10 @@ Konsolsuz başlatmak için `baslat.bat` dosyasına çift tıkla.
 | Tuş | İşlev |
 |---|---|
 | F5 | Yeni seed |
+| TAB | Ekran içi Studio menüsü |
+| M | Otomatik müzik yönetmeni |
+| L | Kinetik söz HUD |
+| S | Paylaşılabilir JSON preset dışa aktar |
 | F9 | Feedback |
 | F10 | Wallpaper Engine yayın paketi üret (12 saniye yakalama) |
 | F11 | Kenarlıksız masaüstü önizleme |
@@ -65,6 +69,27 @@ python -m pytest -q
 ```
 
 GitHub Actions aynı headless CPU testlerini Python 3.12 üzerinde çalıştırır.
+
+## V6.0 Studio Edition
+
+- `audio/stem_separator.py`: gerçek zamanlı FFT çok bantlı enerji kontrol sinyalleri üretir. DRUMS/BASS/VOCALS/MELODY yaratıcı kontrol kanallarıdır; bu modül kaynak ayıran ML tabanlı gerçek stem separation değildir.
+- `audio/lyrics_hud.py`: LRC ayrıştırma, isteğe bağlı `syncedlyrics` araması ve kinetik parçacık tipografisi. Windows medya oturumundan playback position alınmadığı için senkronizasyon yaklaşık yerel saatle ilerler.
+- `core/presets.py`: JSON preset doğrulama, yükleme ve dışa aktarma. Üç örnek `presets/` klasöründedir; JSON dosyasını pencereye sürükleyip bırak.
+- `core/auto_director.py`: stem kanallarından kamera, glitch, tünel ve parçacık parametreleri üretir.
+- `effects/fractals.py` ve `scenes/sahne_fraktal.py`: L-system büyümesi ve düşük çözünürlüklü Mandelbulb kesiti.
+- `core/studio.py`: TAB menüsü, kalıcı `settings.json` ve PyInstaller `resource_path()`.
+- `build_exe.py`: Windows'ta `python build_exe.py` ile `dist/PythonVisualEngine.exe` üretir.
+
+## V6.0 kurulum ve derleme
+
+```powershell
+py -3.12 -m pip install -r requirements.txt
+py -3.12 -m pip install -r requirements-media.txt
+python -m scenes.master_showcase
+python build_exe.py
+```
+
+Stem kanalları çok bantlı FFT kontrol sinyalleridir; gerçek vokal/enstrüman ayırımı için ek bir ML modeli gerekir. Kinetik sözlerin Spotify playback timestamp'i ile kilitlenmesi medya sağlayıcısının konum API'sine bağlıdır. Paketlenmiş exe için ses, WinRT, OpenGL ve FFmpeg entegrasyonları hedef Windows makinede ayrıca doğrulanmalıdır.
 
 ## Kabul testi sınırları
 
