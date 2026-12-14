@@ -53,7 +53,11 @@ class StudioMenu:
         rows.append(("header","EKLENTİLER"))
         rows.extend(("plugin",plugin_id,name,bool(enabled)) for plugin_id,name,enabled in plugins)
         rows.append(("header","KAYIT VE DOSYALAR"))
-        rows.extend(("action",i,name) for i,name in enumerate(self.ACTIONS))
+        rows.extend((("action",0,self.ACTIONS[0]),))
+        rows.append(("action",1,"Temiz Kayıt: "+("AÇIK" if settings.get("clean_export",True) else "KAPALI")))
+        rows.append(("action",2,f"Süre / Kalite / FPS: {settings.get('duration','12s')} / {settings.get('quality','1080p')} / {settings.get('export_fps',60)}"))
+        rows.append(("action",3,self.ACTIONS[3]))
+        rows.append(("action",4,self.ACTIONS[4]))
         return rows
     def draw(self,surface,settings=None,plugins=None):
         if not self.open:return
