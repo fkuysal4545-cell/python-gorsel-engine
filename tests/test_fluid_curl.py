@@ -24,7 +24,9 @@ class AdvancedMathTests(unittest.TestCase):
         dvx_dx = (curl_noise_2d(points + dx, 1.2)[:, 0] - curl_noise_2d(points - dx, 1.2)[:, 0]) / (2 * epsilon)
         dvy_dy = (curl_noise_2d(points + dy, 1.2)[:, 1] - curl_noise_2d(points - dy, 1.2)[:, 1]) / (2 * epsilon)
         self.assertLess(float(np.max(np.abs(dvx_dx + dvy_dy))), 0.02)
-        self.assertTrue(np.isfinite(vorticity_2d(points, 1.2)).all())
+        measured_curl = (curl_noise_2d(points + dy, 1.2)[:, 0] - curl_noise_2d(points - dy, 1.2)[:, 0]) / (2 * epsilon)
+        measured_curl = -measured_curl + (curl_noise_2d(points + dx, 1.2)[:, 1] - curl_noise_2d(points - dx, 1.2)[:, 1]) / (2 * epsilon)
+        np.testing.assert_allclose(vorticity_2d(points, 1.2), measured_curl, atol=0.002, rtol=0.03)
 
     def test_mouse_force_modes_are_finite_and_vectorized(self):
         points = np.array([[0.0, 0.0], [10.0, 20.0], [100.0, 80.0]])
