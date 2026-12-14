@@ -31,6 +31,7 @@ def main():
     plugin_source=ROOT/"plugins"
     plugin_target=output.parent/"plugins"
     plugin_target.mkdir(parents=True,exist_ok=True)
+    (output.parent/"vault").mkdir(parents=True,exist_ok=True)
     if plugin_source.is_dir():
         for source in plugin_source.glob("*.py"):
             shutil.copy2(source,plugin_target/source.name)
