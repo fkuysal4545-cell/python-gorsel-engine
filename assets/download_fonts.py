@@ -28,7 +28,18 @@ def download_fonts(timeout=8):
                 data = response.read()
             if len(data) < 10000:
                 raise ValueError("font response was unexpectedly small")
-            target.write_bytes(data)
+            variable_path = FONT_DIR / (name.replace(".ttf", "-Variable.ttf"))
+            variable_path.write_bytes(data)
+            try:
+                from fontTools.ttLib import TTFont
+                from fontTools.varLib.instancer import instantiateVariableFont
+                font = TTFont(str(variable_path))
+                axes = {"wght": 500, "opsz": 14} if name.startswith("Inter") else {"wght": 400}
+                static_font = instantiateVariableFont(font, axes, inplace=True)
+                static_font.save(str(target))
+                variable_path.unlink(missing_ok=True)
+            except ImportError:
+                target.write_bytes(data)
             results[name] = target
         except Exception:
             results[name] = None
