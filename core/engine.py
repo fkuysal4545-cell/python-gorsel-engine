@@ -797,6 +797,8 @@ class VisualEngine:
                 warped=bass_shockwave(frame,self._shock_phase,max(0.15,float(self.stem_state.get("bass",0.0))))
                 pygame.surfarray.blit_array(surface,warped.transpose(1,0,2))
             except Exception as exc: self.hot_reload_error=f"Bass shockwave: {type(exc).__name__}: {exc}"
+        if effects.get("Sinematik VHS") or self._shock_phase>0.7:
+            self.post.apply_vhs_glitch(surface)
         if effects.get("Canlı Kod Paneli"):
             try:
                 if self.code_panel is None:
@@ -814,8 +816,7 @@ class VisualEngine:
                     self._start_media_metadata_worker()
                 self.lyrics_hud.enabled=True
                 self.lyrics_hud.update(dt,energy=float(self.stem_state.get("bass",0.0)),playback_seconds=self.media_hud.position if self.media_hud.available else None)
-                self.media_hud.draw(surface)
-                self.lyrics_hud.draw(surface,energy=float(self.stem_state.get("bass",0.0)))
+                self.media_hud.draw(surface,lyric=self.lyrics_hud.current)
             except Exception as exc: self.hot_reload_error=f"Lyrics HUD: {type(exc).__name__}: {exc}"
         elif self.lyrics_hud is not None: self.lyrics_hud.enabled=False
     def _load_gallery_entry(self,entry_id):
