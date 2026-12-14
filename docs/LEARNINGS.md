@@ -83,3 +83,14 @@
 - Each plugin is isolated behind exception handling: failed imports are reported in PluginManager.errors and runtime failures disable only the failing plugin. Plugins are trusted local Python code and can execute arbitrary code; only install plugins from sources you trust.
 - The PyInstaller build copies top-level plugin .py files beside dist/PhloxStudio.exe after packaging, keeping them outside the one-file executable so users can add plugins without rebuilding.
 - Headless tests cover plugin discovery, enable/update/draw lifecycle, import failure isolation and sidebar hit testing. Windows EXE launch and actual external plugin rendering still require acceptance testing on the target machine.
+
+
+## 2026-12-14 — V6.2 Frosted Glass Studio UI
+
+- StudioMenu is a four-tab panel (Scenes, Themes, Effects & Atmosphere, Export) with a downsample/upsample blur of the scene behind the panel, translucent dark acrylic tint, thin highlights and toggle geometry. Drawing and hit testing share row rectangles and a clipped content viewport.
+- ThemeManager now exposes ten named palettes. The selected theme persists in settings; Master Showcase consumes the full palette, while other scenes receive a restrained primary-color accent wash.
+- Atmosphere rendering includes ten modes: snow, cyber rain, Matrix rain, sparks, stars, fireflies/bokeh, god rays, sakura petals and timed lightning/storm. The overlay is rendered on the main Pygame thread.
+- Export format persists as landscape or portrait. Portrait preview uses a 540x960 window; export profiles map 720p/1080p/2K/4K to the selected aspect orientation. Wallpaper capture follows the same orientation.
+- F12 remains a scene-local capture path for Master Showcase and ASCII Eye; scenes without a local recorder use the engine-level VideoExporter so Contour Reveal and Fractal Nature can also be captured.
+- Keyboard event dispatch now reserves controls for TAB, SPACE, F10, F11, F12 and ESC; letter-based scene/effect toggles are no longer forwarded to scenes. Mouse wheel remains available for supported media zoom and panel scrolling.
+- CI adds headless checks for tab hit testing, theme registry, all atmosphere draw paths and portrait/landscape preview switching. Actual Windows window-manager scaling, acrylic appearance, GPU shader availability and full-resolution encoder performance still need local acceptance testing.
