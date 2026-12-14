@@ -36,6 +36,7 @@ def main():
         source=ROOT/folder
         if source.is_dir():
             command.extend(["--add-data",f"{source}{separator}{folder}"])
+    command.extend(sys.argv[1:])
     command.append(str(ROOT/"run_engine.py"))
     result=subprocess.run(command,cwd=ROOT)
     if result.returncode:
