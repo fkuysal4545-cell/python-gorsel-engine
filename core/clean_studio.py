@@ -174,6 +174,10 @@ class CleanStudio:
                 break
             try:
                 self.engine.update(dt)
+                native_size = self.engine.native_size
+                if native_size and self.content.get_size() != native_size:
+                    self.content = pygame.Surface(native_size)
+                    self.engine.surface = self.content
                 self.content.fill(BG)
                 self.engine.draw(self.content)
             except Exception as exc:
