@@ -13,6 +13,7 @@ from core.studio import StudioMenu
 from core.exporter import VideoExporter
 from core.media_loader import MediaLoader
 from audio.lyrics_hud import LyricsHUD
+from core.engine import PostProcessor
 
 
 class GalleryPerformanceTests(unittest.TestCase):
@@ -99,6 +100,20 @@ class GalleryPerformanceTests(unittest.TestCase):
             loader.draw(surface,target)
             self.assertIs(loader._render_cache_surface,first)
             self.assertEqual(loader.source_path,str(path.resolve()))
+
+    def test_bayer_and_vhs_effects_use_reusable_buffers(self):
+        processor=PostProcessor(64,48)
+        surface=pygame.Surface((64,48))
+        surface.fill((125,90,210))
+        palette=((0,0,0),(255,255,255),(120,90,210))
+        processor.apply_bayer_dither(surface,palette,24)
+        pixels=pygame.surfarray.array3d(surface)
+        colors={tuple(color) for color in pixels.reshape(-1,3)}
+        self.assertTrue(colors.issubset(set(palette)))
+        processor.trigger_glitch(2)
+        processor.update(1/60)
+        processor.apply_vhs_glitch(surface)
+        self.assertEqual(processor.vhs_buffer.shape,(64,48,3))
 
     def test_lyrics_hud_reuses_rendered_line(self):
         hud=LyricsHUD()
