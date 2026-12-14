@@ -1,7 +1,7 @@
 import numpy as np
 import pytest
 
-from effects.color_grading import THEMES, grade_rgb
+from effects.color_grading import THEMES, build_lut, grade_rgb
 from assets.download_fonts import FONTS
 
 def test_all_ten_color_grades_are_real_pixel_transforms():
@@ -13,6 +13,12 @@ def test_all_ten_color_grades_are_real_pixel_transforms():
         assert result.shape == source.shape
         assert result.dtype == np.uint8
         assert not np.array_equal(result, source)
+
+def test_theme_lut_is_a_cached_three_dimensional_cube():
+    cube = build_lut('MATRIX', 17, 1.0)
+    assert cube.shape == (17, 17, 17, 3)
+    assert cube.dtype == np.uint8
+    assert build_lut('MATRIX', 17, 1.0) is cube
 
 def test_grading_strength_zero_is_identity():
     source = np.random.default_rng(7).integers(0, 256, (8, 9, 3), dtype=np.uint8)
