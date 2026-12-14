@@ -16,7 +16,7 @@ ROOT = Path(__file__).resolve().parent.parent
 ORIGINALS = ROOT / "third_party" / "zel_deneme" / "originals"
 
 
-def _snow_background(width, height, seed):
+def _snow_background(width, height, seed, ascii_mode=False):
     rng = np.random.default_rng(seed)
     y, x = np.mgrid[0:height, 0:width]
     horizon = (y / max(1, height))[:, :, None]
@@ -27,7 +27,28 @@ def _snow_background(width, height, seed):
     rgb += (noise - 0.5) * 10.0
     stars = rng.random((height, width)) > 0.997
     rgb[stars] = (190, 205, 225)
-    return pygame.surfarray.make_surface(np.clip(rgb, 0, 255).astype(np.uint8).swapaxes(0, 1))
+    if not ascii_mode:
+        return pygame.surfarray.make_surface(np.clip(rgb, 0, 255).astype(np.uint8).swapaxes(0, 1))
+    source = pygame.surfarray.make_surface(np.clip(rgb, 0, 255).astype(np.uint8).swapaxes(0, 1))
+    cell_w, cell_h = 3, 4
+    cols, rows = width // cell_w, height // cell_h
+    small = pygame.transform.smoothscale(source, (cols, rows))
+    font = pygame.font.SysFont("consolas", 6, bold=True)
+    chars = " .:-=+*#%@"
+    cache = {ch: font.render(ch, True, (230, 238, 248)) for ch in chars}
+    canvas = pygame.Surface((width, height))
+    canvas.fill((4, 8, 17))
+    for row in range(rows):
+        for col in range(cols):
+            color = small.get_at((col, row))
+            lum = 0.299 * color.r + 0.587 * color.g + 0.114 * color.b
+            if lum < 12:
+                continue
+            index = min(len(chars) - 1, int(lum / 255.0 * len(chars)))
+            glyph = cache[chars[index]].copy()
+            glyph.fill((color.r, color.g, color.b), special_flags=pygame.BLEND_MULT)
+            canvas.blit(glyph, (col * cell_w, row * cell_h))
+    return canvas
 
 
 class _SourceFrameScene(Scene):
@@ -41,7 +62,7 @@ class _SourceFrameScene(Scene):
         self.time = 0.0
         self.rng = random.Random(seed)
         self.scene_height = 420
-        self.background = _snow_background(720, self.scene_height, seed)
+        self.background = _snow_background(720, self.scene_height, seed, ascii_mode=source_name == "1.py")
         self.scene_frame = pygame.Surface((720, self.scene_height)).convert()
         self.snow = [
             [self.rng.randrange(720), self.rng.randrange(self.scene_height),
@@ -123,6 +144,7 @@ class LastNightOfYearScene(_SourceFrameScene):
         except Exception:
             self.media_manager = None
         self.media_thread = None
+        self.media_stop = threading.Event()
         if self.media_manager is not None:
             self.media_thread = threading.Thread(target=self._watch_media, daemon=True)
             self.media_thread.start()
@@ -139,12 +161,16 @@ class LastNightOfYearScene(_SourceFrameScene):
     def _watch_media(self):
         loop = asyncio.new_event_loop()
         asyncio.set_event_loop(loop)
-        while True:
+        while not self.media_stop.is_set():
             try:
                 self.current_song = loop.run_until_complete(self._read_media())
             except Exception:
                 self.current_song = ""
-            time.sleep(2)
+            self.media_stop.wait(2.0)
+        loop.close()
+
+    def on_exit(self):
+        self.media_stop.set()
 
 
 class CyberCrawlerScene(Scene):
