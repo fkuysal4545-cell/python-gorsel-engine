@@ -44,7 +44,7 @@ class MasterShowcase(Scene):
         self.rain_density=0.0
         self.rain_drops=np.column_stack((np.random.uniform(0,engine.w,240),np.random.uniform(0,engine.h,240))).astype(np.float32)
         self._vocal_cooldown=0.0
-        self.audio=LoopbackCapture(self.onset,callback=self.stems.process)
+        self.audio=LoopbackCapture(self.onset,callback=self.stems.process,source="microphone" if engine.settings.values.get("audio_source")=="Mikrofon" else "system")
         self.exporter=None
         self.shader=ShaderPipeline()
         self.shader_enabled=self.shader.available
@@ -77,6 +77,12 @@ class MasterShowcase(Scene):
                 self.media_stop.wait(4.0)
         self.media_thread=threading.Thread(target=poll,name="media-hud",daemon=True)
         self.media_thread.start()
+
+    def set_audio_source(self,value):
+        self.audio.stop()
+        self.audio.source="microphone" if value=="Mikrofon" else "system"
+        if self.engine.running:
+            self.audio.start()
 
     def new_seed(self):
         self.seed=random.SystemRandom().randrange(2**32); self.seed_all()
