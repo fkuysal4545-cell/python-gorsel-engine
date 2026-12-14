@@ -31,13 +31,14 @@ class FluidCurlScene(Scene):
         self.shock_age = 10.0
         self.shock_speed = 520.0
         self.trail_surface = pygame.Surface((self.w, self.h)).convert()
-        self.trail_surface.fill((2, 3, 12))
+        self.trail_surface.fill((0, 0, 0))
         self.bloom_small = pygame.Surface((max(1, self.w // 4), max(1, self.h // 4))).convert()
         self.background = pygame.Surface((self.w, self.h)).convert()
         self._build_background()
         self._pixel_x = np.empty(self.count, dtype=np.int32)
         self._pixel_y = np.empty(self.count, dtype=np.int32)
         self._colors = np.empty((self.count, 3), dtype=np.uint8)
+        self._accum = np.zeros((self.w, self.h, 3), dtype=np.uint32)
         self._draw_font = pygame.font.SysFont("consolas", 18, bold=True)
         self._small_font = pygame.font.SysFont("consolas", 12)
         self._field_scale = 0.0032
@@ -55,8 +56,6 @@ class FluidCurlScene(Scene):
     def _launch_shockwave(self, center):
         self.shock_center = np.asarray(center, dtype=np.float64).copy()
         self.shock_age = 0.0
-        self.positions[:] = self.positions
-        self.velocities += shockwave_impulse(self.positions, self.shock_center, 0.0, width=24.0, strength=330.0).astype(np.float32)
 
     def handle_event(self, event):
         if event.type == pygame.MOUSEBUTTONDOWN:
@@ -124,17 +123,19 @@ class FluidCurlScene(Scene):
         self._pixel_x[:] = np.clip(self.positions[:, 0].astype(np.int32), 0, self.w - 1)
         self._pixel_y[:] = np.clip(self.positions[:, 1].astype(np.int32), 0, self.h - 1)
         pixels = pygame.surfarray.pixels3d(self.trail_surface)
-        pixels[:] = np.maximum(pixels.astype(np.float32) * 0.925, np.array([1.0, 1.0, 5.0])).astype(np.uint8)
-        np.add.at(pixels[:, :, 0], (self._pixel_x, self._pixel_y), self._colors[:, 0])
-        np.add.at(pixels[:, :, 1], (self._pixel_x, self._pixel_y), self._colors[:, 1])
-        np.add.at(pixels[:, :, 2], (self._pixel_x, self._pixel_y), self._colors[:, 2])
-        pixels[:] = np.minimum(pixels, 255)
+        pixels[:] = (pixels.astype(np.float32) * 0.925).astype(np.uint8)
+        self._accum.fill(0)
+        np.add.at(self._accum[:, :, 0], (self._pixel_x, self._pixel_y), self._colors[:, 0].astype(np.uint16) // 5)
+        np.add.at(self._accum[:, :, 1], (self._pixel_x, self._pixel_y), self._colors[:, 1].astype(np.uint16) // 5)
+        np.add.at(self._accum[:, :, 2], (self._pixel_x, self._pixel_y), self._colors[:, 2].astype(np.uint16) // 5)
+        pixels[:] = np.minimum(pixels.astype(np.uint16) + self._accum, 255).astype(np.uint8)
         del pixels
 
     def draw(self, surface):
         self._color_particles()
         self._rasterize_particles()
-        surface.blit(self.trail_surface, (0, 0))
+        surface.blit(self.background, (0, 0))
+        surface.blit(self.trail_surface, (0, 0), special_flags=pygame.BLEND_ADD)
         pygame.transform.smoothscale(self.trail_surface, self.bloom_small.get_size(), self.bloom_small)
         bloom = pygame.transform.smoothscale(self.bloom_small, (self.w, self.h))
         surface.blit(bloom, (0, 0), special_flags=pygame.BLEND_ADD)
