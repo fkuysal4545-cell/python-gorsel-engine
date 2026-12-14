@@ -314,7 +314,7 @@ class VisualEngine:
         self.settings = SettingsStore()
         self.fps = int(fps)
         self.export_format = self.settings.values.get('export_format','landscape')
-        if self.export_format == 'portrait': width,height=540,960
+        if self.export_format == 'portrait' and width>=800 and height>=600: width,height=540,960
         self.w = int(width)
         self.h = int(height)
         self.screen = pygame.display.set_mode((self.w, self.h))
