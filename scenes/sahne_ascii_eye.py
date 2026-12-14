@@ -22,6 +22,7 @@ class ASCIIEyeScene(Scene):
         self.blink_phase="idle"
         self.next_blink=2.2
         self.blink_duration=0.24
+        self.blink_progress=0.0
         self.inverted=False
         self.invert_mix=0.0
         self.pupil=np.zeros(2,dtype=np.float32)
@@ -41,15 +42,19 @@ class ASCIIEyeScene(Scene):
         self.next_blink-=dt
         if self.next_blink<=0 and self.blink_phase=="idle":
             self.blink_phase="closing"
+            self.blink_progress=0.0
             self.blink=0.0
         if self.blink_phase=="closing":
-            self.blink=min(1.0,self.blink+dt/self.blink_duration*2.0)
-            if self.blink>=1.0:
+            self.blink_progress=min(1.0,self.blink_progress+dt/self.blink_duration)
+            self.blink=float(smoothstep(0.0,1.0,self.blink_progress))
+            if self.blink_progress>=1.0:
                 self.blink_phase="opening"
+                self.blink_progress=0.0
                 self.inverted=not self.inverted
         elif self.blink_phase=="opening":
-            self.blink=max(0.0,self.blink-dt/self.blink_duration*2.0)
-            if self.blink<=0.0:
+            self.blink_progress=min(1.0,self.blink_progress+dt/self.blink_duration)
+            self.blink=1.0-float(smoothstep(0.0,1.0,self.blink_progress))
+            if self.blink_progress>=1.0:
                 self.blink_phase="idle"
                 self.next_blink=2.8+2.8*(.5+.5*math.sin(self.time*.37))
         target=1.0 if self.inverted else 0.0
@@ -58,7 +63,7 @@ class ASCIIEyeScene(Scene):
     def _luminance(self):
         x,y=self._grid_x,self._grid_y
         lid_open=1.0-self.blink
-        half_height=(.23+.77*lid_open)*np.sqrt(np.maximum(0.0,1.0-x*x))
+        half_height=(.002+.78*lid_open)*np.sqrt(np.maximum(0.0,1.0-x*x))
         aperture=np.abs(y)<=half_height
         sx=x*.96
         sy=y*1.55
@@ -86,7 +91,8 @@ class ASCIIEyeScene(Scene):
         value*=np.where(aperture,1.0,.72)
         value=np.clip(value,0,1)
         inverted=np.clip(1.0-value*.96,0,1)
-        return value*(1.0-self.invert_mix)+inverted*self.invert_mix
+        mixed=value*(1.0-self.invert_mix)+inverted*self.invert_mix
+        return np.where(ir<.145,mixed*(1.0-self.invert_mix),mixed)
 
     def draw(self,surface):
         surface.fill((8,3,2))
@@ -96,7 +102,9 @@ class ASCIIEyeScene(Scene):
         y0=(surface.get_height()-self.rows*line_height)//2
         for row in range(self.rows):
             line="".join(ASCII_RAMP[index] for index in indices[:,row])
-            glyph=self.font.render(line,True,(220,154,67))
+            shade=int(np.clip(np.mean(luminance[:,row]),0,1)*(len(AMBER_PALETTE)-1))
+            color=tuple(int(channel) for channel in AMBER_PALETTE[shade])
+            glyph=self.font.render(line,True,color)
             surface.blit(glyph,((surface.get_width()-glyph.get_width())//2,y0+row*line_height))
         if self.invert_mix>.03:
             overlay=pygame.Surface(surface.get_size(),pygame.SRCALPHA)
