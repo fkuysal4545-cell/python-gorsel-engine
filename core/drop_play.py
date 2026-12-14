@@ -167,6 +167,7 @@ class ModuleAdapter:
         self.originals = (pygame.display.set_mode, pygame.display.flip, pygame.display.update, pygame.display.get_surface, pygame.display.set_caption)
         self.original_load = pygame.image.load
         self.original_open = builtins.open
+        self.original_path_open = Path.open
         pygame.display.set_mode = self.capture_set_mode
         pygame.display.flip = lambda *a, **k: None
         pygame.display.update = lambda *a, **k: None
@@ -174,6 +175,7 @@ class ModuleAdapter:
         pygame.display.set_caption = lambda *a, **k: None
         pygame.image.load = lambda filename, *a, **k: self.original_load(resolve_image(filename, self.image_path), *a, **k)
         builtins.open = lambda file, *a, **k: self.original_open(resolve_image(file, self.image_path), *a, **k)
+        Path.open = lambda path_obj, *a, **k: self.original_path_open(Path(resolve_image(path_obj, self.image_path)), *a, **k)
         try:
             name = "drop_play_" + uuid.uuid4().hex
             spec = importlib.util.spec_from_file_location(name, self.path)
@@ -185,20 +187,15 @@ class ModuleAdapter:
                     if key in vars(self.module):
                         setattr(self.module, key, self.image_path)
         finally:
-            self.restore_import_environment()
+            self.restore_display_hooks()
         if not any(callable(getattr(self.module, n, None)) for n in ("grid", "render_frame", "draw")):
             raise TypeError("grid/paint, render_frame veya draw arayüzü bulunamadı.")
 
-    def restore_import_environment(self):
+    def restore_display_hooks(self):
         pygame.display.set_mode, pygame.display.flip, pygame.display.update, pygame.display.get_surface, pygame.display.set_caption = self.originals
         pygame.image.load = self.original_load
         builtins.open = self.original_open
-        os.chdir(self.cwd)
-        sys.path[:] = self.old_path
-        if self.old_image_env is None:
-            os.environ.pop("PHLOX_IMAGE_PATH", None)
-        else:
-            os.environ["PHLOX_IMAGE_PATH"] = self.old_image_env
+        Path.open = self.original_path_open
 
     def capture_set_mode(self, size, *args, **kwargs):
         self.legacy_surface = pygame.Surface((int(size[0]), int(size[1])), pygame.SRCALPHA, 32)
@@ -227,7 +224,8 @@ class ModuleAdapter:
         surface.blit(pygame.transform.smoothscale(frame, surface.get_size()), (0, 0))
 
     def close(self):
-        pass
+        os.chdir(self.cwd)
+        sys.path[:] = self.old_path
 
 
 class DropPlayEngine:
