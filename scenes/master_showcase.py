@@ -52,6 +52,7 @@ class MasterShowcase(Scene):
         self.dither=False; self.glitch=False; self.vhs=False; self.feedback=False
         self.rotation=0.0; self.mouse_speed=0.0; self.audio_energy=0.0
         self.font=pygame.font.Font(None,22); self.small=pygame.font.Font(None,17)
+        self._hud_cache={}
         self.count=900
         self.positions=np.column_stack((np.random.uniform(0,engine.w,self.count),np.random.uniform(0,engine.h,self.count))).astype(np.float32)
         self.velocities=np.random.normal(0,20,(self.count,2)).astype(np.float32)
@@ -66,6 +67,17 @@ class MasterShowcase(Scene):
         self.faces=[(0,1,2,3),(4,7,6,5),(0,4,5,1),(1,5,6,2),(2,6,7,3),(3,7,4,0)]
         self.mesh_colors=[(30,95,130),(30,95,130),(20,155,190),(20,155,190),(55,115,190),(55,115,190)]
         self.media_thread=None; self.media_stop=threading.Event()
+
+    def _hud_text(self,font,text,color):
+        key=(font.get_height(),str(text),tuple(color))
+        image=self._hud_cache.get(key)
+        if image is None:
+            image=font.render(str(text),True,color)
+            self._hud_cache[key]=image
+            if len(self._hud_cache)>64:
+                self._hud_cache.clear()
+                self._hud_cache[key]=image
+        return image
 
     def on_resize(self,width,height):
         self.positions[:,0]%=max(1,width)
@@ -227,22 +239,22 @@ class MasterShowcase(Scene):
             pygame.draw.line(surface,c["primary"],center,(int(center[0]+math.cos(a)*r),int(center[1]+math.sin(a)*r)),2)
         clean=(self.recording or getattr(self.engine,"clean_capture",False)) and self.engine.settings.values.get("clean_export",True)
         if not clean:
-            surface.blit(self.font.render("PHLOX VISUAL STUDIO",True,c["accent"]),(24,20))
+            surface.blit(self._hud_text(self.font,"PHLOX VISUAL STUDIO",c["accent"]),(24,20))
         audio_label="LIVE" if self.audio.snapshot()["available"] else "AUDIO FALLBACK"
         if not clean:
-            surface.blit(self.small.render(f"SEED {self.seed}  FPS {self.engine.clock.get_fps():.0f}  THEME {self.theme.names[self.theme.index]}  AUDIO {audio_label}",True,c["primary"]),(24,50))
+            surface.blit(self._hud_text(self.small,f"SEED {self.seed}  FPS {self.engine.clock.get_fps():.0f}  THEME {self.theme.names[self.theme.index]}  AUDIO {audio_label}",c["primary"]),(24,50))
         if not clean:
-            surface.blit(self.small.render(f"TAB CONTROL DECK  ·  MOUSE TO SELECT SCENES, THEMES AND EFFECTS",True,c["accent"]),(24,74))
+            surface.blit(self._hud_text(self.small,"TAB CONTROL DECK  ·  MOUSE TO SELECT SCENES, THEMES AND EFFECTS",c["accent"]),(24,74))
         if not clean:
             for i,line in enumerate(("3D wireframe core / raymarched SDF metaballs / spatial hash","loopback spectral flux / Windows media session / modulator","GPU CRT shader / drag-drop media / ASCII snow optics")):
-                surface.blit(self.small.render(line,True,c["secondary"]),(24,surface.get_height()-76+i*18))
+                surface.blit(self._hud_text(self.small,line,c["secondary"]),(24,surface.get_height()-76+i*18))
         if self.media_loader.frames:
             self.media_loader.draw(surface,pygame.Rect(surface.get_width()-300,92,276,170),zoom=self.engine.settings.values.get("image_zoom",1.0),fit_mode=self.engine.settings.values.get("fit_mode","Fit"))
         if not clean:
             self.media.draw(surface,self.small)
             self.lyrics.draw(surface,self.font,max(self.stem_state.values()) if self.stem_state else 0.0)
         if self.engine.settings.values.get("watermark",True) and not clean:
-            mark=self.small.render("Engine by Phlox",True,(125,165,185))
+            mark=self._hud_text(self.small,"Engine by Phlox",(125,165,185))
             mark.set_alpha(125)
             surface.blit(mark,(surface.get_width()-mark.get_width()-18,surface.get_height()-26))
         if self.feedback: self.engine.post.apply_feedback(surface,True)
