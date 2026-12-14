@@ -318,8 +318,14 @@ class VisualEngine:
             width,height=(540,960) if self.export_format=='portrait' else (960,540)
         self.w = int(width)
         self.h = int(height)
-        self.screen = pygame.display.set_mode((self.w, self.h))
-        pygame.display.set_caption('Phlox Visual Studio // V6.2')
+        try:
+            self.screen = pygame.display.set_mode((self.w, self.h), pygame.DOUBLEBUF)
+        except pygame.error:
+            self.screen = pygame.display.set_mode((self.w, self.h))
+        self.scene_surface = pygame.Surface((self.w, self.h)).convert()
+        self._present_surface = pygame.Surface((self.w, self.h)).convert()
+        self._gallery_frame = None
+        pygame.display.set_caption('Phlox Visual Studio // V6.3')
         try:
             from PIL import Image
             with Image.open(resource_path('assets/phlox_icon.ico')) as icon_image:
@@ -356,6 +362,9 @@ class VisualEngine:
         self._hot_reload_elapsed = 0.0
         self.hot_reload_error = None
         self.wallpaper_publisher = WallpaperPublisher()
+        from core.gallery import GalleryVault
+        self.gallery = GalleryVault()
+        self.gallery_entries = self.gallery.snapshot()
         self.borderless_preview = False
         self._windowed_size = (self.w, self.h)
         self._publisher_font = pygame.font.Font(None, 22)
@@ -496,8 +505,11 @@ class VisualEngine:
         self.settings.values["export_format"]=value
         if self.borderless_preview:self.toggle_borderless_preview()
         width,height=(540,960) if value=="portrait" else (960,540)
-        self.screen=pygame.display.set_mode((width,height))
+        try:self.screen=pygame.display.set_mode((width,height),pygame.DOUBLEBUF)
+        except pygame.error:self.screen=pygame.display.set_mode((width,height))
         self.w,self.h=width,height
+        self.scene_surface=pygame.Surface((width,height)).convert()
+        self._present_surface=pygame.Surface((width,height)).convert()
         self._windowed_size=(width,height)
         self.renderer=Renderer3D(width,height)
         self.post=PostProcessor(width,height)
@@ -513,17 +525,17 @@ class VisualEngine:
             info = pygame.display.Info()
             width = int(info.current_w or self.w)
             height = int(info.current_h or self.h)
-            self.screen = pygame.display.set_mode((width, height), pygame.NOFRAME)
-            self.w, self.h = width, height
+            try:self.screen = pygame.display.set_mode((width, height), pygame.NOFRAME | pygame.DOUBLEBUF)
+            except pygame.error:self.screen = pygame.display.set_mode((width, height), pygame.NOFRAME)
+            self._present_surface=pygame.Surface((width,height)).convert()
             self.borderless_preview = True
         else:
             width, height = self._windowed_size
-            self.screen = pygame.display.set_mode((width, height))
-            self.w, self.h = width, height
+            try:self.screen = pygame.display.set_mode((width, height), pygame.DOUBLEBUF)
+            except pygame.error:self.screen = pygame.display.set_mode((width, height))
+            self._present_surface=pygame.Surface((width,height)).convert()
             self.borderless_preview = False
-        self.renderer = Renderer3D(self.w, self.h)
-        self.post = PostProcessor(self.w, self.h)
-        pygame.display.set_caption('Phlox Visual Studio // V6.0')
+        pygame.display.set_caption('Phlox Visual Studio // V6.3')
         if self.active_scene is not None:
             callback = getattr(self.active_scene, "on_resize", None)
             if callable(callback):
@@ -651,6 +663,40 @@ class VisualEngine:
                 pygame.draw.line(overlay,(155,190,225,90),(x,y),(x-3,y+12),1)
         surface.blit(overlay,(0,0))
 
+    def _load_gallery_entry(self,entry_id):
+        data=self.gallery.load(entry_id)
+        saved=data.get("settings",{})
+        if isinstance(saved,dict):
+            self.settings.values.update(saved)
+            effects=dict(SettingsStore.DEFAULTS["effects"])
+            effects.update(saved.get("effects",{}) if isinstance(saved.get("effects"),dict) else {})
+            self.settings.values["effects"]=effects
+        self.export_format=self.settings.values.get("export_format","landscape")
+        target="portrait" if self.export_format=="portrait" else "landscape"
+        if target!=("portrait" if self.h>self.w else "landscape"):
+            self.apply_export_format(target)
+        from scenes.master_showcase import MasterShowcase
+        from scenes.sahne_contour_reveal import ContourRevealScene
+        from scenes.sahne_fraktal import FractalNatureScene
+        from scenes.sahne_ascii_eye import ASCIIEyeScene
+        classes={"MasterShowcase":MasterShowcase,"ContourRevealScene":ContourRevealScene,"FractalNatureScene":FractalNatureScene,"ASCIIEyeScene":ASCIIEyeScene}
+        scene_class=classes.get(data.get("scene"),MasterShowcase)
+        if scene_class is MasterShowcase:
+            scene=scene_class(self,seed=data.get("seed"))
+        else:
+            scene=scene_class(self)
+        self.theme_manager.select(self.settings.values.get("theme","CYBERPUNK"))
+        self.set_scene(scene)
+        image_path=data.get("image_path")
+        loader=getattr(scene,"media_loader",None)
+        if image_path and loader is not None and os.path.isfile(image_path):
+            try:loader.load(image_path)
+            except Exception as exc:self.gallery_error=str(exc)
+        self._sync_sidebar_effects()
+        self.settings.save()
+        self.studio_menu.tab=0
+        return scene
+
     def _studio_action(self, index):
         scene=self.active_scene
         if isinstance(index,tuple):
@@ -713,6 +759,25 @@ class VisualEngine:
                 if action=="file":self._studio_action(0)
                 elif action=="mp4":pygame.event.post(pygame.event.Event(pygame.KEYDOWN,{"key":pygame.K_F12,"unicode":"","mod":0}))
                 elif action=="wallpaper":self._start_wallpaper_capture()
+                elif action=="gallery_save":
+                    if scene is not None:
+                        try:
+                            frame=self._gallery_frame if self._gallery_frame is not None else self.scene_surface
+                            self.gallery.save(scene,frame,self.settings.values)
+                            self.gallery_entries=self.gallery.snapshot()
+                            self.studio_menu.scroll=0
+                            self.gallery_error=None
+                        except Exception as exc:self.gallery_error=str(exc)
+                return
+            if kind=="gallery_delete":
+                try:
+                    self.gallery.delete(index[1])
+                    self.gallery_entries=self.gallery.snapshot()
+                    self.gallery_error=None
+                except Exception as exc:self.gallery_error=str(exc)
+                return
+            if kind=="gallery_load":
+                self._load_gallery_entry(index[1])
                 return
 
         if index==0:
