@@ -178,7 +178,7 @@ class StudioMenu:
                 elif row[0] in ("effect","plugin"):
                     self._draw_switch(surface,rect,row[1] if row[0]=="effect" else row[2],row[2] if row[0]=="effect" else row[3])
                 elif row[0]=="atmosphere":
-                    active=row[3]
+                    active=row[2]
                     pygame.draw.rect(surface,(24,44,64,190) if not active else (20,103,119,200),rect.inflate(-4,-5),border_radius=8)
                     surface.blit(self.small.render(row[1],True,(235,247,252)),(rect.x+10,rect.y+9))
                     pygame.draw.circle(surface,(105,239,225) if active else (75,100,119),(rect.right-17,rect.centery),5)
