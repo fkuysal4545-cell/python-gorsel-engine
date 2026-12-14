@@ -215,7 +215,7 @@ class MasterShowcase(Scene):
         for i in range(12):
             a=self.rotation+i*math.tau/12
             pygame.draw.line(surface,c["primary"],center,(int(center[0]+math.cos(a)*r),int(center[1]+math.sin(a)*r)),2)
-        clean=self.recording and self.engine.settings.values.get("clean_export",True)
+        clean=(self.recording or getattr(self.engine,"clean_capture",False)) and self.engine.settings.values.get("clean_export",True)
         if not clean:
             surface.blit(self.font.render("PHLOX VISUAL STUDIO",True,c["accent"]),(24,20))
         audio_label="LIVE" if self.audio.snapshot()["available"] else "AUDIO FALLBACK"
