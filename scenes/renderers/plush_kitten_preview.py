@@ -22,7 +22,7 @@ import numpy as np, cv2, math, sys, os, re, subprocess, argparse
 from PIL import Image, ImageDraw, ImageFont
 
 FPS, DUR = 60, 18.0
-CW, CH, C, R = 5, 9, 72, 39
+CW, CH, C, R = 10, 18, 72, 39
 W, H = C * CW, R * CH                  # art area 720 x 702
 FW, FH = 720, 1280
 SS = 2                                 # ray samples per cell side
