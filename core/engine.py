@@ -13,6 +13,7 @@ from core.studio import resource_path
 from core.timeline import Timeline
 from core.wallpaper_publisher import WallpaperPublisher
 from core.studio import SettingsStore, StudioMenu
+from core.plugin_loader import PluginManager
 
 BAYER_4X4 = (
     np.array([
@@ -355,6 +356,8 @@ class VisualEngine:
         self._publisher_font = pygame.font.Font(None, 22)
         self.settings = SettingsStore()
         self.studio_menu = StudioMenu()
+        self.plugin_manager = PluginManager(self)
+        self._atmosphere_time = 0.0
         self.stem_state = {}
 
     def set_scene(self, scene):
@@ -369,6 +372,7 @@ class VisualEngine:
         self._configure_hot_reload(scene)
         if self.active_scene is not None:
             self.active_scene.on_enter()
+        self._sync_sidebar_effects()
 
     def _configure_hot_reload(self, scene):
         self._watched_scene_module = None
@@ -475,6 +479,7 @@ class VisualEngine:
             if getattr(self.active_scene, "glitch_enabled", False):
                 auto_chance = float(getattr(self.active_scene, "glitch_auto_chance", 0.025))
         self.post.update(dt, auto_chance=auto_chance)
+        self.plugin_manager.update(dt)
         return steps
 
     def toggle_borderless_preview(self):
@@ -515,8 +520,94 @@ class VisualEngine:
         self.wallpaper_publisher.duration=float(duration)
         return self.wallpaper_publisher.start(scene_name,manual=manual)
 
+
+    def _sync_sidebar_effects(self):
+        effects=self.settings.values.setdefault("effects",{})
+        scene=self.active_scene
+        if scene is None:return
+        scene.vhs=bool(effects.get("VHS Glitch",False))
+        scene.dither=bool(effects.get("Bayer Dithering",False))
+        scene.glitch=bool(effects.get("VHS Glitch",False))
+        scene.feedback=bool(effects.get("Ping-Pong Tünel",False))
+        if hasattr(scene,"shader_enabled"):
+            scene.shader_enabled=bool(effects.get("GPU Shader",False)) and bool(getattr(scene,"shader",None) and scene.shader.available)
+        if hasattr(scene,"media_loader"):
+            scene.media_loader.set_effects(ascii_mode=bool(effects.get("ASCII Modu",False)))
+        if hasattr(scene,"director"):scene.director.enabled=bool(effects.get("Otomatik Yönetmen",False))
+        if hasattr(scene,"lyrics"):scene.lyrics.enabled=bool(effects.get("Kinetik Şarkı Sözleri",False))
+        self.settings.values["watermark"]=bool(effects.get("Engine by Phlox Filigranı",True))
+
+    def _draw_atmosphere(self,surface,dt):
+        mode=self.settings.values.get("atmosphere","Kapalı")
+        if mode=="Kapalı":return
+        self._atmosphere_time+=dt
+        width,height=surface.get_size()
+        overlay=pygame.Surface((width,height),pygame.SRCALPHA)
+        rng=random.Random(int(self._atmosphere_time*17))
+        if mode=="Loş Kar":
+            for _ in range(max(30,width*height//18000)):
+                x=rng.randrange(width);y=(rng.randrange(height)+int(self._atmosphere_time*22))%height
+                pygame.draw.circle(overlay,(185,215,235,rng.randrange(35,100)),(x,y),rng.choice((1,1,2)))
+        elif mode in ("Siberpunk Yağmur","Matrix Yağmuru"):
+            color=(60,210,230,95) if mode=="Siberpunk Yağmur" else (55,255,115,105)
+            for _ in range(max(35,width*height//14000)):
+                x=rng.randrange(width);y=(rng.randrange(height)+int(self._atmosphere_time*260))%height
+                pygame.draw.line(overlay,color,(x,y),(x-2,y+12),1)
+        elif mode=="Ateş Kıvılcımları":
+            for _ in range(max(25,width*height//20000)):
+                x=rng.randrange(width);y=height-((rng.randrange(height)+int(self._atmosphere_time*95))%height)
+                pygame.draw.circle(overlay,(255,rng.randrange(90,210),45,rng.randrange(55,150)),(x,y),rng.choice((1,2,3)))
+        elif mode=="Kozmik Yıldızlar":
+            for _ in range(max(45,width*height//12000)):
+                x=rng.randrange(width);y=rng.randrange(height)
+                pygame.draw.circle(overlay,(130,165,255,rng.randrange(35,125)),(x,y),rng.choice((1,1,2)))
+        surface.blit(overlay,(0,0))
+
     def _studio_action(self, index):
         scene=self.active_scene
+        if isinstance(index,tuple):
+            kind=index[0]
+            if kind=="scene":
+                from scenes.master_showcase import MasterShowcase
+                from scenes.sahne_contour_reveal import ContourRevealScene
+                from scenes.sahne_fraktal import FractalNatureScene
+                from scenes.sahne_ascii_eye import ASCIIEyeScene
+                classes=(MasterShowcase,ContourRevealScene,FractalNatureScene,ASCIIEyeScene)
+                self.set_scene(classes[index[1]](self))
+                return
+            if kind=="effect":
+                effects=self.settings.values.setdefault("effects",{})
+                effects[index[1]]=not bool(effects.get(index[1],False))
+                self._sync_sidebar_effects()
+                self.settings.save()
+                return
+            if kind=="plugin":
+                plugin=self.plugin_manager.plugins.get(index[1])
+                if plugin is not None:self.plugin_manager.set_enabled(index[1],not plugin.enabled)
+                return
+            if kind=="atmosphere":
+                choices=StudioMenu.ATMOSPHERES
+                current=self.settings.values.get("atmosphere","Kapalı")
+                self.settings.values["atmosphere"]=choices[(choices.index(current)+1)%len(choices)] if current in choices else choices[0]
+                self.settings.save()
+                return
+            if kind=="action":
+                action=index[1]
+                if action==0:self._studio_action(0)
+                elif action==1:
+                    self.settings.values["clean_export"]=not self.settings.values.get("clean_export",True)
+                    self.settings.save()
+                elif action==2:
+                    durations=("12s","20s","30s","60s","Manuel")
+                    qualities=("720p","1080p","2K","4K")
+                    self.settings.values["duration"]=durations[(durations.index(self.settings.values.get("duration","12s"))+1)%len(durations)]
+                    self.settings.values["quality"]=qualities[(qualities.index(self.settings.values.get("quality","1080p"))+1)%len(qualities)]
+                    self.settings.values["export_fps"]=30 if self.settings.values.get("export_fps",60)==60 else 60
+                    self.settings.save()
+                elif action==3:pygame.event.post(pygame.event.Event(pygame.KEYDOWN,{"key":pygame.K_F12,"unicode":"","mod":0}))
+                elif action==4:self._start_wallpaper_capture()
+                return
+
         if index==0:
             try:
                 import tkinter as tk
@@ -606,6 +697,8 @@ class VisualEngine:
                         self.toggle_borderless_preview()
                     elif event.type == pygame.KEYDOWN and event.key == pygame.K_TAB:
                         self.studio_menu.toggle()
+                    elif event.type == pygame.MOUSEWHEEL and self.studio_menu.open and self.studio_menu.rect.collidepoint(pygame.mouse.get_pos()):
+                        self.studio_menu.scroll_by(event.y)
                     elif event.type == pygame.MOUSEBUTTONDOWN and event.button == 1 and self.studio_menu.open:
                         action=self.studio_menu.hit_test(event.pos)
                         if action is not None:
@@ -636,8 +729,13 @@ class VisualEngine:
                         percent=min(99,int(exporter.frames/max(1,target*exporter.fps)*100)) if target else 0
                         label=self._publisher_font.render(f'Rendering: {percent:02d}%',True,(100,245,220))
                         self.screen.blit(label,(self.w-label.get_width()-18,18))
+                self.plugin_manager.draw(self.screen)
+                self._draw_atmosphere(self.screen,dt)
+                effects=self.settings.values.get("effects",{})
+                if effects.get("CRT Çizgileri",False):self.post.apply_crt(self.screen)
+                if effects.get("Ping-Pong Tünel",False):self.post.apply_feedback(self.screen,True)
                 self.wallpaper_publisher.capture(self.screen,dt)
-                self.studio_menu.draw(self.screen)
+                self.studio_menu.draw(self.screen,self.settings.values,self.plugin_manager.snapshot())
                 if self.feedback_enabled:
                     self.post.apply_feedback(self.screen, enabled=True)
                 publish_state = self.wallpaper_publisher.poll()
