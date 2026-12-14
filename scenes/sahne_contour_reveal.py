@@ -23,8 +23,6 @@ class ContourRevealScene(Scene):
     def handle_event(self,event):
         if event.type==pygame.DROPFILE:
             self.load_image(event.file)
-        elif event.type==pygame.KEYDOWN and event.key==pygame.K_r:
-            self.reveal.timeline.reset()
 
     def update(self,dt):
         self.reveal.update(dt)
