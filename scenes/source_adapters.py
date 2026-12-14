@@ -102,6 +102,20 @@ def _blit_rgb(surface, frame, nearest=False):
     surface.blit(rendered, ((target_w - size[0]) // 2, (target_h - size[1]) // 2))
 
 
+def window_to_native(engine, position, native_size):
+    window_w, window_h = engine.screen.get_size()
+    native_w, native_h = native_size
+    scale = min(window_w / max(1, native_w), window_h / max(1, native_h))
+    offset_x = (window_w - native_w * scale) * 0.5
+    offset_y = (window_h - native_h * scale) * 0.5
+    x = (float(position[0]) - offset_x) / max(scale, 1e-9)
+    y = (float(position[1]) - offset_y) / max(scale, 1e-9)
+    return (
+        min(max(x, 0.0), float(native_w - 1)),
+        min(max(y, 0.0), float(native_h - 1)),
+    )
+
+
 class ClownfishScene(Scene):
     embedded_code_panel = True
     native_size = (1080, 1920)
@@ -143,9 +157,7 @@ class CrimsonEyeSourceScene(Scene):
 
     def handle_event(self, event):
         if event.type == pygame.MOUSEMOTION:
-            sx, sy = self.engine.screen.get_size()
-            self.mx = float(event.pos[0]) * self.module.W / max(1, sx)
-            self.my = float(event.pos[1]) * self.module.H / max(1, sy)
+            self.mx, self.my = window_to_native(self.engine, event.pos, self.native_size)
             self.speed = float(np.hypot(self.mx - self.previous[0], self.my - self.previous[1])) * 60.0
             self.previous = (self.mx, self.my)
         elif event.type == pygame.MOUSEBUTTONDOWN and event.button == 1:

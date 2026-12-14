@@ -438,8 +438,7 @@ class VisualEngine:
         native_size = getattr(scene, "native_size", None) if scene is not None else None
         if native_size:
             desired_format = "portrait" if int(native_size[1]) > int(native_size[0]) else "landscape"
-            if desired_format != self.export_format:
-                self.apply_export_format(desired_format)
+            self.apply_export_format(desired_format)
             self._set_scene_native_size(native_size)
         else:
             base_size = (540, 960) if self.export_format == "portrait" else (960, 540)
@@ -565,13 +564,21 @@ class VisualEngine:
 
     def apply_export_format(self,value):
         value="portrait" if value in ("portrait","Dikey 9:16 Reels-TikTok") else "landscape"
-        if value==self.export_format:return
+        width,height=(540,960) if value=="portrait" else (960,540)
+        if value==self.export_format:
+            if not self.borderless_preview and self.screen.get_size()!=(width,height):
+                try:self.screen=pygame.display.set_mode((width,height),pygame.RESIZABLE|pygame.DOUBLEBUF)
+                except pygame.error:self.screen=pygame.display.set_mode((width,height),pygame.RESIZABLE)
+                self._windowed_size=(width,height)
+                self._present_surface=pygame.Surface((width,height)).convert()
+            native_size=getattr(self.active_scene,"native_size",None) if self.active_scene is not None else None
+            if native_size:self._set_scene_native_size(native_size)
+            return value
         self.export_format=value
         self.settings.values["export_format"]=value
         if self.borderless_preview:self.toggle_borderless_preview()
-        width,height=(540,960) if value=="portrait" else (960,540)
-        try:self.screen=pygame.display.set_mode((width,height),pygame.DOUBLEBUF)
-        except pygame.error:self.screen=pygame.display.set_mode((width,height))
+        try:self.screen=pygame.display.set_mode((width,height),pygame.RESIZABLE|pygame.DOUBLEBUF)
+        except pygame.error:self.screen=pygame.display.set_mode((width,height),pygame.RESIZABLE)
         self.w,self.h=width,height
         self.scene_surface=pygame.Surface((width,height)).convert()
         self._present_surface=pygame.Surface((width,height)).convert()

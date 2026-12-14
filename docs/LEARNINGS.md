@@ -171,3 +171,5 @@
 - GPU rain glass now uses the GLSL path with reusable texture/framebuffer targets. If ModernGL is unavailable, it leaves the frame unchanged; no CPU imitation is substituted.
 - V10.0 source audit intentionally removes prior generated scene modules from the selectable scene list. The scene registry is restricted to verified source adapters and the two attributed Shadertoy shaders.
 - Performance remains unbenchmarked on the target Windows/RTX laptop. Native source dimensions, CPU ray marching and GPU readback can materially affect frame rate; 60 FPS is not guaranteed by the CI tests.
+
+- The supplied rain shader's reversed `smoothstep(0.06, 0.01, d)` edge order is undefined in GLSL. The shader uses the mathematically equivalent defined form `1.0 - smoothstep(0.01, 0.06, d)`; this is a correctness fix, not a replacement visual algorithm.

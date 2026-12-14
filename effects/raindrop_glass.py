@@ -20,7 +20,7 @@ vec2 rainLayer(vec2 p, float t, float scale) {
     float y = -sin(t * 2.0 + n * 6.28) * 0.35;
     vec2 dropPos = (gv - vec2(x, y)) / a;
     float d = length(dropPos);
-    float drop = smoothstep(0.06, 0.01, d);
+    float drop = 1.0 - smoothstep(0.01, 0.06, d);
     return dropPos * drop * 0.18;
 }
 

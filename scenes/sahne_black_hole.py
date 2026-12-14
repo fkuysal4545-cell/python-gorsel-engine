@@ -4,6 +4,7 @@ from pathlib import Path
 
 import numpy as np
 import pygame
+from scenes.source_adapters import window_to_native
 from PIL import Image
 from core.engine import Scene
 
@@ -84,7 +85,8 @@ class BlackHoleScene(Scene):
 
     def handle_event(self, event):
         if event.type == pygame.MOUSEMOTION:
-            self.mouse = (float(event.pos[0]), float(self.engine.h - event.pos[1]))
+            self.mouse = window_to_native(self.engine, event.pos, self.native_size)
+            self.mouse = (self.mouse[0], float(self.native_size[1] - self.mouse[1]))
 
     def draw(self, surface):
         if not self.available:

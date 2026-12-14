@@ -9,7 +9,7 @@ from scenes.sahne_star_nest import STAR_NEST_FRAGMENT
 def test_rain_glass_is_the_glsl_lens_distortion_path():
     assert "vec2 rainLayer" in RAINDROP_FRAG
     assert "texture(iChannel0" in RAINDROP_FRAG
-    assert "smoothstep(0.06, 0.01, d)" in RAINDROP_FRAG
+    assert "1.0 - smoothstep(0.01, 0.06, d)" in RAINDROP_FRAG
 
 
 def test_pixel_sort_shifts_bright_columns_only_on_a_beat():
