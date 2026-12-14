@@ -9,6 +9,7 @@ from PIL import Image
 from core.color_lut import apply_lut, build_channel_luts
 from core.engine import VisualEngine
 from core.studio import SettingsStore, StudioMenu
+from scenes.sahne_black_hole import BlackHoleScene
 
 
 def test_channel_luts_are_cached_256_entry_uint8_tables():
@@ -62,3 +63,15 @@ def test_photo_file_loads_without_an_active_scene(tmp_path):
     assert engine.image_surface is not None
     assert engine.image_surface.get_size() == (engine.w, engine.h)
     pygame.quit()
+
+
+
+def test_black_hole_channel_texture_is_deterministic_numpy_noise():
+    first = BlackHoleScene._noise_texture_array(seed=111, size=128)
+    second = BlackHoleScene._noise_texture_array(seed=111, size=128)
+    assert first.shape == (128, 128, 3)
+    assert first.dtype == np.uint8
+    assert np.array_equal(first, second)
+    assert int(first.min()) < 100
+    assert int(first.max()) > 150
+    assert float(first.std()) > 10.0
