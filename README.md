@@ -18,7 +18,7 @@ Tek tıkla kurulum ve EXE derlemesi için `KUR_VE_EXE_YAP.bat` dosyasına çift 
 
 | Tuş / hareket | İşlev |
 |---|---|
-| TAB | Dört sekmeli kontrol panelini aç / kapat |
+| TAB | Beş sekmeli kontrol panelini aç / kapat |
 | SPACE | Zaman çizelgesini duraklat / sürdür |
 | F10 | Wallpaper Engine paketini başlat / bitir |
 | F11 | Kenarlıksız tam ekran önizlemesi |
@@ -29,7 +29,7 @@ Tek tıkla kurulum ve EXE derlemesi için `KUR_VE_EXE_YAP.bat` dosyasına çift 
 
 Sahne, tema, efekt, atmosfer ve kayıt tercihleri için harf kısayolu gerekmez; TAB panelindeki sekmeler ve anahtarlar kullanılır.
 
-## Dört sekmeli Frosted Glass kontrol paneli
+## Beş sekmeli Frosted Glass kontrol paneli
 
 - **Sahneler:** Master Showcase, Contour Reveal, Fraktal Doğa, ASCII Eye ve plugins/ klasöründeki eklentiler.
 - **Temalar:** Cyberpunk Neon, Gothic Noir, Matrix Terminal, Amber CRT, Vaporwave Sunset, Arctic Frost, Blood Moon, Retro GameBoy, Solar Flare ve Midnight Synth.
@@ -45,7 +45,7 @@ Panel, sahne görüntüsünün düşük çözünürlükte küçültülüp yenide
 - Pencere başlığı `Phlox Visual Studio // V6.3` olarak ayarlanır.
 - core/gallery.py sahne önizlemesini thumb.png ve tüm sahne ayarlarını scene.json olarak vault/<kayıt>/ içine yazar. EXE derlemesi PhloxStudio.exe yanında vault/ klasörünü oluşturur.
 - Çok boyutlu neon geometrik ICO, `assets/generate_icon.py` tarafından Pillow ile oluşturulur ve `assets/phlox_icon.ico` olarak kaydedilir.
-- Pencere ikonu Pygame'e yüklenir; TAB panelinde dört sekmeli buzlu cam kontrol arayüzü ve açılıp kapanabilen Engine by Phlox imzası bulunur.
+- Pencere ikonu Pygame'e yüklenir; TAB panelinde beş sekmeli buzlu cam kontrol arayüzü ve açılıp kapanabilen Engine by Phlox imzası bulunur.
 - `core/ffmpeg_utils.py`, önce `imageio_ffmpeg.get_ffmpeg_exe()`, sonra PATH FFmpeg yolunu dener.
 - `run_engine.py`, konsolsuz PyInstaller modunda stdout/stderr None ise güvenli stream sağlar.
 - `build_exe.py`, `PhloxStudio.exe` üretir ve pygame, numpy, OpenCV, soundcard, WinRT, ModernGL, imageio-ffmpeg ve syncedlyrics verilerini toplamayı dener.
@@ -61,7 +61,7 @@ Panel, sahne görüntüsünün düşük çözünürlükte küçültülüp yenide
 
 ## Kayıt ayarları
 
-TAB > Kayıt & Dışa Aktar sekmesinde kadraj, temiz kayıt, 12/20/30/60 saniye veya Manuel süre, 720p/1080p/2K/4K kalite ve 30/60 FPS seçilir. Yatay önizleme 960x540, dikey kadraj seçildiğinde uygulama önizleme penceresi 540x960 boyutuna geçer; MP4 ve Wallpaper Engine çıktısı seçilen yönü korur. Ayarlar `settings.json` içine kaydedilir. Temiz kayıt açıkken Master Showcase HUD, FPS ve kod açıklama panelini dışa aktarılan görüntüden çıkarır. Süreli MP4 kayıtları hedef kare sayısına ulaşınca otomatik kapanır.
+TAB > Kayıt & Dışa Aktar sekmesinde kadraj, temiz kayıt, 12/20/30/60 saniye veya Manuel süre, 720p/1080p/2K/4K kalite ve 30/60 FPS seçilir. Canlı sahne yatayda 960x540, dikeyde 540x960 mantıksal çözünürlükte işlenir; F11 tam ekranda bu yüzey ekrana ölçeklenir. Kayıt seçilen çözünürlüğe yükseltilir.  MP4 ve Wallpaper Engine çıktısı seçilen yönü korur. Ayarlar `settings.json` içine kaydedilir. Temiz kayıt açıkken Master Showcase HUD, FPS ve kod açıklama panelini dışa aktarılan görüntüden çıkarır. Süreli MP4 kayıtları hedef kare sayısına ulaşınca otomatik kapanır.
 
 Not: Manuel MP4 kaydı F12 ile başlatılıp tekrar F12 ile bitirilir. Sistem sesi loopback kaydı desteklenen Windows ses cihazına bağlıdır.
 
