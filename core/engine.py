@@ -314,7 +314,8 @@ class VisualEngine:
         self.settings = SettingsStore()
         self.fps = int(fps)
         self.export_format = self.settings.values.get('export_format','landscape')
-        if self.export_format == 'portrait' and width>=800 and height>=600: width,height=540,960
+        if width>=800 and height>=600:
+            width,height=(540,960) if self.export_format=='portrait' else (960,540)
         self.w = int(width)
         self.h = int(height)
         self.screen = pygame.display.set_mode((self.w, self.h))
@@ -494,7 +495,7 @@ class VisualEngine:
         self.export_format=value
         self.settings.values["export_format"]=value
         if self.borderless_preview:self.toggle_borderless_preview()
-        width,height=(540,960) if value=="portrait" else (960,640)
+        width,height=(540,960) if value=="portrait" else (960,540)
         self.screen=pygame.display.set_mode((width,height))
         self.w,self.h=width,height
         self._windowed_size=(width,height)
@@ -861,7 +862,13 @@ class VisualEngine:
                 if effects.get("CRT Çizgileri",False) and not is_master:self.post.apply_crt(self.screen)
                 if effects.get("Ping-Pong Tünel",False) and not is_master:self.post.apply_feedback(self.screen,True)
                 if self.global_exporter is not None:
-                    try:self.global_exporter.write(self.screen)
+                    try:
+                        self.global_exporter.write(self.screen)
+                        duration=self.settings.values.get("duration","12s")
+                        target={"12s":12,"20s":20,"30s":30,"60s":60}.get(duration,0)
+                        if target and self.global_exporter.frames>=target*self.global_exporter.fps:
+                            self.global_exporter.close()
+                            self.global_exporter=None
                     except Exception as exc:
                         try:self.global_exporter.close()
                         except Exception:pass
