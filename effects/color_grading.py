@@ -1,3 +1,4 @@
+from functools import lru_cache
 import numpy as np
 
 THEMES = {
@@ -13,12 +14,9 @@ THEMES = {
     "MIDNIGHT_SYNTH": ((10, 8, 30), (100, 90, 255), (235, 150, 255), 1.18, 1.0),
 }
 
-def grade_rgb(rgb, theme="CYBERPUNK", strength=1.0):
-    source = np.asarray(rgb, dtype=np.float32)
-    if source.ndim < 3 or source.shape[-1] < 3:
-        raise ValueError("RGB image must have at least three channels")
+def _grade_formula(rgb, theme, strength):
     shadow, mid, highlight, contrast, saturation = THEMES.get(str(theme).upper(), THEMES["CYBERPUNK"])
-    original = np.clip(source[..., :3], 0, 255)
+    original = np.clip(np.asarray(rgb, dtype=np.float32)[..., :3], 0, 255)
     lum = original[..., 0] * 0.2126 + original[..., 1] * 0.7152 + original[..., 2] * 0.0722
     normalized = lum / 255.0
     tonal = np.clip((normalized - 0.5) * contrast + 0.5, 0.0, 1.0)
@@ -30,7 +28,43 @@ def grade_rgb(rgb, theme="CYBERPUNK", strength=1.0):
     chroma = (original - lum[..., None]) * saturation
     graded = palette * 0.62 + graded_luma * 0.38 + chroma * 0.48
     amount = float(np.clip(strength, 0.0, 1.0))
-    return np.clip(original * (1.0 - amount) + graded * amount, 0, 255).astype(np.uint8)
+    return np.clip(original * (1.0 - amount) + graded * amount, 0, 255)
+
+@lru_cache(maxsize=20)
+def build_lut(theme="CYBERPUNK", size=33, strength=1.0):
+    size = max(2, int(size))
+    axis = np.linspace(0.0, 255.0, size, dtype=np.float32)
+    red, green, blue = np.meshgrid(axis, axis, axis, indexing="ij")
+    cube = np.stack((red, green, blue), axis=-1)
+    return _grade_formula(cube, theme, float(strength)).astype(np.uint8)
+
+def grade_rgb(rgb, theme="CYBERPUNK", strength=1.0):
+    source = np.asarray(rgb)
+    if source.ndim < 3 or source.shape[-1] < 3:
+        raise ValueError("RGB image must have at least three channels")
+    if float(strength) <= 0.0:
+        return np.clip(source[..., :3], 0, 255).astype(np.uint8, copy=True)
+    size = 33
+    lut = build_lut(str(theme).upper(), size, float(np.clip(strength, 0.0, 1.0)))
+    coords = np.clip(source[..., :3].astype(np.float32) / 255.0 * (size - 1), 0.0, size - 1)
+    low = np.floor(coords).astype(np.int16)
+    high = np.minimum(low + 1, size - 1)
+    frac = coords - low
+    r0,g0,b0 = low[...,0],low[...,1],low[...,2]
+    r1,g1,b1 = high[...,0],high[...,1],high[...,2]
+    fr,fg,fb = frac[...,0:1],frac[...,1:2],frac[...,2:3]
+    c000=lut[r0,g0,b0].astype(np.float32)
+    c001=lut[r0,g0,b1].astype(np.float32)
+    c010=lut[r0,g1,b0].astype(np.float32)
+    c011=lut[r0,g1,b1].astype(np.float32)
+    c100=lut[r1,g0,b0].astype(np.float32)
+    c101=lut[r1,g0,b1].astype(np.float32)
+    c110=lut[r1,g1,b0].astype(np.float32)
+    c111=lut[r1,g1,b1].astype(np.float32)
+    low_plane=(c000*(1-fb)+c001*fb)*(1-fg)+(c010*(1-fb)+c011*fb)*fg
+    high_plane=(c100*(1-fb)+c101*fb)*(1-fg)+(c110*(1-fb)+c111*fb)*fg
+    result=low_plane*(1-fr)+high_plane*fr
+    return np.clip(result,0,255).astype(np.uint8)
 
 def grade_surface(surface, theme, strength=1.0):
     import pygame
