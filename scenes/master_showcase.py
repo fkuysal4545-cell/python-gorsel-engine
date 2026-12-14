@@ -232,6 +232,7 @@ class MasterShowcase(Scene):
         if self.engine.settings.values.get('effects',{}).get('CRT Çizgileri',False): self.engine.post.apply_crt(surface)
         if self.shader_enabled and self.shader.available: self.shader.apply(surface)
         self.engine._draw_atmosphere(surface,self.engine.last_frame_dt)
+        self.engine.plugin_manager.draw(surface)
         if self.recording and self.exporter:
             try:
                 self.exporter.write(surface)
