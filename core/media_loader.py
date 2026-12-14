@@ -19,6 +19,7 @@ class MediaLoader:
         self.source_path = None
         self._render_cache_key = None
         self._render_cache_surface = None
+        self._scanline_cache = {}
 
     def load(self, path):
         p = Path(path)
@@ -111,8 +112,11 @@ class MediaLoader:
                 px, py = int(x*surface.get_width()), int(y*surface.get_height())
                 surface.set_at((px, py), (180, 205, 235))
         if self.post_enabled:
-            overlay=pygame.Surface(target.size,pygame.SRCALPHA)
-            for y in range(0,target.height,4):
-                pygame.draw.line(overlay,(0,0,0,38),(0,y),(target.width,y))
+            overlay=self._scanline_cache.get(target.size)
+            if overlay is None:
+                overlay=pygame.Surface(target.size,pygame.SRCALPHA)
+                for y in range(0,target.height,4):
+                    pygame.draw.line(overlay,(0,0,0,38),(0,y),(target.width,y))
+                self._scanline_cache[target.size]=overlay
             surface.blit(overlay,target.topleft)
         return True
