@@ -751,6 +751,7 @@ class VisualEngine:
         from scenes.experimental_sources import (
             ASCIIKaleidoscopeScene, LastNightOfYearScene,
         )
+        from scenes.neon_contour_sketch import NeonContourSketchScene
         from scenes.sahne_black_hole import BlackHoleScene
         from scenes.sahne_star_nest import StarNestScene
         classes={
@@ -764,10 +765,13 @@ class VisualEngine:
             "OceanDrive1986SourceScene":OceanDrive1986SourceScene,
             "TwoOfUsScene":TwoOfUsScene,
             "ASCIIKaleidoscopeScene":ASCIIKaleidoscopeScene,
-            "LastNightOfYearScene":LastNightOfYearScene,\n            "NeonContourSketchScene":NeonContourSketchScene,
+            "LastNightOfYearScene":LastNightOfYearScene,
             "NeonContourSketchScene":NeonContourSketchScene,
         }
         scene_class=classes.get(data.get("scene"))
+        if scene_class is None:
+            self.set_scene(None)
+            return None
         scene=scene_class(self)
         self.theme_manager.select(self.settings.values.get("theme","CYBERPUNK"))
         self.set_scene(scene)
@@ -837,13 +841,14 @@ class VisualEngine:
                 from scenes.experimental_sources import (
                     ASCIIKaleidoscopeScene, LastNightOfYearScene,
                 )
+                from scenes.neon_contour_sketch import NeonContourSketchScene
                 from scenes.sahne_black_hole import BlackHoleScene
                 from scenes.sahne_star_nest import StarNestScene
                 classes=(
                     ClownfishScene, CrimsonEyeSourceScene, BlackHoleScene, StarNestScene,
                     ChristmasCatMusicBoxScene, ASCIIHeart30LanguagesScene,
                     PlushKitten3DScene, OceanDrive1986SourceScene, TwoOfUsScene,
-                    ASCIIKaleidoscopeScene, LastNightOfYearScene, CyberCrawlerScene,
+                    ASCIIKaleidoscopeScene, LastNightOfYearScene, NeonContourSketchScene,
                 )
                 selected=classes[index[1]]
                 if scene is not None and type(scene) is selected:
@@ -941,7 +946,7 @@ class VisualEngine:
                 OceanDrive1986SourceScene, TwoOfUsScene,
             )
             from scenes.experimental_sources import (
-                ASCIIKaleidoscopeScene, LastNightOfYearScene, CyberCrawlerScene,
+                ASCIIKaleidoscopeScene, LastNightOfYearScene, NeonContourSketchScene,
             )
             from scenes.sahne_black_hole import BlackHoleScene
             from scenes.sahne_star_nest import StarNestScene
@@ -949,7 +954,7 @@ class VisualEngine:
                 ClownfishScene, CrimsonEyeSourceScene, BlackHoleScene, StarNestScene,
                 ChristmasCatMusicBoxScene, ASCIIHeart30LanguagesScene,
                 PlushKitten3DScene, OceanDrive1986SourceScene, TwoOfUsScene,
-                ASCIIKaleidoscopeScene, LastNightOfYearScene, CyberCrawlerScene,
+                ASCIIKaleidoscopeScene, LastNightOfYearScene, NeonContourSketchScene,
             ]
             current=type(scene)
             position=next((i for i,item in enumerate(scenes) if item is current),-1)
