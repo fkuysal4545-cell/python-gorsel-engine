@@ -1,5 +1,9 @@
+import importlib
+import inspect
 import math
+import os
 import random
+import sys
 
 import numpy as np
 import pygame
@@ -188,6 +192,48 @@ class PostProcessor:
         self.glitch_bands = []
         self.glitch_band_y = 0
         self.bayer_tiled = np.tile(BAYER_4X4, (self.w // 4 + 1, self.h // 4 + 1))[:self.w, :self.h]
+        self.feedback_buffers = [pygame.Surface((self.w, self.h)).convert() for _ in range(2)]
+        for buffer in self.feedback_buffers:
+            buffer.fill((0, 0, 0))
+        self.feedback_index = 0
+        self.feedback_valid = False
+        self.feedback_zoom = 1.01
+        self.feedback_decay = 0.92
+        self.feedback_rotation = 0.12
+
+    def clear_feedback(self):
+        for buffer in self.feedback_buffers:
+            buffer.fill((0, 0, 0))
+        self.feedback_index = 0
+        self.feedback_valid = False
+
+    def apply_feedback(self, surface, enabled=True, zoom=None, decay=None, rotation=None):
+        if not enabled:
+            self.clear_feedback()
+            return surface
+        zoom = self.feedback_zoom if zoom is None else float(zoom)
+        decay = self.feedback_decay if decay is None else float(decay)
+        rotation = self.feedback_rotation if rotation is None else float(rotation)
+        if not math.isfinite(zoom) or zoom <= 0.0:
+            raise ValueError("feedback zoom must be positive and finite")
+        if not math.isfinite(decay) or not 0.0 <= decay <= 1.0:
+            raise ValueError("feedback decay must be between zero and one")
+        if not math.isfinite(rotation):
+            raise ValueError("feedback rotation must be finite")
+        previous = self.feedback_buffers[self.feedback_index]
+        target_index = 1 - self.feedback_index
+        target = self.feedback_buffers[target_index]
+        target.fill((0, 0, 0))
+        if self.feedback_valid and decay > 0.0:
+            transformed = pygame.transform.rotozoom(previous, rotation, zoom)
+            transformed.set_alpha(round(decay * 255))
+            rect = transformed.get_rect(center=(self.w // 2, self.h // 2))
+            target.blit(transformed, rect)
+        target.blit(surface, (0, 0))
+        surface.blit(target, (0, 0))
+        self.feedback_index = target_index
+        self.feedback_valid = True
+        return surface
 
     def update(self, dt, auto_chance=0.0):
         if self.glitch_timer > 0:
@@ -283,13 +329,89 @@ class VisualEngine:
         self.mouse_dragging = False
         self.mouse_delta = (0.0, 0.0)
         self.mouse_sensitivity = 0.008
+        self.feedback_enabled = False
+        self._watched_scene_module = None
+        self._watched_scene_class_name = None
+        self._watched_scene_path = None
+        self._watched_scene_mtime_ns = None
+        self._hot_reload_poll_interval = 0.5
+        self._hot_reload_elapsed = 0.0
+        self.hot_reload_error = None
 
     def set_scene(self, scene):
         if self.active_scene is not None:
             self.active_scene.on_exit()
         self.active_scene = scene
+        self._configure_hot_reload(scene)
         if self.active_scene is not None:
             self.active_scene.on_enter()
+
+    def _configure_hot_reload(self, scene):
+        self._watched_scene_module = None
+        self._watched_scene_class_name = None
+        self._watched_scene_path = None
+        self._watched_scene_mtime_ns = None
+        if scene is None:
+            return False
+        module_name = type(scene).__module__
+        if module_name == "__main__" or module_name not in sys.modules:
+            return False
+        module = sys.modules[module_name]
+        try:
+            path = inspect.getsourcefile(type(scene)) or getattr(module, "__file__", None)
+            if not path or not os.path.isfile(path):
+                return False
+            self._watched_scene_module = module
+            self._watched_scene_class_name = type(scene).__name__
+            self._watched_scene_path = os.path.abspath(path)
+            self._watched_scene_mtime_ns = os.stat(path).st_mtime_ns
+            return True
+        except (OSError, TypeError):
+            self._watched_scene_module = None
+            self._watched_scene_class_name = None
+            self._watched_scene_path = None
+            self._watched_scene_mtime_ns = None
+            return False
+
+    def watch_scene_file(self, path, module_name, class_name, poll_interval=0.5):
+        path = os.path.abspath(os.fspath(path))
+        if not os.path.isfile(path):
+            raise FileNotFoundError(path)
+        if module_name not in sys.modules:
+            raise ValueError("module_name must already be imported and present in sys.modules")
+        if not hasattr(sys.modules[module_name], class_name):
+            raise AttributeError(f"{class_name} was not found in {module_name}")
+        self._watched_scene_module = sys.modules[module_name]
+        self._watched_scene_class_name = str(class_name)
+        self._watched_scene_path = path
+        self._watched_scene_mtime_ns = os.stat(path).st_mtime_ns
+        self._hot_reload_poll_interval = max(0.05, float(poll_interval))
+        self._hot_reload_elapsed = 0.0
+        return True
+
+    def _check_hot_reload(self, force=False):
+        if self._watched_scene_path is None or self._watched_scene_module is None:
+            return False
+        try:
+            current_mtime = os.stat(self._watched_scene_path).st_mtime_ns
+            if not force and current_mtime == self._watched_scene_mtime_ns:
+                return False
+            module = importlib.reload(self._watched_scene_module)
+            replacement = getattr(module, self._watched_scene_class_name)
+            if not isinstance(replacement, type) or not issubclass(replacement, Scene):
+                raise TypeError("reloaded scene class must inherit from Scene")
+            if self.active_scene is not None and type(self.active_scene).__name__ == self._watched_scene_class_name:
+                self.active_scene.__class__ = replacement
+                callback = getattr(self.active_scene, "on_hot_reload", None)
+                if callable(callback):
+                    callback()
+            self._watched_scene_module = module
+            self._watched_scene_mtime_ns = current_mtime
+            self.hot_reload_error = None
+            return True
+        except Exception as exc:
+            self.hot_reload_error = f"{type(exc).__name__}: {exc}"
+            return False
 
     def step(self, frame_dt):
         dt = min(max(float(frame_dt), 0.0), 0.05)
@@ -307,6 +429,10 @@ class VisualEngine:
             self.accumulator = min(self.accumulator, self.fixed_step)
         self.last_substep_count = steps
         self.interpolation_alpha = self.accumulator / self.fixed_step
+        self._hot_reload_elapsed += dt
+        if self._hot_reload_elapsed >= self._hot_reload_poll_interval:
+            self._hot_reload_elapsed = 0.0
+            self._check_hot_reload()
         auto_chance = 0.0
         if self.active_scene is not None:
             if getattr(self.active_scene, "glitch_enabled", False):
@@ -325,6 +451,9 @@ class VisualEngine:
                         self.running = False
                     elif event.type == pygame.KEYDOWN and event.key == pygame.K_ESCAPE:
                         self.running = False
+                    elif event.type == pygame.KEYDOWN and event.key == pygame.K_f:
+                        self.feedback_enabled = not self.feedback_enabled
+                        self.post.clear_feedback()
                     elif event.type == pygame.MOUSEBUTTONDOWN and event.button == 1:
                         self.mouse_dragging = True
                         self.mouse_position = event.pos
@@ -342,6 +471,8 @@ class VisualEngine:
                     self.active_scene.draw(self.screen)
                 else:
                     self.screen.fill((0, 0, 0))
+                if self.feedback_enabled:
+                    self.post.apply_feedback(self.screen, enabled=True)
                 pygame.display.flip()
                 self.frame_count += 1
         finally:
