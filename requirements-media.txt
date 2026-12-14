@@ -1,7 +1,0 @@
-soundcard>=0.4.3
-moderngl>=5.10
-opencv-python-headless>=4.9
-syncedlyrics>=1.0.1
-pyinstaller>=6.0
-winrt-Windows.Media.Control
-winrt-Windows.Foundation
