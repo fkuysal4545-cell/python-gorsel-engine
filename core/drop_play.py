@@ -93,7 +93,11 @@ def pygame_worker(path, image_path, frames, events, stop):
         pg.event.get = get_events
         pg.quit = lambda: None
         pg.display.quit = lambda: None
-        runpy.run_path(path, run_name="__main__")
+        namespace = {"__name__": "__main__", "__file__": str(Path(path).resolve())}
+        if image_path:
+            namespace.update({key: str(image_path) for key in IMAGE_GLOBALS})
+        source = Path(path).read_text(encoding="utf-8-sig")
+        exec(compile(source, path, "exec"), namespace)
     except BaseException:
         try:
             frames.put_nowait(("error", traceback.format_exc()))
@@ -186,7 +190,12 @@ class ModuleAdapter:
                 for key in IMAGE_GLOBALS:
                     if key in vars(self.module):
                         setattr(self.module, key, self.image_path)
-        finally:
+        except BaseException:
+            self.restore_display_hooks()
+            os.chdir(self.cwd)
+            sys.path[:] = self.old_path
+            raise
+        else:
             self.restore_display_hooks()
         if not any(callable(getattr(self.module, n, None)) for n in ("grid", "render_frame", "draw")):
             raise TypeError("grid/paint, render_frame veya draw arayüzü bulunamadı.")
