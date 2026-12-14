@@ -35,7 +35,8 @@ def test_gpu_shader_vertex_explicitly_flips_texture_y():
     assert "1.0 - in_uv.y" in VERTEX_SHADER
 
 def test_eye_raymarch_shader_contains_lighting_iris_and_depth():
-    assert "sphere_hit" in FRAGMENT
+    assert "sceneSdf" in FRAGMENT
+    assert "raymarch" in FRAGMENT
     assert "fibers" in FRAGMENT
     assert "spec" in FRAGMENT
     assert "blink" in FRAGMENT
