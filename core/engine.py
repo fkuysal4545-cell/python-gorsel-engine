@@ -601,8 +601,10 @@ class VisualEngine:
                     qualities=("720p","1080p","2K","4K")
                     current_duration=self.settings.values.get("duration","12s")
                     current_quality=self.settings.values.get("quality","1080p")
-                    self.settings.values["duration"]=durations[(durations.index(current_duration) if current_duration in durations else -1)+1 if current_duration not in durations else (durations.index(current_duration)+1)%len(durations)]
-                    self.settings.values["quality"]=qualities[(qualities.index(current_quality)+1)%len(qualities) if current_quality in qualities else 0]
+                    duration_index=durations.index(current_duration) if current_duration in durations else -1
+                    quality_index=qualities.index(current_quality) if current_quality in qualities else -1
+                    self.settings.values["duration"]=durations[(duration_index+1)%len(durations)]
+                    self.settings.values["quality"]=qualities[(quality_index+1)%len(qualities)]
                     self.settings.values["export_fps"]=30 if self.settings.values.get("export_fps",60)==60 else 60
                     self.settings.save()
                 elif action==3:pygame.event.post(pygame.event.Event(pygame.KEYDOWN,{"key":pygame.K_F12,"unicode":"","mod":0}))
