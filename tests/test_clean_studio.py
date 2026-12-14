@@ -90,22 +90,34 @@ def test_launcher_and_ui_expose_v131_features():
 
 
 
-def test_missing_winrt_imports_receive_safe_dummy_modules(tmp_path):
+def test_missing_winrt_imports_receive_safe_dummy_modules(tmp_path, monkeypatch):
     import asyncio
+    import importlib.util
     import sys
-    source = "from winrt.windows.media.control import GlobalSystemMediaTransportControlsSessionManager\n"
+
+    for name in tuple(sys.modules):
+        if name == "winrt" or name.startswith("winrt."):
+            monkeypatch.delitem(sys.modules, name, raising=False)
+
+    original_find_spec = importlib.util.find_spec
+
+    def find_spec_without_winrt(name, *args, **kwargs):
+        if name == "winrt":
+            return None
+        return original_find_spec(name, *args, **kwargs)
+
+    monkeypatch.setattr(importlib.util, "find_spec", find_spec_without_winrt)
+    source = "from winrt.windows.media.control import GlobalSystemMediaTransportControlsSessionManager\\n"
     created = install_missing_optional_modules(source, tmp_path)
     assert "winrt" in created
-    try:
-        from winrt.windows.media.control import GlobalSystemMediaTransportControlsSessionManager
-        async def request():
-            return await GlobalSystemMediaTransportControlsSessionManager.request_async()
-        result = asyncio.run(request())
-        assert not result
-    finally:
-        for name in tuple(sys.modules):
-            if name == "winrt" or name.startswith("winrt."):
-                sys.modules.pop(name, None)
+
+    from winrt.windows.media.control import GlobalSystemMediaTransportControlsSessionManager
+
+    async def request():
+        return await GlobalSystemMediaTransportControlsSessionManager.request_async()
+
+    result = asyncio.run(request())
+    assert not result
 
 
 def test_image_can_be_selected_before_python_file(tmp_path):
