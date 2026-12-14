@@ -1,0 +1,8 @@
+{
+  "name": "Siberpunk Ruya",
+  "palette": "VAPORWAVE",
+  "snow_density": 0.25,
+  "rain_density": 0.0,
+  "glitch_strength": 0.65,
+  "effects": {"ascii": true, "snow": true, "post": true, "vhs": true, "dither": true}
+}
