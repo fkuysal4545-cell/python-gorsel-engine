@@ -10,7 +10,7 @@ def main():
         sys.executable, "-m", "PyInstaller", "--noconfirm", "--clean", "--onefile", "--windowed",
         "--name", "CleanStudio", "--paths", str(ROOT),
         "--collect-all", "pygame", "--collect-all", "numpy", "--collect-all", "PIL",
-        "--collect-all", "imageio_ffmpeg", "--hidden-import", "tkinter",
+        "--collect-all", "imageio_ffmpeg", "--collect-all", "soundcard", "--hidden-import", "tkinter",
         str(ROOT / "run_engine.py")
     ]
     result = subprocess.run(command, cwd=ROOT)

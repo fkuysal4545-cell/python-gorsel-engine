@@ -1,4 +1,5 @@
 import ast
+import builtins
 import importlib.util
 import multiprocessing as mp
 import os
@@ -10,6 +11,18 @@ import uuid
 from pathlib import Path
 import numpy as np
 import pygame
+
+IMAGE_EXTENSIONS = {".jpg", ".jpeg", ".png", ".webp"}
+IMAGE_GLOBALS = ("IMAGE_PATH", "IMG_PATH", "PHOTO_PATH", "SOURCE_IMAGE")
+
+
+def resolve_image(path, bound):
+    candidate = Path(path).expanduser() if isinstance(path, (str, os.PathLike)) else None
+    if candidate is not None and candidate.exists():
+        return str(candidate)
+    if bound and candidate is not None and candidate.suffix.lower() in IMAGE_EXTENSIONS:
+        return str(bound)
+    return path
 
 
 def as_surface(value):
@@ -24,11 +37,21 @@ def as_surface(value):
     return pygame.image.frombuffer(array.tobytes(), (array.shape[1], array.shape[0]), mode).copy()
 
 
-def pygame_worker(path, frames, events, stop):
+def pygame_worker(path, image_path, frames, events, stop):
     os.environ.setdefault("SDL_VIDEODRIVER", "dummy")
     try:
+        os.chdir(str(Path(path).resolve().parent))
+        sys.path.insert(0, os.getcwd())
+        if image_path:
+            os.environ["PHLOX_IMAGE_PATH"] = str(image_path)
         import pygame as pg
         pg.init()
+        original_load = pg.image.load
+        pg.image.load = lambda filename, *a, **k: original_load(resolve_image(filename, image_path), *a, **k)
+        original_open = builtins.open
+        original_path_open = Path.open
+        builtins.open = lambda file, *a, **k: original_open(resolve_image(file, image_path), *a, **k)
+        Path.open = lambda path_obj, *a, **k: original_path_open(Path(resolve_image(path_obj, image_path)), *a, **k)
         state = {"surface": None}
 
         def set_mode(size, *args, **kwargs):
@@ -72,7 +95,11 @@ def pygame_worker(path, frames, events, stop):
         pg.event.get = get_events
         pg.quit = lambda: None
         pg.display.quit = lambda: None
-        runpy.run_path(path, run_name="__main__")
+        namespace = {"__name__": "__main__", "__file__": str(Path(path).resolve())}
+        if image_path:
+            namespace.update({key: str(image_path) for key in IMAGE_GLOBALS})
+        source = Path(path).read_text(encoding="utf-8-sig")
+        exec(compile(source, path, "exec"), namespace)
     except BaseException:
         try:
             frames.put_nowait(("error", traceback.format_exc()))
@@ -81,10 +108,10 @@ def pygame_worker(path, frames, events, stop):
 
 
 class PygameProcess:
-    def __init__(self, path):
+    def __init__(self, path, image_path=None):
         ctx = mp.get_context("spawn")
         self.frames, self.events, self.stop_event = ctx.Queue(1), ctx.Queue(), ctx.Event()
-        self.process = ctx.Process(target=pygame_worker, args=(str(path), self.frames, self.events, self.stop_event), daemon=True)
+        self.process = ctx.Process(target=pygame_worker, args=(str(path), image_path, self.frames, self.events, self.stop_event), daemon=True)
         self.latest = None
         self.native_size = None
         self.error = None
@@ -130,27 +157,55 @@ class PygameProcess:
 
 
 class ModuleAdapter:
-    def __init__(self, path):
-        self.path = Path(path)
+    def __init__(self, path, image_path=None):
+        self.path = Path(path).resolve()
+        self.image_path = str(Path(image_path).resolve()) if image_path else None
         self.elapsed = 0.0
         self.native_size = None
         self.legacy_surface = None
+        self.cwd = os.getcwd()
+        self.old_path = list(sys.path)
+        self.old_image_env = os.environ.get("PHLOX_IMAGE_PATH")
+        os.chdir(str(self.path.parent))
+        sys.path.insert(0, str(self.path.parent))
+        if self.image_path:
+            os.environ["PHLOX_IMAGE_PATH"] = self.image_path
         self.originals = (pygame.display.set_mode, pygame.display.flip, pygame.display.update, pygame.display.get_surface, pygame.display.set_caption)
+        self.original_load = pygame.image.load
+        self.original_open = builtins.open
+        self.original_path_open = Path.open
         pygame.display.set_mode = self.capture_set_mode
         pygame.display.flip = lambda *a, **k: None
         pygame.display.update = lambda *a, **k: None
         pygame.display.get_surface = lambda: self.legacy_surface
         pygame.display.set_caption = lambda *a, **k: None
+        pygame.image.load = lambda filename, *a, **k: self.original_load(resolve_image(filename, self.image_path), *a, **k)
+        builtins.open = lambda file, *a, **k: self.original_open(resolve_image(file, self.image_path), *a, **k)
+        Path.open = lambda path_obj, *a, **k: self.original_path_open(Path(resolve_image(path_obj, self.image_path)), *a, **k)
         try:
             name = "drop_play_" + uuid.uuid4().hex
             spec = importlib.util.spec_from_file_location(name, self.path)
             self.module = importlib.util.module_from_spec(spec)
             sys.modules[name] = self.module
             spec.loader.exec_module(self.module)
-        finally:
-            pygame.display.set_mode, pygame.display.flip, pygame.display.update, pygame.display.get_surface, pygame.display.set_caption = self.originals
-        if not any(callable(getattr(self.module, n, None)) for n in ("grid", "render_frame", "draw")):
-            raise TypeError("grid/paint, render_frame veya draw arayüzü bulunamadı.")
+            if not any(callable(getattr(self.module, n, None)) for n in ("grid", "render_frame", "draw")):
+                raise TypeError("grid/paint, render_frame veya draw arayüzü bulunamadı.")
+            if self.image_path:
+                for key in IMAGE_GLOBALS:
+                    if key in vars(self.module):
+                        setattr(self.module, key, self.image_path)
+        except BaseException:
+            self.restore_display_hooks()
+            os.chdir(self.cwd)
+            sys.path[:] = self.old_path
+            raise
+        else:
+            self.restore_display_hooks()
+    def restore_display_hooks(self):
+        pygame.display.set_mode, pygame.display.flip, pygame.display.update, pygame.display.get_surface, pygame.display.set_caption = self.originals
+        pygame.image.load = self.original_load
+        builtins.open = self.original_open
+        Path.open = self.original_path_open
 
     def capture_set_mode(self, size, *args, **kwargs):
         self.legacy_surface = pygame.Surface((int(size[0]), int(size[1])), pygame.SRCALPHA, 32)
@@ -179,7 +234,8 @@ class ModuleAdapter:
         surface.blit(pygame.transform.smoothscale(frame, surface.get_size()), (0, 0))
 
     def close(self):
-        pass
+        os.chdir(self.cwd)
+        sys.path[:] = self.old_path
 
 
 class DropPlayEngine:
@@ -187,21 +243,33 @@ class DropPlayEngine:
         self.surface = surface
         self.adapter = None
         self.path = None
+        self.image_path = None
         self.elapsed = 0.0
 
-    def load(self, path):
+    def load(self, path, image_path=None):
         path = Path(path).expanduser().resolve()
         if path.suffix.lower() != ".py" or not path.is_file():
             raise ValueError("Mevcut bir .py dosyası seçin.")
         self.close()
+        self.image_path = str(Path(image_path).resolve()) if image_path else None
         tree = ast.parse(path.read_text(encoding="utf-8-sig"), filename=str(path))
         names = {n.name for n in tree.body if isinstance(n, (ast.FunctionDef, ast.AsyncFunctionDef))}
         if names.intersection({"grid", "render_frame", "draw"}):
-            self.adapter = ModuleAdapter(path)
+            self.adapter = ModuleAdapter(path, self.image_path)
         else:
-            self.adapter = PygameProcess(path)
+            self.adapter = PygameProcess(path, self.image_path)
         self.path = path
         self.elapsed = 0.0
+
+    def bind_image(self, image_path):
+        if not self.path:
+            raise RuntimeError("Önce bir .py projesi çalıştırın.")
+        image_path = Path(image_path).expanduser().resolve()
+        if image_path.suffix.lower() not in IMAGE_EXTENSIONS or not image_path.is_file():
+            raise ValueError("JPG, PNG veya WEBP görsel seçin.")
+        self.image_path = str(image_path)
+        os.environ["PHLOX_IMAGE_PATH"] = self.image_path
+        self.load(self.path, self.image_path)
 
     def update(self, dt):
         if self.adapter:

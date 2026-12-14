@@ -2,7 +2,7 @@ import os
 from pathlib import Path
 import numpy as np
 import pygame
-from core.drop_play import DropPlayEngine
+from core.drop_play import DropPlayEngine, resolve_image
 from core.recorder import VideoRecorder
 
 
@@ -39,9 +39,36 @@ def test_grid_paint_adapter(tmp_path):
     engine.close()
 
 
+def test_project_imports_and_cwd_are_available_during_scene(tmp_path):
+    (tmp_path / "helper.py").write_text("VALUE = 77\n", encoding="utf-8")
+    scene = tmp_path / "main.py"
+    scene.write_text("from helper import VALUE\nimport os\ndef render_frame(t):\n import numpy as np\n assert os.getcwd() == " + repr(str(tmp_path)) + "\n return np.full((4, 4, 3), VALUE, dtype=np.uint8)\n", encoding="utf-8")
+    engine = DropPlayEngine(pygame.Surface((8, 8)))
+    engine.load(scene)
+    surface = pygame.Surface((8, 8))
+    engine.draw(surface)
+    assert surface.get_at((0, 0)).r == 77
+    engine.close()
+
+
+def test_image_binding_sets_environment_and_module_globals(tmp_path):
+    image = tmp_path / "linked.png"
+    image.write_bytes(b"test")
+    scene = tmp_path / "scene.py"
+    scene.write_text("IMAGE_PATH = 'missing.jpg'\nIMG_PATH = 'old.png'\ndef render_frame(t):\n import numpy as np\n return np.zeros((2, 2, 3), dtype=np.uint8)\n", encoding="utf-8")
+    engine = DropPlayEngine(pygame.Surface((4, 4)))
+    engine.load(scene)
+    engine.bind_image(image)
+    assert os.environ["PHLOX_IMAGE_PATH"] == str(image.resolve())
+    assert engine.adapter.module.IMAGE_PATH == str(image.resolve())
+    assert engine.adapter.module.IMG_PATH == str(image.resolve())
+    assert resolve_image(tmp_path / "absent.jpg", str(image)) == str(image)
+    engine.close()
+
+
 def test_recorder_encodes_mp4(tmp_path):
     recorder = VideoRecorder(tmp_path)
-    recorder.start((64, 36), "10", "Orijinal Boyut")
+    recorder.start((64, 36), "10", "Orijinal Boyut", audio=False)
     assert "-crf" in recorder.process.args
     assert recorder.process.args[recorder.process.args.index("-crf") + 1] == "16"
     recorder.write(pygame.Surface((64, 36)))
@@ -49,9 +76,13 @@ def test_recorder_encodes_mp4(tmp_path):
     assert output.is_file() and output.stat().st_size > 0
 
 
-def test_launcher_and_ui_are_clean():
+def test_launcher_and_ui_expose_v131_features():
     launcher = Path("run_engine.py").read_text(encoding="utf-8")
     ui = Path("core/clean_studio.py").read_text(encoding="utf-8")
+    recorder = Path("core/recorder.py").read_text(encoding="utf-8")
     assert "VisualEngine" not in launcher
     assert "Sahneler" not in ui and "Temalar" not in ui and "Atmosfer" not in ui
     assert "DROPFILE" in ui and "F10" in ui and "KAYDEDİLİYOR" in ui
+    assert "choose_folder" in ui and "GÖRSEL BAĞLA" in ui and "SES:" in ui
+    assert "PHLOX_IMAGE_PATH" in Path("core/drop_play.py").read_text(encoding="utf-8")
+    assert "_capture_system_audio" in recorder and "include_loopback=True" in recorder
