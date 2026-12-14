@@ -146,6 +146,7 @@ def test_image_can_be_selected_before_python_file(tmp_path):
 
     studio = CleanStudio.__new__(CleanStudio)
     studio.engine = EngineStub()
+    studio.force_wide = False
     studio.pending_image_path = None
     studio.pending_preview = None
     studio.notice = ""
