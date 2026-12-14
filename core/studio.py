@@ -154,7 +154,7 @@ class StudioMenu:
         surface.blit(self.tiny.render("VISUAL STUDIO  /  CONTROL DECK",True,(126,179,199)),(self.rect.x+100,self.rect.y+19))
         self.tab_rects=[]
         tab_y=self.rect.y+52
-        tab_w=(self.rect.width-28)//4
+        tab_w=(self.rect.width-28)//len(self.TABS)
         for i,name in enumerate(self.TABS):
             rect=pygame.Rect(self.rect.x+12+i*tab_w,tab_y,tab_w-3,38)
             self.tab_rects.append((rect,i))
