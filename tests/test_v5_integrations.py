@@ -11,7 +11,7 @@ from core.exporter import VideoExporter
 from core.media_loader import MediaLoader
 from effects.shaders import ShaderPipeline
 from effects.sdf import render_metaballs
-from scenes.sahne_crawler import CyberCrawlerScene
+from effects.fabrik import fabrik_step
 from core.engine import VisualEngine
 
 class V5IntegrationTests(unittest.TestCase):
@@ -57,12 +57,9 @@ class V5IntegrationTests(unittest.TestCase):
         self.assertTrue(loader.draw(target,pygame.Rect(10,10,100,60)))
         self.assertGreater(int(pygame.surfarray.array3d(target).max()),0)
 
-    def test_cyber_crawler_headless_construction_and_frame(self):
-        engine=VisualEngine(160,120,fps=24)
-        scene=CyberCrawlerScene(engine)
-        engine.set_scene(scene)
-        scene.update(1/60)
-        scene.draw(engine.screen)
-        pixels=pygame.surfarray.array3d(engine.screen)
-        self.assertGreater(int(pixels.max()),0)
-        scene.on_exit()
+    def test_fabrik_chain_solver_preserves_segment_lengths(self):
+        joints=np.array([[0,0],[10,0],[20,0],[30,0]],dtype=np.float32)
+        target=np.array([20,10],dtype=np.float32)
+        lengths=np.array([10,10,10],dtype=np.float32)
+        solved=fabrik_step(joints,target,lengths,iters=12)
+        self.assertTrue(np.allclose(np.linalg.norm(np.diff(solved,axis=0),axis=1),lengths,atol=.02))

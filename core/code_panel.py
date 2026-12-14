@@ -49,7 +49,7 @@ class LiveCodePanel:
         elif effects.get("Bas Şok Dalgası"):selected=root/"effects"/"v9_pipeline.py"
         elif effects.get("Bayer Dithering"):selected=root/"core"/"engine.py"
         try:
-            path=selected or Path(inspect.getsourcefile(type(scene))).resolve()
+            path=selected or Path(getattr(scene,"source_path",None) or inspect.getsourcefile(type(scene))).resolve()
             return path,path.read_text(encoding="utf-8",errors="replace")
         except Exception:
             return None,"Source code is unavailable for this scene."

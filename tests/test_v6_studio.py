@@ -13,7 +13,7 @@ from core.auto_director import AutoDirector
 from effects.fractals import l_system,mandelbulb,mandelbulb_slice
 from core.studio import SettingsStore,StudioMenu
 from core.engine import VisualEngine
-from scenes.sahne_crawler import CyberCrawlerScene
+from effects.fabrik import fabrik_step
 
 class V6StudioTests(unittest.TestCase):
     @classmethod
@@ -42,17 +42,12 @@ class V6StudioTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             store=SettingsStore(Path(tmp)/"settings.json");store.values["director"]=True;store.save()
             self.assertTrue(SettingsStore(Path(tmp)/"settings.json").values["director"])
-    def test_cyber_crawler_scene_headless(self):
-        engine=VisualEngine(160,120,fps=24)
-        scene=CyberCrawlerScene(engine)
-        engine.set_scene(scene)
-        scene.update(1/60)
-        scene.draw(engine.screen)
-        self.assertGreater(int(pygame.surfarray.array3d(engine.screen).max()),0)
-        scene.on_exit()
-        pygame.quit()
-        pygame.init()
-        pygame.display.set_mode((1,1))
+    def test_fabrik_inverse_kinematics_solver(self):
+        joints=np.array([[0,0],[10,0],[20,0],[30,0]],dtype=np.float32)
+        lengths=np.array([10,10,10],dtype=np.float32)
+        target=np.array([20,10],dtype=np.float32)
+        solved=fabrik_step(joints,target,lengths,iters=12)
+        self.assertTrue(np.allclose(np.linalg.norm(np.diff(solved,axis=0),axis=1),lengths,atol=.02))
     def test_studio_menu_headless(self):
         menu=StudioMenu();menu.toggle();menu.draw(pygame.Surface((400,450)),SettingsStore().values,[]);self.assertEqual(menu.hit_test(next(rect.center for rect,row in menu.row_rects if row[0]=="scene")),("scene",0));self.assertEqual(len(menu.TABS),5);self.assertEqual(len(menu.THEMES),17);self.assertEqual(len(menu.ATMOSPHERES),12)
 

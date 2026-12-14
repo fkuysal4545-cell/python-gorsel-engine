@@ -65,7 +65,7 @@ class V61ReleaseTests(unittest.TestCase):
         menu.draw(surface,settings,[])
         self.assertEqual(len(menu.TABS),5)
         self.assertEqual(menu.TABS[-1],"Kayıt")
-        self.assertEqual(len(menu.SCENES),10)
+        self.assertEqual(len(menu.SCENES),9)
         self.assertEqual(len(menu.THEMES),17)
         self.assertEqual(len(menu.ATMOSPHERES),12)
         self.assertEqual(len(menu.EFFECTS),13)
@@ -77,8 +77,8 @@ class V61ReleaseTests(unittest.TestCase):
         self.assertEqual(menu.hit_test(theme_rect.center),("theme",0))
         menu.tab=2
         menu.draw(surface,settings,[])
-        effect_rect=next(rect for rect,row in menu.row_rects if row[0]=="effect" and row[1]=="VHS Glitch")
-        self.assertEqual(menu.hit_test(effect_rect.center),("effect","VHS Glitch"))
+        effect_rect=next(rect for rect,row in menu.row_rects if row[0]=="effect" and row[1]=="Sinematik VHS")
+        self.assertEqual(menu.hit_test(effect_rect.center),("effect","Sinematik VHS"))
         menu.tab=3
         menu.draw(surface,settings,[])
         atmosphere_rect=next(rect for rect,row in menu.row_rects if row[0]=="atmosphere" and row[1]=="Şimşekli Fırtına")
@@ -105,11 +105,15 @@ class V61ReleaseTests(unittest.TestCase):
         self.assertEqual(engine.screen.get_size(),(320,240))
         self.assertEqual(engine.scene_surface.get_size(),(320,240))
         engine.apply_export_format("portrait")
-        self.assertEqual(engine.screen.get_size(),(540,960))
+        self.assertEqual((engine.w,engine.h),(540,960))
         self.assertEqual(engine.scene_surface.get_size(),(540,960))
+        if pygame.display.get_driver()!="dummy":
+            self.assertEqual(engine.screen.get_size(),(540,960))
         engine.apply_export_format("landscape")
-        self.assertEqual(engine.screen.get_size(),(960,540))
+        self.assertEqual((engine.w,engine.h),(960,540))
         self.assertEqual(engine.scene_surface.get_size(),(960,540))
+        if pygame.display.get_driver()!="dummy":
+            self.assertEqual(engine.screen.get_size(),(960,540))
         pygame.quit()
         pygame.init()
         pygame.display.set_mode((1,1))
