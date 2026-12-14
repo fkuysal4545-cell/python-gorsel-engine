@@ -1,8 +1,0 @@
-{
-  "name": "Gece Yagmuru",
-  "palette": "CYBERPUNK",
-  "snow_density": 0.05,
-  "rain_density": 0.9,
-  "glitch_strength": 0.35,
-  "effects": {"ascii": false, "snow": false, "post": true, "vhs": true, "dither": false}
-}
