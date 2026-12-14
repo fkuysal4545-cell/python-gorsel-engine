@@ -230,7 +230,7 @@ class PostProcessor:
             transformed.set_alpha(round(decay * 255))
             rect = transformed.get_rect(center=(self.w // 2, self.h // 2))
             target.blit(transformed, rect)
-        target.blit(surface, (0, 0))
+        target.blit(surface, (0, 0), special_flags=pygame.BLEND_ADD)
         surface.blit(target, (0, 0))
         self.feedback_index = target_index
         self.feedback_valid = True
