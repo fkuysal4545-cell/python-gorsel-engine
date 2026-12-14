@@ -105,7 +105,7 @@ class V61ReleaseTests(unittest.TestCase):
         engine.apply_export_format("portrait")
         self.assertEqual(engine.screen.get_size(),(540,960))
         engine.apply_export_format("landscape")
-        self.assertEqual(engine.screen.get_size(),(960,640))
+        self.assertEqual(engine.screen.get_size(),(960,540))
         pygame.quit()
         pygame.init()
         pygame.display.set_mode((1,1))
