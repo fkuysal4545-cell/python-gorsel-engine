@@ -946,8 +946,9 @@ class VisualEngine:
                 OceanDrive1986SourceScene, TwoOfUsScene,
             )
             from scenes.experimental_sources import (
-                ASCIIKaleidoscopeScene, LastNightOfYearScene, NeonContourSketchScene,
+                ASCIIKaleidoscopeScene, LastNightOfYearScene,
             )
+            from scenes.neon_contour_sketch import NeonContourSketchScene
             from scenes.sahne_black_hole import BlackHoleScene
             from scenes.sahne_star_nest import StarNestScene
             scenes=[
