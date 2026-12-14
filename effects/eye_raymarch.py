@@ -18,12 +18,27 @@ uniform float blink;
 in vec2 v_uv;
 out vec4 fragColor;
 
-float sphere_hit(vec3 ro, vec3 rd, float radius) {
-    float b = dot(ro, rd);
-    float c = dot(ro, ro) - radius * radius;
-    float h = b*b-c;
-    if (h < 0.0) return -1.0;
-    return -b-sqrt(h);
+float sceneSdf(vec3 p) {
+    return length(p) - 0.92;
+}
+float raymarch(vec3 ro, vec3 rd) {
+    float distanceTravelled = 0.0;
+    for (int i = 0; i < 80; i++) {
+        vec3 p = ro + rd * distanceTravelled;
+        float distanceToScene = sceneSdf(p);
+        if (distanceToScene < 0.001) return distanceTravelled;
+        distanceTravelled += max(distanceToScene, 0.0005);
+        if (distanceTravelled > 8.0) break;
+    }
+    return -1.0;
+}
+vec3 calcNormal(vec3 p) {
+    const float e = 0.001;
+    return normalize(vec3(
+        sceneSdf(p + vec3(e,0,0)) - sceneSdf(p - vec3(e,0,0)),
+        sceneSdf(p + vec3(0,e,0)) - sceneSdf(p - vec3(0,e,0)),
+        sceneSdf(p + vec3(0,0,e)) - sceneSdf(p - vec3(0,0,e))
+    ));
 }
 
 void main() {
@@ -31,10 +46,10 @@ void main() {
     vec3 ro = vec3(0.0, 0.0, 2.75);
     vec3 rd = normalize(vec3(uv, -1.75));
     vec3 color = vec3(0.012, 0.018, 0.032);
-    float t = sphere_hit(ro, rd, 0.92);
+    float t = raymarch(ro, rd);
     if (t > 0.0) {
         vec3 p = ro + rd*t;
-        vec3 n = normalize(p);
+        vec3 n = calcNormal(p);
         float lid = 0.19 + 0.72*sqrt(max(0.0, 1.0-p.x*p.x));
         float aperture = 1.0-smoothstep(lid-0.025, lid+0.025, abs(p.y)+blink*0.82);
         vec2 iris_p = p.xy - look*0.19;
