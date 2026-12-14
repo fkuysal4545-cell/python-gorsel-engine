@@ -8,7 +8,7 @@ def resource_path(relative):
     return str(base/relative)
 
 class SettingsStore:
-    DEFAULTS={"scene":"MasterShowcase","director":False,"lyrics":False,"theme":"CYBERPUNK","fullscreen":False,"clean_export":True,"duration":"12s","quality":"1080p","export_fps":60,"export_format":"portrait","fit_mode":"Fit","audio_source":"Sistem Sesi","watermark":True,"image_zoom":1.0,"atmosphere":"Kapalı","effects":{"VHS Glitch":False,"CRT Çizgileri":True,"Bayer Dithering":False,"Ping-Pong Tünel":False,"GPU Shader":True,"ASCII Modu":False,"Otomatik Yönetmen":False,"Kinetik Şarkı Sözleri":False,"Engine by Phlox Filigranı":True}}
+    DEFAULTS={"scene":"MasterShowcase","director":False,"lyrics":False,"theme":"CYBERPUNK","fullscreen":False,"clean_export":True,"duration":"12s","quality":"1080p","export_fps":60,"export_format":"landscape","fit_mode":"Fit","audio_source":"Sistem Sesi","watermark":True,"image_zoom":1.0,"atmosphere":"Kapalı","effects":{"VHS Glitch":False,"CRT Çizgileri":True,"Bayer Dithering":False,"Ping-Pong Tünel":False,"GPU Shader":True,"ASCII Modu":False,"Otomatik Yönetmen":False,"Kinetik Şarkı Sözleri":False,"Engine by Phlox Filigranı":True}}
     def __init__(self,path=None):
         default=Path(sys.executable).resolve().parent/"settings.json" if getattr(sys,"frozen",False) else Path("settings.json")
         self.path=Path(path) if path else default
@@ -56,7 +56,7 @@ class StudioMenu:
         self.rows=[]
         self.row_rects=[]
         self.tab_rects=[]
-        self.blur_cache=None
+        self.blur_cache=None\n        self.content_rect=pygame.Rect(0,0,0,0)
     def toggle(self):
         self.open=not self.open
         return self.open
@@ -78,7 +78,7 @@ class StudioMenu:
             rows.extend(("atmosphere",name,name==settings.get("atmosphere","Kapalı")) for name in self.ATMOSPHERES)
         else:
             rows=[("section","KADRAJ VE ÇIKTI")]
-            rows.append(("selector","format","Format",settings.get("export_format","portrait"),self.FORMATS))
+            rows.append(("selector","format","Format",self.FORMATS[1] if settings.get("export_format","landscape")=="portrait" else self.FORMATS[0],self.FORMATS))
             rows.append(("selector","duration","Süre",settings.get("duration","12s"),self.DURATIONS))
             rows.append(("selector","quality","Kalite",settings.get("quality","1080p"),self.QUALITIES))
             rows.append(("selector","fps","FPS",str(settings.get("export_fps",60)),("30","60")))
@@ -103,8 +103,8 @@ class StudioMenu:
         settings=settings or {}
         plugins=plugins or []
         self._fonts()
-        self.rect.width=min(410,max(340,surface.get_width()-28))
-        self.rect.height=min(surface.get_height()-28,820)
+        self.rect.width=max(200,min(410,surface.get_width()-28))
+        self.rect.height=max(150,min(surface.get_height()-28,820))
         self.rect.topleft=(14,14)
         source=surface.subsurface(self.rect).copy()
         small=pygame.transform.smoothscale(source,(max(1,self.rect.width//9),max(1,self.rect.height//9)))
@@ -129,7 +129,7 @@ class StudioMenu:
             pygame.draw.rect(surface,(94,222,236,190) if active else (145,180,201,55),rect,1,border_radius=9)
             label=self.tiny.render(name,True,(240,252,255) if active else (151,181,199))
             surface.blit(label,label.get_rect(center=rect.center))
-        clip=pygame.Rect(self.rect.x+12,self.rect.y+101,self.rect.width-24,self.rect.height-139)
+        clip=pygame.Rect(self.rect.x+12,self.rect.y+101,self.rect.width-24,self.rect.height-139)\n        self.content_rect=clip.copy()
         self.rows=self._build_rows(settings,plugins)
         max_scroll=max(0,len(self.rows)*self.row_height-clip.height)
         self.scroll=max(0,min(self.scroll,max_scroll))
