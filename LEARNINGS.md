@@ -31,3 +31,6 @@
 - F11 switches the engine display to a borderless desktop-sized window and rebuilds size-dependent renderer/post-processing surfaces; toggling again restores the original window size.
 - Contour Reveal uses OpenCV Canny/findContours and filled contour masks, with a NumPy Sobel/edge-pixel fallback when OpenCV is unavailable. Its 0–18 second choreography is driven by the shared Timeline API.
 - CI checks deterministic loop blending, Workshop metadata, contour fallback, timeline phases and headless drawing. Actual Workshop upload, desktop GPU/codec behavior and target-laptop capture timing remain local acceptance checks.
+
+- A standard head/tail crossfade overlays the 1.5-second ends, so the final seamless loop is shorter than the captured source by the overlap duration (12-second capture yields about 10.5 seconds at 60 FPS).
+- Publisher frame compression runs on a bounded worker queue; Pygame's main thread only copies RGB bytes and enqueues them, avoiding per-frame JPEG encoding stalls.

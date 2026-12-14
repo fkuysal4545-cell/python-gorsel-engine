@@ -24,7 +24,7 @@ class WallpaperPublisherTests(unittest.TestCase):
     def test_seamless_crossfade_keeps_frame_count_and_temporal_seam(self):
         frames=[np.full((3,4,3),index,dtype=np.uint8) for index in range(12)]
         result=WallpaperPublisher.crossfade_frames(frames,3)
-        self.assertEqual(len(result),len(frames))
+        self.assertEqual(len(result),len(frames)-3)
         self.assertTrue(np.array_equal(result[0],frames[3]))
         self.assertTrue(np.array_equal(result[-1],frames[2]))
         self.assertLess(abs(int(result[-1][0,0,0])-int(result[0][0,0,0])),3)

@@ -48,7 +48,7 @@ Görsel dosyayı vitrin penceresine sürükleyip bırak: JPG, PNG ve GIF destekl
 
 ## Wallpaper Engine yayını
 
-Herhangi bir sahne açıkken F10'a bas. Motor 1920×1080 / 60 FPS hedefiyle 12 saniye kare yakalar; 1,5 saniyelik çapraz geçişle döngü oluşturur ve `wallpaper_release/<sahne_adi>/` içine `wallpaper.mp4`, 20 MB altı `preview.gif` ve `project.json` yazar. FFmpeg varsa H.264, yoksa OpenCV MP4 codec kullanılır. F11 kenarlıksız masaüstü önizlemesini açıp kapatır.
+Herhangi bir sahne açıkken F10'a bas. Motor 1920×1080 / 60 FPS hedefiyle 12 saniye kare yakalar; son 1,5 saniyeyi ilk 1,5 saniyeyle üst üste bindiren çapraz geçiş nedeniyle çıktı yaklaşık 10,5 saniyelik kesintisiz döngü olur ve `wallpaper_release/<sahne_adi>/` içine `wallpaper.mp4`, 20 MB altı `preview.gif` ve `project.json` yazar. FFmpeg varsa H.264, yoksa OpenCV MP4 codec kullanılır. F11 kenarlıksız masaüstü önizlemesini açıp kapatır.
 
 ## Neon Contour Reveal
 

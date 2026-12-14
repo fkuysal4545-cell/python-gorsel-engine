@@ -102,6 +102,9 @@ class WallpaperPublisher:
             with self._lock:
                 self.frames.append(payload)
         with self._lock:
+            if self.state=="cancelled":
+                self.frames.clear()
+                return
             if not self.frames:
                 self.error="No frames were captured"
                 self.state="error"
@@ -221,16 +224,15 @@ class WallpaperPublisher:
             return {"state":self.state,"status":self.status,"error":self.error,"release_path":str(self.release_path) if self.release_path else None,"captured_frames":len(self.frames)}
 
     def close(self, wait=False):
+        queue_ref=None
         with self._lock:
             if self.state=="capturing":
                 self.state="cancelled"
                 self.status="Capture cancelled"
                 self.frames.clear()
-                if self._capture_queue is not None:
-                    try:
-                        self._capture_queue.put_nowait(None)
-                    except queue.Full:
-                        pass
+                queue_ref=self._capture_queue
             thread=self._thread
+        if queue_ref is not None:
+            queue_ref.put(None)
         if wait and thread and thread.is_alive():
             thread.join()
