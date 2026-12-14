@@ -299,7 +299,7 @@ class VisualEngine:
         while self.accumulator >= self.fixed_step and steps < self.max_substeps:
             self.timeline.update(self.fixed_step)
             scaled_dt = self.fixed_step * self.timeline.time_scale
-            if self.active_scene is not None and scaled_dt > 0.0:
+            if self.active_scene is not None and not self.timeline.paused and scaled_dt > 0.0:
                 self.active_scene.update(scaled_dt)
             self.accumulator -= self.fixed_step
             steps += 1
