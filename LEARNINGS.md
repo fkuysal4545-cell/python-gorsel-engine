@@ -24,3 +24,10 @@
 
 - MasterShowcase accepts dropped JPG/PNG/GIF files and routes them through the MediaLoader ASCII, snow, scanline, chromatic-dispersion and halation chain; A/N/P toggle the chain stages.
 - Windows loopback prefers the explicit WASAPI loopback microphone exposed for the default speaker, with the speaker recorder as a compatibility fallback.
+
+- Wallpaper publisher captures the active scene at a 60 FPS target into a bounded background JPEG queue; expensive compression and MP4/GIF encoding stay off the Pygame render thread.
+- Seamless loop construction keeps the middle clip in temporal order, then crossfades the final 1.5 seconds into the opening 1.5 seconds. This makes both sides of the loop seam adjacent in time.
+- Wallpaper Workshop release folders contain wallpaper.mp4, preview.gif and project.json; preview generation enforces the 20 MB ceiling.
+- F11 switches the engine display to a borderless desktop-sized window and rebuilds size-dependent renderer/post-processing surfaces; toggling again restores the original window size.
+- Contour Reveal uses OpenCV Canny/findContours and filled contour masks, with a NumPy Sobel/edge-pixel fallback when OpenCV is unavailable. Its 0–18 second choreography is driven by the shared Timeline API.
+- CI checks deterministic loop blending, Workshop metadata, contour fallback, timeline phases and headless drawing. Actual Workshop upload, desktop GPU/codec behavior and target-laptop capture timing remain local acceptance checks.

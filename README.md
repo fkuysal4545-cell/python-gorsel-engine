@@ -32,6 +32,8 @@ Konsolsuz başlatmak için `baslat.bat` dosyasına çift tıkla.
 |---|---|
 | F5 | Yeni seed |
 | F9 | Feedback |
+| F10 | Wallpaper Engine yayın paketi üret (12 saniye yakalama) |
+| F11 | Kenarlıksız masaüstü önizleme |
 | F12 | MP4 kaydını başlat / bitir |
 | T | Tema değiştir |
 | D | Bayer dithering |
@@ -43,6 +45,14 @@ Konsolsuz başlatmak için `baslat.bat` dosyasına çift tıkla.
 | P | Medya post-processing aç/kapat |
 
 Görsel dosyayı vitrin penceresine sürükleyip bırak: JPG, PNG ve GIF desteklenir.
+
+## Wallpaper Engine yayını
+
+Herhangi bir sahne açıkken F10'a bas. Motor 1920×1080 / 60 FPS hedefiyle 12 saniye kare yakalar; 1,5 saniyelik çapraz geçişle döngü oluşturur ve `wallpaper_release/<sahne_adi>/` içine `wallpaper.mp4`, 20 MB altı `preview.gif` ve `project.json` yazar. FFmpeg varsa H.264, yoksa OpenCV MP4 codec kullanılır. F11 kenarlıksız masaüstü önizlemesini açıp kapatır.
+
+## Neon Contour Reveal
+
+`python -m scenes.sahne_contour_reveal` komutuyla sahneyi başlat. JPG/PNG fotoğrafını pencereye sürükle; 0–7 saniye kontur çizimi, 7–13 saniye turkuaz/yeşil/mor dolgu, 13–18 saniye shimmer ve nefes animasyonu, 14. saniyeden itibaren alıntı/kod paneli oynar. R zaman çizelgesini başa sarar.
 | SPACE | Timeline duraklat / devam |
 | ESC | Çıkış |
 
