@@ -60,3 +60,7 @@
 - CI validates generated ICO dimensions, preset settings, menu entries, metadata branding and optional FFmpeg lookup. Actual PyInstaller packaging, Windows device capture and GPU behavior still require a Windows acceptance run.
 
 - MP4 recording wraps rather than replaces the active loopback callback, so live stem analysis remains active during capture and is restored after close.
+
+- Wallpaper Publisher now supports a manual capture mode whose second F10 press flushes the queue and finalizes only the frames actually recorded; finite capture uses the configured frame target.
+- If AAC muxing fails, the MP4 video fallback is retained together with its WAV sidecar rather than deleting the only captured audio.
+- Wallpaper export polling exposes a percentage so the main-thread status HUD can show progress without drawing into the captured clean frame.
