@@ -66,5 +66,4 @@ def test_home_action_returns_to_the_blank_studio_canvas():
     engine._studio_action(("home",))
     assert engine.active_scene is None
     assert engine.settings.values["scene"] is None
-    assert engine.scene_surface.get_size() == ClownfishScene.native_size
-    engine.active_scene.on_exit()
+    assert engine.scene_surface.get_size() == (960, 540)
