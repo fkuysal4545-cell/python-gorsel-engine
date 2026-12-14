@@ -66,4 +66,5 @@ def test_home_action_returns_to_the_blank_studio_canvas():
     engine._studio_action(("home",))
     assert engine.active_scene is None
     assert engine.settings.values["scene"] is None
-    assert engine.scene_surface.get_size() == (960, 540)
+    expected_size = (540, 960) if engine.export_format == "portrait" else (960, 540)
+    assert engine.scene_surface.get_size() == expected_size
