@@ -1,6 +1,6 @@
-# Phlox Visual Studio — V6.3 Studio Edition
+# Phlox Visual Studio — V7.0 Pro
 
-Phlox, Python 3.12 ve Pygame tabanlı modüler creative-coding stüdyosudur. V6.3; gerçek zamanlı görsel sahneler, ses reaktivitesi, medya efektleri, JSON presetler, Wallpaper Engine yayınlama ve MP4 dışa aktarımı içerir.
+Phlox, Python 3.12 ve Pygame tabanlı modüler creative-coding stüdyosudur. V7.0 Pro; gerçek zamanlı görsel sahneler, ses reaktivitesi, medya efektleri, JSON presetler, Wallpaper Engine yayınlama ve MP4 dışa aktarımı içerir.
 
 ## Kurulum
 
@@ -102,3 +102,19 @@ GitHub Actions headless CPU testlerini Python 3.12 üzerinde çalıştırır. Ge
 - [Proje yol haritası](docs/PROJECT_ROADMAP.md)
 - [İleri teknikler ve yaratıcı kodlama rehberi](docs/07_TICARI_VE_ILERI_TEKNIKLER.md)
 - [Mühendislik öğrenimleri ve sürüm notları](docs/LEARNINGS.md)
+
+## V7.0 Pro — görüntüleme ve görsel kalite hattı
+
+- İlk açılış artık görsel odaklı karşılama ekranıdır; sürükle-bırak veya tıklama ile fotoğraf seçilir ve görsel tüm tuvali kaplar. `O` dosya seçiciyi, `A` yüksek yoğunluklu ASCII dönüşümünü açar/kapatır.
+- `assets/download_fonts.py`, Google Fonts kaynaklarından Inter ve JetBrains Mono TTF dosyalarını derleme sırasında indirir. Ağ erişimi yoksa uygulama güvenli Pygame font yedeğine döner. Font lisansları OFL kapsamındadır.
+- ASCII dönüştürücü 6x8 hücreli, yüksek yoğunluklu karakter rampası, gama kontrollü parlaklık eşleme ve hücre başına RGB renk kullanır.
+- On tema, fotoğraf piksellerine gölge/orta ton/highlight renk eşleme, kontrast eğrisi ve renk doygunluğu üzerinden uygulanır.
+- Contour Reveal, Canny kenar haritasını morfolojik iskelet inceltmesinden geçirir ve tek piksel ridge çizgilerini izler.
+- ASCII Eye, ModernGL mevcutsa gerçek GLSL küre kesişimi, radyal iris lifleri, pupil çukuru, kapak açıklığı ve diffuse/specular aydınlatmalı raymarched görseli ASCII'ye dönüştürür. GPU context açılamazsa CPU fallback korunur.
+- GPU post-process vertex shader'ı OpenGL doku koordinatındaki Y eksenini açıkça ters çevirir.
+- Spotify/Windows medya kartı buzlu cam panel, metin hiyerarşisi ve Windows zaman çizelgesi verisi mevcutsa gerçek ilerleme göstergesi kullanır.
+- Pencere yeniden boyutlandırılabilir; mantıksal önizleme çözünürlüğü sabit tutulur ve ekrana ölçeklenir.
+
+### V7.0 doğrulama sınırları
+
+Headless CI; renk dönüşümlerini, ASCII çizimini, Canny inceltme çıktısını ve shader kaynak sözleşmelerini test eder. CI ortamı Windows WGL sürücüsünü veya RTX 4060 shader performansını çalıştırmaz. Gerçek GPU görüntüsü, DPI/çoklu monitör davranışı ve görsel kalite MSI Katana üzerinde kabul testinden geçirilmelidir.
