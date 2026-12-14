@@ -13,6 +13,7 @@ def smoothstep(edge0, edge1, value):
 
 
 class ASCIIEyeScene(Scene):
+    STYLE_NAMES=("Crimson Eye Bloom","3-Tomoe Sharingan","Mangekyou","Rinnegan","Kurama","Cyber Matrix","Eternal Star","Amber CRT")
     def __init__(self,engine,columns=480):
         super().__init__(engine)
         self.columns=max(80,min(640,int(columns)))
@@ -25,6 +26,10 @@ class ASCIIEyeScene(Scene):
         self.blink_progress=0.0
         self.inverted=False
         self.invert_mix=0.0
+        self.eye_style=0
+        self.ascii_mode=False
+        self.gpu_enabled=True
+        self._ascii_renderer=None
         self.pupil=np.zeros(2,dtype=np.float32)
         self.pupil_target=np.zeros(2,dtype=np.float32)
         self.font=pygame.font.SysFont("consolas",9,bold=True)
@@ -115,8 +120,18 @@ class ASCIIEyeScene(Scene):
     def draw(self,surface):
         surface.fill((5,7,13))
         rendered_gpu=False
-        if self.raymarch is not None and self.raymarch.available:
-            rendered_gpu=self.raymarch.render(surface,self.time,self.pupil,self.blink)
+        if self.raymarch is not None and self.raymarch.available and self.gpu_enabled:
+            if self.ascii_mode:
+                if self._raymarch_surface is None or self._raymarch_surface.get_size()!=surface.get_size():
+                    self._raymarch_surface=pygame.Surface(surface.get_size()).convert()
+                rendered_gpu=self.raymarch.render(self._raymarch_surface,self.time,self.pupil,self.blink,self.eye_style)
+                if rendered_gpu:
+                    from effects.ascii_renderer import ColorASCII
+                    if self._ascii_renderer is None:self._ascii_renderer=ColorASCII(6,8)
+                    ascii_surface=self._ascii_renderer.render(self._raymarch_surface,surface.get_size(),True)
+                    surface.blit(ascii_surface,(0,0))
+            else:
+                rendered_gpu=self.raymarch.render(surface,self.time,self.pupil,self.blink,self.eye_style)
         if not rendered_gpu:
             luminance=self._luminance()
             normalized=np.clip(luminance,0.0,1.0)
@@ -156,7 +171,9 @@ class ASCIIEyeScene(Scene):
         if effects.get("Ping-Pong Tünel",False):self.engine.post.apply_feedback(surface,True)
         clean=(self.recording or getattr(self.engine,"clean_capture",False)) and self.engine.settings.values.get("clean_export",True)
         if not clean:
-            surface.blit(self.small.render("PHLOX // EYE STUDY",True,(255,194,105)),(22,18))
+            surface.blit(self.small.render("PHLOX // "+self.STYLE_NAMES[self.eye_style].upper(),True,(255,194,105)),(22,18))
+            mode_label="COLOR ASCII" if self.ascii_mode else "GLSL RAYMARCH"
+            surface.blit(self.small.render(f"{mode_label}  ·  1-8 STYLE  ·  A ASCII  ·  G GPU",True,(164,103,45)),(22,42))
             surface.blit(self.font.render("TAB: STUDIO   MOVE MOUSE: TRACK",True,(164,103,45)),(22,surface.get_height()-28))
             if self.engine.settings.values.get("watermark",True):
                 mark=self.small.render("Engine by Phlox",True,(180,135,85))
@@ -183,7 +200,13 @@ class ASCIIEyeScene(Scene):
                 self.recording=False
 
     def handle_event(self,event):
-        if event.type==pygame.KEYDOWN and event.key==pygame.K_F12:
+        if event.type==pygame.KEYDOWN and pygame.K_1<=event.key<=pygame.K_8:
+            self.eye_style=event.key-pygame.K_1
+        elif event.type==pygame.KEYDOWN and event.key==pygame.K_a:
+            self.ascii_mode=not self.ascii_mode
+        elif event.type==pygame.KEYDOWN and event.key==pygame.K_g:
+            self.gpu_enabled=not self.gpu_enabled
+        elif event.type==pygame.KEYDOWN and event.key==pygame.K_F12:
             try:
                 if not self.recording:
                     from core.exporter import VideoExporter

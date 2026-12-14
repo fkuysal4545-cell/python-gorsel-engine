@@ -15,6 +15,7 @@ uniform vec2 resolution;
 uniform float time;
 uniform vec2 look;
 uniform float blink;
+uniform int style;
 in vec2 v_uv;
 out vec4 fragColor;
 
@@ -64,7 +65,18 @@ void main() {
         float fibers = 0.5+0.5*sin(angle*79.0 + r*175.0 + sin(angle*13.0)*2.7);
         float radial = 0.5+0.5*cos(r*112.0-fibers*4.0);
         float iris_light = 0.36 + 0.42*fibers + 0.22*radial;
-        vec3 iris = mix(vec3(0.075,0.018,0.008),vec3(0.95,0.39,0.075),iris_light);
+        vec3 iris = mix(vec3(0.075,0.018,0.008),vec3(0.95,0.16,0.045),iris_light);
+        float tomoe = 1.0-smoothstep(0.012,0.035,length(vec2(fract(angle*0.477+0.5)-0.5,r-0.265)));
+        float ring_pattern = 1.0-smoothstep(0.012,0.035,abs(sin(r*92.0)));
+        float star_pattern = (1.0-smoothstep(0.0,0.08,abs(sin(angle*4.0))))*(1.0-smoothstep(0.18,0.30,r));
+        float matrix_pattern = step(0.78,fract(angle*23.0+r*37.0));
+        if(style==1) iris=mix(iris,vec3(0.92,0.015,0.035),tomoe);
+        else if(style==2) iris=mix(iris,vec3(0.95,0.025,0.12),star_pattern);
+        else if(style==3) iris=mix(iris,vec3(0.52,0.18,0.95),ring_pattern);
+        else if(style==4) iris=mix(iris,vec3(0.96,0.20,0.025),tomoe*0.8);
+        else if(style==5) iris=mix(iris,vec3(0.12,0.95,0.42),matrix_pattern);
+        else if(style==6) iris=mix(iris,vec3(0.92,0.72,1.0),star_pattern);
+        else if(style==7) iris=mix(iris,vec3(1.0,0.55,0.12),ring_pattern);
         iris *= 0.72+0.28*cos(r*17.0);
         float pupil = 1.0-smoothstep(0.145,0.17,r);
         vec3 sclera = vec3(0.78,0.83,0.86);
@@ -119,7 +131,7 @@ class EyeRaymarchRenderer:
             self.error = f"{type(exc).__name__}: {exc}"
             self.close()
 
-    def render(self, surface, time_value, look=(0.0,0.0), blink=0.0):
+    def render(self, surface, time_value, look=(0.0,0.0), blink=0.0, style=0):
         if not self.available:
             return False
         width,height=surface.get_size()
@@ -132,6 +144,7 @@ class EyeRaymarchRenderer:
             self.program["time"].value=float(time_value)
             self.program["look"].value=(float(look[0]),float(look[1]))
             self.program["blink"].value=float(blink)
+            self.program["style"].value=int(style)
             self.vao.render(mode=self.ctx.TRIANGLE_STRIP)
             pixels=np.frombuffer(framebuffer.read(components=3,alignment=1),dtype=np.uint8).reshape(height,width,3)[::-1].copy()
             pygame.surfarray.blit_array(surface,np.transpose(pixels,(1,0,2)))

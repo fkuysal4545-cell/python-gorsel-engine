@@ -5,7 +5,8 @@ import pygame
 import numpy as np
 from core.engine import VisualEngine
 from core.studio import SettingsStore,StudioMenu
-from scenes.sahne_fraktal import FractalNatureScene
+from scenes.sahne_black_hole import BlackHoleScene
+from scenes.sahne_crawler import fabrik
 from scenes.sahne_ascii_eye import ASCIIEyeScene
 from scenes.welcome import WelcomeScene
 from effects.eye_raymarch import FRAGMENT
@@ -17,10 +18,10 @@ def setup_module():
 def teardown_module():
     pygame.quit()
 
-def test_sidebar_uses_compact_five_tabs_and_three_real_scenes():
+def test_sidebar_uses_compact_five_tabs_and_five_v9_scenes():
     menu=StudioMenu()
     assert menu.TABS==("Sahneler","Temalar","Efektler","Kayıt","Galeri")
-    assert menu.SCENES==("Contour Reveal","Fraktal Doğa","ASCII Eye")
+    assert menu.SCENES==("Crimson Eye Bloom","Event Horizon","Cyber Crawler","Liquid Chrome","Contour Reveal")
     menu.toggle()
     menu.draw(pygame.Surface((960,540)),SettingsStore().values,[])
     assert menu.rect.width==520
@@ -41,12 +42,12 @@ def test_sidebar_pointer_events_are_consumed_inside_panel():
 
 def test_clicking_same_scene_returns_to_clean_welcome():
     engine=VisualEngine(320,180,fps=24)
-    scene=FractalNatureScene(engine)
+    scene=BlackHoleScene(engine)
     engine.set_scene(scene)
     engine._studio_action(("scene",1))
     assert isinstance(engine.active_scene,WelcomeScene)
     engine._studio_action(("scene",1))
-    assert isinstance(engine.active_scene,FractalNatureScene)
+    assert isinstance(engine.active_scene,BlackHoleScene)
     engine._studio_action(("home",))
     assert isinstance(engine.active_scene,WelcomeScene)
     engine.active_scene.on_exit()
@@ -54,21 +55,16 @@ def test_clicking_same_scene_returns_to_clean_welcome():
     pygame.init()
     pygame.display.set_mode((1,1))
 
-def test_four_fractal_modes_render_supersampled_art():
-    engine=VisualEngine(320,180,fps=24)
-    scene=FractalNatureScene(engine)
-    for mode in range(4):
-        scene.mode=mode
-        frame=scene._render((320,180))
-        assert frame.get_size()==(320,180)
-        pixels=pygame.surfarray.array3d(frame)
-        assert int(pixels.max())>80
-        assert np.count_nonzero(pixels)>1000
-    pygame.quit()
-    pygame.init()
-    pygame.display.set_mode((1,1))
+def test_crawler_fabrik_solves_chain_with_fixed_bone_lengths():
+    points=np.array([[0,0],[10,0],[20,0],[30,0]],dtype=np.float32)
+    lengths=np.array([10,10,10],dtype=np.float32)
+    solved=fabrik(points,(20,10),lengths)
+    assert np.allclose(np.linalg.norm(np.diff(solved,axis=0),axis=1),lengths,atol=.02)
+    assert np.linalg.norm(solved[-1]-np.array([20,10]))<1.0
 
-def test_eye_shader_uses_ellipsoid_sdf_and_not_ascii_conversion():
+def test_eye_shader_uses_ellipsoid_sdf_and_eight_iris_styles():
+    assert len(ASCIIEyeScene.STYLE_NAMES)==8
+    assert "uniform int style" in FRAGMENT
     assert "sdEllipsoid" in FRAGMENT
     assert "raymarch" in FRAGMENT
     assert "fibers" in FRAGMENT

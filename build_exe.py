@@ -16,7 +16,7 @@ def main():
     command=[
         sys.executable,"-m","PyInstaller","--noconfirm","--clean","--onefile","--windowed",
         "--name","PhloxStudio","--icon",str(icon),
-        "--collect-all","pygame","--collect-all","numpy","--collect-all","cv2",
+        "--collect-all","pygame","--collect-all","numpy","--collect-all","cv2","--collect-all","dearpygui",
         "--collect-all","soundcard","--collect-all","winrt",
         "--collect-all","moderngl","--collect-all","imageio_ffmpeg",
         "--collect-all","syncedlyrics",

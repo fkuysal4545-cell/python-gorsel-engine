@@ -13,6 +13,7 @@ void main() {
 
 FRAGMENT_SHADER = """#version 330
 uniform sampler2D source_texture;
+uniform vec2 texel;
 uniform float curvature;
 uniform float bloom_strength;
 in vec2 uv;
@@ -25,9 +26,19 @@ void main() {
         fragColor = vec4(0.0, 0.0, 0.0, 1.0);
         return;
     }
-    vec3 c = texture(source_texture, q).rgb;
-    vec3 b = texture(source_texture, clamp(q + vec2(0.002, 0.0), 0.0, 1.0)).rgb;
-    fragColor = vec4(c + b * bloom_strength * 0.18, 1.0);
+    vec3 base = texture(source_texture, q).rgb;
+    vec3 bloom = vec3(0.0);
+    float weights[5] = float[5](0.06136, 0.24477, 0.38774, 0.24477, 0.06136);
+    for (int y = -2; y <= 2; ++y) {
+        for (int x = -2; x <= 2; ++x) {
+            vec3 sample_color = texture(source_texture, clamp(q + vec2(x,y) * texel * 2.0, 0.0, 1.0)).rgb;
+            vec3 bright = max(sample_color - vec3(0.68), vec3(0.0));
+            bloom += bright * weights[x+2] * weights[y+2];
+        }
+    }
+    vec3 result = base + bloom * bloom_strength * 2.2;
+    float vignette = 1.0 - 0.16 * smoothstep(0.45, 1.35, length(p));
+    fragColor = vec4(result * vignette, 1.0);
 }
 """
 
@@ -74,6 +85,7 @@ class ShaderPipeline:
             self.ctx.viewport = (0, 0, w, h)
             texture.use(location=0)
             self.program["source_texture"].value = 0
+            self.program["texel"].value = (1.0 / w, 1.0 / h)
             self.program["curvature"].value = self.curvature
             self.program["bloom_strength"].value = self.bloom_strength
             self.vao.render(mode=self.ctx.TRIANGLE_STRIP)

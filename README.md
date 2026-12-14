@@ -131,3 +131,10 @@ Headless CI; renk dönüşümlerini, ASCII çizimini, Canny inceltme çıktısı
 - Atmospheric overlays render at 2x resolution and are downsampled for smoother antialiased alpha edges.
 - Theme grading uses a cached 33³ RGB LUT with a filmic toe/shoulder curve and theme split-toning. These are film-inspired looks, not copied proprietary Kodak/DaVinci LUT assets.
 - The custom Pygame UI uses event capture rather than pygame_gui: mouse-down inside the sidebar captures the gesture through mouse-up and never forwards it to the scene.
+
+
+## V9.0 Ultimate Studio — staged rebuild
+
+The `v9-ultimate-studio-rebuild` branch adds a DearPyGui native control viewport, 15 generated 33³ color-grading LUTs, 12 supersampled atmosphere modes, a NumPy/OpenCV image-effect pipeline, GLSL black-hole and liquid-chrome scenes, a FABRIK crawler, and a Canny contour scene. TAB opens the DearPyGui control viewport when the optional dependency is installed; if native UI initialization fails, the existing Pygame control menu remains available as a recovery path.
+
+Install the standard dependencies with `python -m pip install -r requirements.txt`. The ModernGL shader scenes require `python -m pip install -r requirements-media.txt` and a compatible OpenGL driver. CPU image effects are optional and may reduce preview frame rate at high resolutions; 60 FPS is not guaranteed by CI. Windows GPU, DearPyGui window behavior, FFmpeg capture, and visual quality require a target-machine acceptance test.

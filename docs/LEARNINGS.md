@@ -132,3 +132,16 @@
 - The ten cached 3D grading LUTs now blend a contrast curve with an ACES-style filmic toe/shoulder response before theme split-toning. This is a film-inspired transform, not a claim to reproduce proprietary Kodak or DaVinci Resolve LUT files.
 - The placeholder example pulse plugin and the Master Showcase metaball render call were removed from the active project experience. The SDF utility module remains available as a reusable math module, but is no longer invoked by the Showcase scene.
 - CI adds tests for scene toggle/home behavior, sidebar pointer ownership, all four fractal renderers, the direct eye shader contract and the full-color CPU fallback. GPU-driver rendering and Windows visual acceptance still require the target laptop.
+
+
+## 2026-12-14 — V9.0 Ultimate Studio foundation (branch validation pending)
+
+- DearPyGui is a separate native viewport rather than a Pygame child widget. The engine therefore owns a command queue and polls UI actions on its main loop; GPU/Pygame drawing remains on the engine thread. If DearPyGui cannot initialize, the legacy Pygame menu remains a compatibility fallback rather than silently preventing the app from opening.
+- The V9 scene registry introduces a GLSL black-hole pass, an iridescent GLSL liquid surface, a FABRIK multi-leg crawler and a cached Canny contour scene. ModernGL standalone context creation is driver-dependent and each shader scene must fail safely when no standalone context exists.
+- The image pipeline contains remap-based rain refraction, luminance-gradient parallax, bass shockwave chromatic displacement, analog RGB tape offsets, CRT barrel warp, dense colored ASCII, Bayer quantization, feedback tunnel and thresholded bloom. These are CPU NumPy/OpenCV/Pillow paths; optional use is not a guarantee of 60 FPS at every resolution.
+- Color themes use generated 33³ RGB LUT cubes with trilinear interpolation and a filmic toe/shoulder curve. These are authored approximations inspired by cinema color science, not copied proprietary Kodak, Resolve or commercial LUT assets.
+- Atmosphere layers are rasterized at 2x resolution with Pillow and downsampled with Lanczos before Pygame alpha composition. The visual quality improves edge coverage, but rendering a full-screen overlay every frame still has a measurable CPU cost.
+- FFmpeg is launched with CREATE_NO_WINDOW where supported. F10 is treated as a state-aware toggle: capture stops while capturing and a second request during finalization is ignored instead of attempting a concurrent publisher start.
+- GitHub Actions validates deterministic CPU behavior and imports; actual ModernGL driver rendering, Windows DearPyGui viewport behavior, target-machine visual acceptance and sustained FPS must be tested on the Windows laptop before release claims.
+
+- WelcomeScene now owns optional LoopbackCapture/StemSeparator, AutoDirector, LyricsHUD and a background Windows media-session poller. Audio and WinRT metadata polling stay off the Pygame drawing thread; HUD drawing remains on the main thread. Windows playback metadata and lyrics lookup remain dependent on available session data and optional syncedlyrics.

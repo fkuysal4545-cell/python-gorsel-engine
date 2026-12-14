@@ -16,6 +16,20 @@ class WelcomeScene(Scene):
         self.mono = pygame_font("JetBrainsMono-Regular.ttf", 13)
         self._cache_key = None
         self._cache = None
+        from core.auto_director import AutoDirector
+        from audio.stem_separator import StemSeparator
+        from audio.loopback import LoopbackCapture
+        from audio.lyrics_hud import LyricsHUD
+        from audio.media_hud import MediaHUD
+        from audio.media_session_worker import MediaSessionWorker
+        self.director=AutoDirector()
+        self.stems=StemSeparator()
+        self.audio=LoopbackCapture(callback=self.stems.process)
+        self._audio_attempted=False
+        self.lyrics=LyricsHUD()
+        self.media_hud=MediaHUD()
+        self.media_worker=MediaSessionWorker(self.media_hud)
+        self._last_track=""
         saved_path=getattr(engine,"current_image_path",None)
         if saved_path and Path(saved_path).is_file():
             self.load_image(saved_path)
@@ -61,9 +75,30 @@ class WelcomeScene(Scene):
         except Exception as exc:
             self.error = f"Dosya seçici açılamadı: {type(exc).__name__}"
 
+    def update(self,dt):
+        effects=self.engine.settings.values.get("effects",{})
+        self.director.enabled=bool(effects.get("Otomatik Müzik Yönetmeni",False))
+        self.lyrics.enabled=bool(effects.get("Kinetik Şarkı Sözleri",False))
+        if self.director.enabled or effects.get("Bas Şok Dalgası",False):
+            if not self._audio_attempted:
+                self.audio.start()
+                self._audio_attempted=True
+            self.engine.stem_state=self.stems.snapshot()
+        self.director.update(dt,self.engine.stem_state)
+        if self.lyrics.enabled:
+            self.media_worker.start()
+            if self.media_hud.available:
+                track=f"{self.media_hud.artist} {self.media_hud.title}".strip()
+                if track and track!=self._last_track:
+                    self.lyrics.set_track(self.media_hud.title,self.media_hud.artist)
+                    self._last_track=track
+                playback=self.media_hud.position if self.media_hud.duration>0 else None
+                self.lyrics.update(dt,float(self.engine.stem_state.get("bass",0.0)),playback)
+            else:self.lyrics.update(dt,float(self.engine.stem_state.get("bass",0.0)))
+
     def _render_image(self, surface):
         width, height = surface.get_size()
-        key = (self.path, width, height, self.ascii_mode, self.engine.settings.values.get("theme", "CYBERPUNK"))
+        key = (self.path, width, height, self.ascii_mode, self.engine.settings.values.get("color_theme", "Orijinal (Temasız)"))
         if key == self._cache_key and self._cache is not None:
             return self._cache
         source = self.image
@@ -79,15 +114,26 @@ class WelcomeScene(Scene):
             if renderer is None:
                 self._ascii_renderer = ColorASCII(6, 8)
             crop = self._ascii_renderer.render(crop, (width, height), True)
-        from effects.color_grading import grade_surface
-        crop = grade_surface(crop, self.engine.settings.values.get("theme", "CYBERPUNK"), 0.82)
+        from core.color_lut import apply_lut
+        pixels=pygame.surfarray.array3d(crop).transpose(1,0,2)
+        graded=apply_lut(pixels,self.engine.settings.values.get("color_theme","Orijinal (Temasız)"))
+        crop=pygame.surfarray.make_surface(graded.transpose(1,0,2))
         self._cache = crop
         self._cache_key = key
         return crop
 
     def draw(self, surface):
         if self.image is not None:
-            surface.blit(self._render_image(surface), (0, 0))
+            image=self._render_image(surface)
+            if self.director.enabled and self.director.zoom>1.002:
+                width,height=surface.get_size()
+                zoom=min(1.16,max(1.0,float(self.director.zoom)))
+                scaled=pygame.transform.smoothscale(image,(int(width*zoom),int(height*zoom)))
+                surface.blit(scaled,scaled.get_rect(center=surface.get_rect().center))
+            else:surface.blit(image,(0,0))
+            if self.director.enabled and self.director.glitch>.12:
+                self.engine.post.trigger_glitch(1)
+                self.engine.post.apply_vhs_glitch(surface)
             shade = pygame.Surface(surface.get_size(), pygame.SRCALPHA)
             shade.fill((2, 5, 13, 30))
             surface.blit(shade, (0, 0))
@@ -96,6 +142,9 @@ class WelcomeScene(Scene):
             panel.fill((5, 10, 22, 185))
             surface.blit(panel, (18, surface.get_height()-52))
             surface.blit(hint, (32, surface.get_height()-44))
+            if self.lyrics.enabled:
+                self.media_hud.draw(surface)
+                self.lyrics.draw(surface,energy=float(self.engine.stem_state.get("bass",0.0)))
             return
         surface.fill((7, 10, 19))
         width, height = surface.get_size()
@@ -119,3 +168,9 @@ class WelcomeScene(Scene):
             surface.blit(error,error.get_rect(center=(width//2,height//2+115)))
         footer = self.mono.render("PNG  JPG  JPEG  WEBP  BMP     |     TAB: CONTROL DECK",True,(90,125,145))
         surface.blit(footer,footer.get_rect(center=(width//2,height-34)))
+
+
+    def on_exit(self):
+        self.audio.stop()
+        self.media_worker.close()
+        self.lyrics.close()
