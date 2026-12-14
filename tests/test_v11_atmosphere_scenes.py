@@ -17,12 +17,14 @@ from core.studio import GlassControlPanel
 
 def test_four_modern_gl_atmospheres_have_real_fragment_programs():
     expected = {
-        "Snowfall", "Rainier Mood", "Matrix Rain", "God Rays",
+        "Rainier Mood Yağmur", "Depth Snowfall", "Matrix Rain",
     }
     assert set(FRAGMENTS) == expected
     for source in FRAGMENTS.values():
         assert "void main()" in source
-        assert "texture(sourceTex" in source
+        assert "uniform float iTime;" in source
+        assert "uniform vec2 iResolution;" in source
+        assert "fragColor = vec4(col" in source
 
 
 def test_gpu_atmosphere_unavailable_preserves_input_pixels():
@@ -38,11 +40,7 @@ def test_new_scenes_are_exposed_in_scene_library():
     assert GlassControlPanel.SCENES[9] == "ASCII Kaleidoscope"
     assert GlassControlPanel.SCENES[10] == "Last Night of the Year"
     assert GlassControlPanel.SCENES[11] == "Neon Contour Sketch"
-    assert "Snowfall" in GlassControlPanel.ATMOSPHERES
-    assert "Rainier Mood" in GlassControlPanel.ATMOSPHERES
-    assert "Matrix Rain" in GlassControlPanel.ATMOSPHERES
-    assert "God Rays" in GlassControlPanel.ATMOSPHERES
-    assert GlassControlPanel.ATMOSPHERES == ("Kapalı", "Snowfall", "Rainier Mood", "Matrix Rain", "God Rays")
+    assert GlassControlPanel.ATMOSPHERES == ("Kapalı", "Rainier Mood Yağmur", "Depth Snowfall", "Matrix Rain")
 
 
 def test_new_source_adapters_draw_headlessly():
