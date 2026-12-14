@@ -242,7 +242,14 @@ class MasterShowcase(Scene):
         self.engine.post.apply_crt(surface)
         if self.shader_enabled and self.shader.available: self.shader.apply(surface)
         if self.recording and self.exporter:
-            try: self.exporter.write(surface)
+            try:
+                self.exporter.write(surface)
+                duration=self.engine.settings.values.get("duration","12s")
+                target={"12s":12,"20s":20,"30s":30,"60s":60}.get(duration,0)
+                if target and self.exporter.frames>=target*self.exporter.fps:
+                    self.exporter.close()
+                    self.exporter=None
+                    self.recording=False
             except Exception as exc:
                 self.export_error=str(exc)
                 try: self.exporter.close()
