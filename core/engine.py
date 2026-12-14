@@ -4,6 +4,7 @@ import math
 import os
 import random
 import sys
+from pathlib import Path
 
 import numpy as np
 import pygame
@@ -354,11 +355,24 @@ class VisualEngine:
         if scene is None:
             return False
         module_name = type(scene).__module__
-        if module_name == "__main__" or module_name not in sys.modules:
-            return False
-        module = sys.modules[module_name]
+        module = sys.modules.get(module_name)
         try:
             path = inspect.getsourcefile(type(scene)) or getattr(module, "__file__", None)
+            if module_name == "__main__":
+                if not path:
+                    return False
+                source_path = Path(path).resolve()
+                package_parts = []
+                cursor = source_path.parent
+                while (cursor / "__init__.py").is_file():
+                    package_parts.insert(0, cursor.name)
+                    cursor = cursor.parent
+                if not package_parts:
+                    return False
+                module_name = ".".join(package_parts + [source_path.stem])
+                module = importlib.import_module(module_name)
+            elif module is None:
+                return False
             if not path or not os.path.isfile(path):
                 return False
             self._watched_scene_module = module
@@ -451,7 +465,7 @@ class VisualEngine:
                         self.running = False
                     elif event.type == pygame.KEYDOWN and event.key == pygame.K_ESCAPE:
                         self.running = False
-                    elif event.type == pygame.KEYDOWN and event.key == pygame.K_f:
+                    elif event.type == pygame.KEYDOWN and event.key == pygame.K_F9:
                         self.feedback_enabled = not self.feedback_enabled
                         self.post.clear_feedback()
                     elif event.type == pygame.MOUSEBUTTONDOWN and event.button == 1:
