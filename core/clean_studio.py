@@ -103,7 +103,7 @@ class CleanStudio:
             if image_path.suffix.lower() not in IMAGE_EXTENSIONS or not image_path.is_file():
                 raise ValueError("JPG, PNG veya WEBP görsel seçin.")
             self.pending_image_path = str(image_path)
-            self.pending_preview = pygame.image.load(str(image_path)).convert_alpha()
+            self.pending_preview = pygame.image.load(str(image_path)).copy()
             if self.engine.path:
                 self.engine.bind_image(image_path)
                 self.pending_preview = None
