@@ -174,7 +174,7 @@ These standards extend the four engineering laws. They define reusable contracts
 ### 1. Ping-pong feedback buffers
 
 - Stateful image feedback uses two equal-size render targets (Buffer A and Buffer B). Read only from the previous buffer and write only to the other; swap indices after composition. Never sample from and render into the same target in one pass.
-- Composite the transformed previous frame beneath the current frame. Expose zoom, decay/opacity and rotation as validated parameters; artistic starting defaults may be zoom=1.01, decay=0.92 and subtle rotation.
+- Composite the transformed previous frame with the current frame using additive energy blending so opaque scene backgrounds do not erase the feedback trail. Expose zoom, decay/opacity and rotation as validated parameters; artistic starting defaults may be zoom=1.01, decay=0.92 and subtle rotation.
 - Provide explicit clear/reset on scene changes, toggles and resize. Clamp decay to [0, 1], require finite positive zoom and finite rotation, and prevent unbounded feedback energy.
 - The CPU Pygame implementation is a compatibility path. GPU implementations should use ping-pong textures/framebuffers and shader passes to avoid full-frame CPU copies.
 - Feedback is opt-in at engine level and toggled with F9 (reserved to avoid collisions with scene-specific F controls). Stateful buffers are owned by PostProcessor.
