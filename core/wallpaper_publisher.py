@@ -98,7 +98,6 @@ class WallpaperPublisher:
         return buffer.getvalue()
 
     def _capture_worker(self, scene_name):
-        expected=max(3,len(self.frames)) if self.manual else max(3,int(round(self.duration*self.fps)))
         while True:
             item=self._capture_queue.get()
             if item is None:
@@ -116,6 +115,7 @@ class WallpaperPublisher:
                 self.state="error"
                 self.status=self.error
                 return
+            expected=max(3,len(self.frames)) if self.manual else max(3,int(round(self.duration*self.fps)))
             while len(self.frames)<expected:
                 self.frames.append(self.frames[-1])
             frames=self.frames[:expected]
