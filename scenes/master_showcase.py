@@ -78,7 +78,7 @@ class MasterShowcase(Scene):
             elif e.key==pygame.K_F12:
                 try:
                     if not self.recording:
-                        self.exporter=VideoExporter(width=self.engine.w,height=self.engine.h,fps=self.engine.fps)
+                        self.exporter=VideoExporter(width=1080,height=1920,fps=60)
                         self.exporter.start("master_showcase.mp4",audio_capture=self.audio)
                         self.recording=True
                     else:
