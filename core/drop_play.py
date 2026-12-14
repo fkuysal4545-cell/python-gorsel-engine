@@ -99,7 +99,7 @@ def resolve_image(path, bound):
 
 def _image_references(path):
     source = Path(path).read_text(encoding="utf-8-sig", errors="replace")
-    references = set(IMAGE_REFERENCE.findall(source))
+    references = set(IMAGE_REFERENCE.findall(source)) | set(re.findall(r'(?i)(?<![\\w.])([^\\s\"\'<>|&]+?\\.(?:jpg|jpeg|png|webp))(?=$|[\\s\"\'<>|&])', source))
     if Path(path).suffix.lower() == ".py":
         try:
             tree = ast.parse(source)
@@ -130,7 +130,12 @@ class ProcessAdapter:
         self._prepare_images()
         if suffix == ".py":
             executable = sys.executable
-            if Path(executable).name.lower() in ("pythonw.exe", "pythonw"):
+            if getattr(sys, "frozen", False):
+                executable = shutil.which("python.exe") or shutil.which("python")
+                if not executable:
+                    self._cleanup_images()
+                    raise FileNotFoundError("Gerçek python.exe bulunamadı. Python 3 kurulumu PATH üzerinde olmalı.")
+            elif Path(executable).name.lower() in ("pythonw.exe", "pythonw"):
                 executable = str(Path(executable).with_name("python.exe"))
             command = [executable, str(self.path)]
         else:
