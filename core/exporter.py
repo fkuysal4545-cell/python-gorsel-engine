@@ -96,8 +96,9 @@ class VideoExporter:
                 self.mux_error=None
             try: self.video_path.unlink()
             except OSError: pass
-            try: self.audio_path.unlink()
-            except OSError: pass
+            if mux.returncode==0:
+                try: self.audio_path.unlink()
+                except OSError: pass
         else:
             self.mux_error="FFmpeg unavailable; audio remains as WAV sidecar"
             result=self.video_path
