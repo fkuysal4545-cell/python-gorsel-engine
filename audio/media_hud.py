@@ -54,7 +54,7 @@ class MediaHUD:
             if len(self._text_cache)>32:self._text_cache.clear();self._text_cache[key]=font.render(str(text),True,color)
         return self._text_cache[key]
 
-    def draw(self,surface,font=None):
+    def draw(self,surface,font=None,lyric=""):
         try:
             from assets.download_fonts import pygame_font
             font=font or pygame_font("Inter-Medium.ttf",16)
@@ -63,10 +63,18 @@ class MediaHUD:
             font=font or pygame.font.Font(None,18)
             mono=pygame.font.Font(None,13)
         width=max(230,min(340,surface.get_width()-28))
-        height=88
+        height=112
         rect=pygame.Rect(surface.get_width()-width-14,surface.get_height()-height-14,width,height)
+        try:
+            import cv2
+            frame=pygame.surfarray.array3d(surface).transpose(1,0,2)
+            crop=frame[rect.top:rect.bottom,rect.left:rect.right]
+            blurred=cv2.GaussianBlur(crop,(0,0),12.0)
+            pygame.surfarray.blit_array(surface.subsurface(rect),blurred.transpose(1,0,2))
+        except Exception:
+            pass
         panel=pygame.Surface(rect.size,pygame.SRCALPHA)
-        panel.fill((7,12,24,218))
+        panel.fill((7,12,24,190))
         pygame.draw.rect(panel,(80,190,205,95),panel.get_rect(),1,border_radius=12)
         pygame.draw.line(panel,(90,225,220,160),(12,1),(width-12,1),1)
         surface.blit(panel,rect)
@@ -81,7 +89,12 @@ class MediaHUD:
             artist_surface=pygame.transform.smoothscale(artist_surface,(max_text,artist_surface.get_height()))
         surface.blit(title_surface,(rect.x+14,rect.y+29))
         surface.blit(artist_surface,(rect.x+14,rect.y+52))
-        bar=pygame.Rect(rect.x+14,rect.bottom-13,width-28,3)
+        lyric_text=str(lyric or "Senkronize söz bekleniyor")[:58]
+        lyric_surface=self._text(font,lyric_text,(120,238,226) if lyric else (125,150,168))
+        if lyric_surface.get_width()>max_text:
+            lyric_surface=pygame.transform.smoothscale(lyric_surface,(max_text,lyric_surface.get_height()))
+        surface.blit(lyric_surface,(rect.x+14,rect.y+75))
+        bar=pygame.Rect(rect.x+14,rect.bottom-9,width-28,3)
         pygame.draw.rect(surface,(45,62,78),bar,border_radius=2)
         if self.duration>0:
             progress=max(0.0,min(1.0,self.position/self.duration))
