@@ -231,6 +231,7 @@ class MasterShowcase(Scene):
         if self.glitch: self.engine.post.apply_vhs_glitch(surface)
         if self.engine.settings.values.get('effects',{}).get('CRT Çizgileri',False): self.engine.post.apply_crt(surface)
         if self.shader_enabled and self.shader.available: self.shader.apply(surface)
+        self.engine._draw_atmosphere(surface,self.engine.last_frame_dt)
         if self.recording and self.exporter:
             try:
                 self.exporter.write(surface)
