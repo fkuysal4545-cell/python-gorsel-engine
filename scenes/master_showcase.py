@@ -93,6 +93,10 @@ class MasterShowcase(Scene):
                     self.media_error=None
             except Exception as exc:
                 self.media_error=str(exc)
+        if e.type==pygame.MOUSEWHEEL and self.media_loader.frames:
+            current=float(self.engine.settings.values.get("image_zoom",1.0))
+            self.engine.settings.values["image_zoom"]=max(0.25,min(4.0,current+e.y*0.08))
+            self.engine.settings.save()
         if e.type==pygame.KEYDOWN:
             if e.key==pygame.K_F5: self.new_seed()
             elif e.key==pygame.K_t:
@@ -227,7 +231,7 @@ class MasterShowcase(Scene):
             for i,line in enumerate(("3D wireframe core / raymarched SDF metaballs / spatial hash","loopback spectral flux / Windows media session / modulator","GPU CRT shader / drag-drop media / ASCII snow optics")):
                 surface.blit(self.small.render(line,True,c["secondary"]),(24,surface.get_height()-76+i*18))
         if self.media_loader.frames:
-            self.media_loader.draw(surface,pygame.Rect(surface.get_width()-300,92,276,170))
+            self.media_loader.draw(surface,pygame.Rect(surface.get_width()-300,92,276,170),zoom=self.engine.settings.values.get("image_zoom",1.0),fit_mode=self.engine.settings.values.get("fit_mode","Fit"))
         if not clean:
             self.media.draw(surface,self.small)
             self.lyrics.draw(surface,self.font,max(self.stem_state.values()) if self.stem_state else 0.0)
