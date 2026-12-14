@@ -17,6 +17,10 @@ from effects.organic_math import lorenz
 from effects.sdf import render_metaballs
 from effects.shaders import ShaderPipeline
 from core.media_loader import MediaLoader
+from audio.stem_separator import StemSeparator
+from audio.lyrics_hud import LyricsHUD
+from core.auto_director import AutoDirector
+from core.presets import PresetManager
 
 class MasterShowcase(Scene):
     def __init__(self, engine, seed=None):
@@ -28,10 +32,16 @@ class MasterShowcase(Scene):
         self.matrix.add_route("lfo","zoom",0.05,1,(0.9,1.1),0.2)
         self.matrix.add_route("mouse_speed","speed",0.7,1,(0.5,2.5),0.15)
         self.onset=SpectralFluxOnset()
+        self.stems=StemSeparator()
+        self.stem_state=self.stems.snapshot()
+        self.lyrics=LyricsHUD()
+        self.director=AutoDirector()
+        self.director_state=self.director.snapshot()
+        self.presets=PresetManager()
         self.media=MediaHUD()
         self.media_loader=MediaLoader()
         self.media_error=None
-        self.audio=LoopbackCapture(self.onset)
+        self.audio=LoopbackCapture(self.onset,callback=self.stems.process)
         self.exporter=None
         self.shader=ShaderPipeline()
         self.shader_enabled=self.shader.available
@@ -73,8 +83,11 @@ class MasterShowcase(Scene):
     def handle_event(self,e):
         if e.type==pygame.DROPFILE:
             try:
-                self.media_loader.load(e.file)
-                self.media_error=None
+                if str(e.file).lower().endswith('.json'):
+                    self.apply_preset(self.presets.load(e.file))
+                else:
+                    self.media_loader.load(e.file)
+                    self.media_error=None
             except Exception as exc:
                 self.media_error=str(exc)
         if e.type==pygame.KEYDOWN:
@@ -99,6 +112,24 @@ class MasterShowcase(Scene):
             elif e.key==pygame.K_a: self.media_loader.set_effects(ascii_mode=not self.media_loader.ascii_mode)
             elif e.key==pygame.K_n: self.media_loader.set_effects(snow=not self.media_loader.snow_enabled)
             elif e.key==pygame.K_p: self.media_loader.set_effects(post=not self.media_loader.post_enabled)
+            elif e.key==pygame.K_m: self.director.enabled=not self.director.enabled
+            elif e.key==pygame.K_l: self.lyrics.enabled=not self.lyrics.enabled
+            elif e.key==pygame.K_s: self.export_preset()
+
+    def apply_preset(self,preset):
+        self.presets.apply(preset)
+        name=self.presets.current['palette']
+        if name in self.theme.names:
+            self.theme.index=self.theme.names.index(name)
+        effects=self.presets.current['effects']
+        self.media_loader.set_effects(ascii_mode=effects.get('ascii',False),snow=effects.get('snow',True),post=effects.get('post',True))
+        self.vhs=effects.get('vhs',False)
+        self.dither=effects.get('dither',False)
+        self.glitch=self.presets.current['glitch_strength']>0.0
+
+    def export_preset(self):
+        self.presets.apply({'name':'Paylasilan Preset','palette':self.theme.names[self.theme.index],'snow_density':0.35 if self.media_loader.snow_enabled else 0.0,'rain_density':0.0,'glitch_strength':0.5 if self.glitch else 0.0,'effects':{'ascii':self.media_loader.ascii_mode,'snow':self.media_loader.snow_enabled,'post':self.media_loader.post_enabled,'vhs':self.vhs,'dither':self.dither}})
+        return self.presets.save()
 
     def update(self,dt):
         self.time+=dt
@@ -106,17 +137,24 @@ class MasterShowcase(Scene):
         m=np.asarray(pygame.mouse.get_pos(),np.float32)
         self.mouse_speed=min(1200,float(np.linalg.norm(m-self._last_mouse))/max(dt,1e-4)); self._last_mouse=m
         audio_state=self.audio.snapshot()
+        self.stem_state=self.stems.snapshot()
+        self.engine.stem_state=self.stem_state
+        self.director_state=self.director.update(dt,self.stem_state)
         self.audio_energy=audio_state["energy"]
+        if self.media.available:
+            self.lyrics.set_track(self.media.title,self.media.artist)
+        self.lyrics.update(dt,energy=max(self.stem_state.values()) if self.stem_state else 0.0)
         self.matrix.set_source("lfo",math.sin(self.time*.8))
         self.matrix.set_source("mouse_speed",self.mouse_speed/1200)
         self.matrix.set_source("audio",min(1.0,self.audio_energy*5))
         values=self.matrix.update(dt,{"zoom":1.0,"speed":1.0})
-        self.rotation+=dt*values["speed"]
+        self.rotation+=dt*values["speed"]*self.director_state["particle_speed"]
         self.positions+=self.velocities*dt*values["speed"]
         self.positions[:,0]%=self.engine.w; self.positions[:,1]%=self.engine.h
         self.velocities+=np.column_stack((np.sin(self.positions[:,1]*.008+self.time),np.cos(self.positions[:,0]*.007-self.time))).astype(np.float32)*dt*13
         self.velocities*=.995
         if self.glitch and audio_state["onset"]: self.engine.post.trigger_glitch(5)
+        if self.director.enabled and self.director_state["glitch"]>.65: self.engine.post.trigger_glitch(3)
 
     def draw(self,surface):
         c=self.theme.current
@@ -128,7 +166,7 @@ class MasterShowcase(Scene):
         for x,y in self.positions.astype(np.int32):
             pygame.draw.circle(surface,c["primary"],(int(x),int(y)),2)
         center=(surface.get_width()//2,surface.get_height()//2)
-        r=int(min(surface.get_size())*.16*(1+.05*math.sin(self.time*2)))
+        r=int(min(surface.get_size())*.16*(1+.05*math.sin(self.time*2))*self.director_state["zoom"])
         self.engine.renderer.render_mesh(surface,self.vertices,self.faces,self.mesh_colors,rot=(self.rotation*.63,self.rotation,self.rotation*.31),offset=(0,0,4.8),wireframe=True,outline=c["accent"])
         render_metaballs(surface,self.time,resolution=(150,94))
         for k in range(3): pygame.draw.circle(surface,c["accent"],center,int(r*(1+k*.16)),1)
@@ -144,6 +182,7 @@ class MasterShowcase(Scene):
         if self.media_loader.frames:
             self.media_loader.draw(surface,pygame.Rect(surface.get_width()-300,92,276,170))
         self.media.draw(surface,self.small)
+        self.lyrics.draw(surface,self.font,max(self.stem_state.values()) if self.stem_state else 0.0)
         if self.feedback: self.engine.post.apply_feedback(surface,True)
         if self.vhs: self.engine.post.trigger_glitch(1); self.engine.post.apply_vhs_glitch(surface)
         if self.dither: self.engine.post.apply_bayer_dither(surface,c["palette"],22)
@@ -162,6 +201,7 @@ class MasterShowcase(Scene):
         self.media_stop.set()
         if self.media_thread and self.media_thread.is_alive(): self.media_thread.join(0.3)
         self.audio.stop()
+        self.lyrics.close()
         if self.exporter:
             try: self.exporter.close()
             finally: self.exporter=None
