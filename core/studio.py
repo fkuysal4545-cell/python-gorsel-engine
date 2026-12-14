@@ -197,7 +197,7 @@ class GlassControlPanel:
         surface.blit(self.tiny.render("TAB  ·  KAPAT       TEKERLEK  ·  KAYDIR",True,(115,164,181)),(self.rect.x+17,self.rect.bottom-24))
     def _draw_toggle(self,surface,rect,label,checked):
         track=pygame.Rect(rect.right-49,rect.y+11,38,20)
-        pygame.draw.rect(surface,(27,174,185) if checked else (65,80,98),track,border_radius=10)
+        pygame.draw.rect(surface,(36,126,245) if checked else (65,80,98),track,border_radius=10)
         pygame.draw.circle(surface,(244,250,252),(track.right-10 if checked else track.x+10,track.centery),8)
         surface.blit(self.small.render(str(label)[:34],True,(224,238,245)),(rect.x+9,rect.y+10))
     def hit_test(self,pos):
