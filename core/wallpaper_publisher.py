@@ -34,6 +34,7 @@ class WallpaperPublisher:
         self._thread=None
         self._capture_queue=None
         self._lock=threading.Lock()
+        self.manual=False
 
     @staticmethod
     def slugify(value):
@@ -71,11 +72,12 @@ class WallpaperPublisher:
             "author":"Phlox"
         }
 
-    def start(self, scene_name):
+    def start(self, scene_name, manual=False):
         with self._lock:
             if self.state in ("capturing","processing"):
                 raise RuntimeError("wallpaper publication is already active")
             self.frames=[]
+            self.manual=bool(manual)
             self.elapsed=0.0
             self.capture_accumulator=0.0
             self.error=None
@@ -96,7 +98,7 @@ class WallpaperPublisher:
         return buffer.getvalue()
 
     def _capture_worker(self, scene_name):
-        expected=max(3,int(round(self.duration*self.fps)))
+        expected=max(3,len(self.frames)) if self.manual else max(3,int(round(self.duration*self.fps)))
         while True:
             item=self._capture_queue.get()
             if item is None:
@@ -137,10 +139,20 @@ class WallpaperPublisher:
                     pass
                 self.capture_accumulator-=interval
                 captures+=1
-            if self.elapsed>=self.duration:
+            if not self.manual and self.elapsed>=self.duration:
                 self.state="processing"
                 self.status="Finishing frame queue and encoding"
                 self._capture_queue.put(None)
+        return True
+
+    def stop(self):
+        with self._lock:
+            if self.state!="capturing":
+                return False
+            self.state="processing"
+            self.status="Finishing manual capture"
+            queue_ref=self._capture_queue
+        queue_ref.put(None)
         return True
 
     def _decode(self, payload):
