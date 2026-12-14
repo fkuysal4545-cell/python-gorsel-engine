@@ -25,3 +25,5 @@ Thumbs.db
 *.flac
 renders/
 captures/
+vault/
+settings.json
