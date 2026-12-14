@@ -14,7 +14,6 @@ from audio.onset import SpectralFluxOnset
 from audio.loopback import LoopbackCapture
 from audio.media_hud import MediaHUD
 from effects.organic_math import lorenz
-from effects.sdf import render_metaballs
 from effects.shaders import ShaderPipeline
 from core.media_loader import MediaLoader
 from audio.stem_separator import StemSeparator
@@ -228,7 +227,6 @@ class MasterShowcase(Scene):
         center=(surface.get_width()//2,surface.get_height()//2)
         r=int(min(surface.get_size())*.16*(1+.05*math.sin(self.time*2))*self.director_state["zoom"])
         self.engine.renderer.render_mesh(surface,self.vertices,self.faces,self.mesh_colors,rot=(self.rotation*.63,self.rotation,self.rotation*.31),offset=(0,0,4.8),wireframe=True,outline=c["accent"])
-        render_metaballs(surface,self.time,resolution=(150,94))
         if self.director.enabled and self.director_state['tunnel']>.08:
             pulse=self.director_state['tunnel']
             for ring in range(7):
@@ -247,7 +245,7 @@ class MasterShowcase(Scene):
         if not clean:
             surface.blit(self._hud_text(self.small,"TAB CONTROL DECK  ·  MOUSE TO SELECT SCENES, THEMES AND EFFECTS",c["accent"]),(24,74))
         if not clean:
-            for i,line in enumerate(("3D wireframe core / raymarched SDF metaballs / spatial hash","loopback spectral flux / Windows media session / modulator","GPU CRT shader / drag-drop media / ASCII snow optics")):
+            for i,line in enumerate(("3D wireframe / spatial hash / particle dynamics","loopback spectral flux / Windows media session / modulator","GPU CRT shader / drag-drop media / ASCII snow optics")):
                 surface.blit(self._hud_text(self.small,line,c["secondary"]),(24,surface.get_height()-76+i*18))
         if self.media_loader.frames:
             self.media_loader.set_theme(self.engine.settings.values.get("theme","CYBERPUNK"))
