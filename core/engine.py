@@ -348,9 +348,9 @@ class VisualEngine:
         self.w = int(width)
         self.h = int(height)
         try:
-            self.screen = pygame.display.set_mode((self.w, self.h), pygame.DOUBLEBUF)
+            self.screen = pygame.display.set_mode((self.w, self.h), pygame.RESIZABLE | pygame.DOUBLEBUF)
         except pygame.error:
-            self.screen = pygame.display.set_mode((self.w, self.h))
+            self.screen = pygame.display.set_mode((self.w, self.h), pygame.RESIZABLE)
         self.scene_surface = pygame.Surface((self.w, self.h)).convert()
         self._present_surface = pygame.Surface((self.w, self.h)).convert()
         self._gallery_frame = None
@@ -561,8 +561,8 @@ class VisualEngine:
             self.borderless_preview = True
         else:
             width, height = self._windowed_size
-            try:self.screen = pygame.display.set_mode((width, height), pygame.DOUBLEBUF)
-            except pygame.error:self.screen = pygame.display.set_mode((width, height))
+            try:self.screen = pygame.display.set_mode((width, height), pygame.RESIZABLE | pygame.DOUBLEBUF)
+            except pygame.error:self.screen = pygame.display.set_mode((width, height), pygame.RESIZABLE)
             self._present_surface=pygame.Surface((width,height)).convert()
             self.borderless_preview = False
         pygame.display.set_caption('Phlox Visual Studio // V6.3')
@@ -890,6 +890,11 @@ class VisualEngine:
                 for event in pygame.event.get():
                     if event.type == pygame.QUIT:
                         self.running = False
+                    elif event.type == pygame.VIDEORESIZE and not self.borderless_preview:
+                        width=max(640,int(event.w));height=max(420,int(event.h))
+                        try:self.screen=pygame.display.set_mode((width,height),pygame.RESIZABLE|pygame.DOUBLEBUF)
+                        except pygame.error:self.screen=pygame.display.set_mode((width,height),pygame.RESIZABLE)
+                        self._present_surface=pygame.Surface((width,height)).convert()
                     elif event.type == pygame.KEYDOWN and event.key == pygame.K_ESCAPE:
                         self.running = False
                     elif event.type == pygame.KEYDOWN and event.key == pygame.K_SPACE:
