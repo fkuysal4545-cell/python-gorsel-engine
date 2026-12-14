@@ -14,6 +14,7 @@ class ContourRevealScene(Scene):
     def load_image(self,path):
         try:
             self.reveal.load(path)
+            self.engine.current_image_path=str(path)
             self.error=None
             return True
         except Exception as exc:
