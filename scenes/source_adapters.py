@@ -311,7 +311,7 @@ class PlushKitten3DScene(_PreviewFrameCache, Scene):
                     frame = self.full_module.frame_image(int(self.time * self.full_module.FPS))
                 else:
                     frame = self.full_module.render(self.time)[0]
-            _blit_rgb(target, frame)
+            _blit_rgb(target, frame, gpu_upscale=preview_fast)
         self._draw_cached(surface, render)
 
 
