@@ -82,7 +82,7 @@ class V61ReleaseTests(unittest.TestCase):
         menu.tab=3
         menu.draw(surface,settings,[])
         atmosphere_rect=next(rect for rect,row in menu.row_rects if row[0]=="atmosphere" and row[1]=="Rainier Mood Yağmur")
-        self.assertEqual(menu.hit_test(atmosphere_rect.center),("atmosphere","God Rays"))
+        self.assertEqual(menu.hit_test(atmosphere_rect.center),("atmosphere","Rainier Mood Yağmur"))
         menu.tab=4
         menu.draw(surface,settings,[])
         format_rect=next(rect for rect,row in menu.row_rects if row[0]=="selector" and row[1]=="format")
