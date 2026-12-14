@@ -49,7 +49,9 @@ def pygame_worker(path, image_path, frames, events, stop):
         original_load = pg.image.load
         pg.image.load = lambda filename, *a, **k: original_load(resolve_image(filename, image_path), *a, **k)
         original_open = builtins.open
+        original_path_open = Path.open
         builtins.open = lambda file, *a, **k: original_open(resolve_image(file, image_path), *a, **k)
+        Path.open = lambda path_obj, *a, **k: original_path_open(Path(resolve_image(path_obj, image_path)), *a, **k)
         state = {"surface": None}
 
         def set_mode(size, *args, **kwargs):
