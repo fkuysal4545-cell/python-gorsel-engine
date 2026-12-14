@@ -783,7 +783,8 @@ class VisualEngine:
                 except Exception as exc:self.gallery_error=str(exc)
                 return
             if kind=="gallery_load":
-                self._load_gallery_entry(index[1])
+                try:self._load_gallery_entry(index[1])
+                except Exception as exc:self.gallery_error=str(exc)
                 return
 
         if index==0:
