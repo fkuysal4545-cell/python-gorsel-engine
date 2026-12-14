@@ -24,7 +24,7 @@ def grade_rgb(rgb, theme="CYBERPUNK", strength=1.0):
     tonal = np.clip((normalized - 0.5) * contrast + 0.5, 0.0, 1.0)
     low_weight = np.clip(1.0 - normalized * 2.0, 0.0, 1.0)[..., None]
     high_weight = np.clip((normalized - 0.45) * 1.82, 0.0, 1.0)[..., None]
-    mid_weight = np.clip(1.0 - low_weight - high_weight, 0.0, 1.0)[..., None]
+    mid_weight = np.clip(1.0 - low_weight - high_weight, 0.0, 1.0)
     palette = low_weight * np.asarray(shadow, dtype=np.float32) + mid_weight * np.asarray(mid, dtype=np.float32) + high_weight * np.asarray(highlight, dtype=np.float32)
     graded_luma = tonal[..., None] * 255.0
     chroma = (original - lum[..., None]) * saturation
