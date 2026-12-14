@@ -1,4 +1,4 @@
-# Phlox Visual Studio — V6.1 Release
+# Phlox Visual Studio — V6.2 Studio Edition
 
 Phlox, Python 3.12 ve Pygame tabanlı modüler creative-coding stüdyosudur. V6.1; gerçek zamanlı görsel sahneler, ses reaktivitesi, medya efektleri, JSON presetler, Wallpaper Engine yayınlama ve MP4 dışa aktarımı içerir.
 
@@ -41,7 +41,7 @@ Panel, sahne görüntüsünün düşük çözünürlükte küçültülüp yenide
 
 ## V6.2 Phlox Studio UI ve paketleme
 
-- Pencere başlığı `Phlox Visual Studio // V6.0` olarak ayarlanır.
+- Pencere başlığı `Phlox Visual Studio // V6.2` olarak ayarlanır.
 - Çok boyutlu neon geometrik ICO, `assets/generate_icon.py` tarafından Pillow ile oluşturulur ve `assets/phlox_icon.ico` olarak kaydedilir.
 - Pencere ikonu Pygame'e yüklenir; TAB panelinde dört sekmeli buzlu cam kontrol arayüzü ve açılıp kapanabilen Engine by Phlox imzası bulunur.
 - `core/ffmpeg_utils.py`, önce `imageio_ffmpeg.get_ffmpeg_exe()`, sonra PATH FFmpeg yolunu dener.
