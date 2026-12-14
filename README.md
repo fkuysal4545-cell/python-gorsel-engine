@@ -76,3 +76,12 @@ python -m pytest -q
 ```
 
 GitHub Actions headless CPU testlerini Python 3.12 üzerinde çalıştırır. Gerçek Windows loopback, Spotify/WinRT, OpenGL sürücüsü, FFmpeg codec ve hedef laptopta FPS kabul testleri fiziksel Windows cihazında yapılmalıdır. CI başarısı tek başına EXE'nin hedef cihazda çalıştığını veya 60 FPS sağladığını kanıtlamaz.
+
+## Teknik belgeler
+
+- [Mimari ve modül haritası](docs/ARCHITECTURE.md)
+- [V5 mimari geçmişi](docs/ARCHITECTURE_V5_HISTORY.md)
+- [Teknik standartlar](docs/TECHNICAL_STANDARDS.md)
+- [Proje yol haritası](docs/PROJECT_ROADMAP.md)
+- [İleri teknikler ve yaratıcı kodlama rehberi](docs/07_TICARI_VE_ILERI_TEKNIKLER.md)
+- [Mühendislik öğrenimleri ve sürüm notları](docs/LEARNINGS.md)
