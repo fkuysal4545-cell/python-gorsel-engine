@@ -54,8 +54,15 @@ void main() {
     float cloud=noise2(uv*vec2(5.0,3.0)+vec2(iTime*0.025,-iTime*0.018));
     float haze=smoothstep(0.18,0.92,cloud)*(1.0-uv.y)*0.22;
     float vignette=1.0-smoothstep(0.25,0.92,length((uv-0.5)*vec2(0.9,1.0)));
+    vec2 rainUV=uv*vec2(115.0,42.0);
+    rainUV.y+=iTime*8.5;
+    vec2 cell=floor(rainUV);
+    vec2 local=fract(rainUV);
+    float seed=hash21(cell);
+    float streak=step(0.91,seed)*(1.0-smoothstep(0.012,0.045,abs(local.x-0.5)))*(1.0-smoothstep(0.12,0.92,local.y));
+    float rain=streak*(0.35+0.65*hash21(cell+17.0));
     c=mix(c,c*vec3(0.48,0.62,0.78)+vec3(0.025,0.045,0.075),0.34+haze);
-    c+=vec3(0.12,0.19,0.26)*haze;
+    c+=vec3(0.12,0.19,0.26)*haze+vec3(0.28,0.39,0.52)*rain*0.42;
     c*=mix(0.68,1.0,vignette);
     fragColor=vec4(c,1.0);
 }
