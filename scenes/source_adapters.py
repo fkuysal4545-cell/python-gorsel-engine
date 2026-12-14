@@ -86,14 +86,25 @@ def _rgb_array(frame):
     return np.ascontiguousarray(arr)
 
 
-def _blit_rgb(surface, frame, nearest=False):
+def _blit_rgb(surface, frame, nearest=False, gpu_upscale=False):
     arr = _rgb_array(frame)
     height, width = arr.shape[:2]
-    source = pygame.image.frombuffer(arr.tobytes(), (width, height), "RGB")
     surface.fill((0, 0, 0))
     target_w, target_h = surface.get_size()
     scale = min(target_w / max(1, width), target_h / max(1, height))
     size = (max(1, int(round(width * scale))), max(1, int(round(height * scale))))
+    if gpu_upscale:
+        try:
+            import cv2
+            from scenes.gpu_upscale import upscale_rgb
+            reduced = cv2.resize(arr, (max(1, width // 2), max(1, height // 2)), interpolation=cv2.INTER_AREA)
+            expanded = upscale_rgb(reduced, size)
+            if expanded is not None:
+                arr = expanded
+                width, height = size
+        except Exception:
+            pass
+    source = pygame.image.frombuffer(arr.tobytes(), (width, height), "RGB")
     if size == source.get_size():
         rendered = source
     elif nearest:
@@ -173,7 +184,7 @@ class ClownfishScene(_PreviewFrameCache, Scene):
                 if self.full_module is None:
                     self.full_module = _load_source(CLOWNFISH_PATH, "phlox_ascii_lab_clownfish_full")
                 frame = self.full_module.frame(self.time, code=show_code)
-            _blit_rgb(target, frame)
+            _blit_rgb(target, frame, gpu_upscale=preview_fast)
         self._draw_cached(surface, render)
 
 
