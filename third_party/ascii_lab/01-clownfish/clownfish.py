@@ -982,7 +982,7 @@ GLOW_NEAR, GLOW_FAR, GLOW_RAYS, STREAK = 0.6, 0.5, 0.10, 90
 ATLAS = None
 
 
-def paint(chars, ink):
+def paint(chars, ink, preview_fast=False):
     global ATLAS
     if ATLAS is None:
         ATLAS = make_atlas()
@@ -992,8 +992,8 @@ def paint(chars, ink):
     col = np.repeat(np.repeat(ink.astype(np.float32), CH, 0), CW, 1)
     img = mask[..., None] * col
     small = Image.fromarray((np.clip(img, 0, 1) * 255).astype(np.uint8)).resize((W // 4, hh // 4), Image.BOX)
-    near = np.asarray(small.filter(ImageFilter.GaussianBlur(2.2)).resize((W, hh), Image.BILINEAR), np.float32)
-    far = np.asarray(small.filter(ImageFilter.GaussianBlur(9)).resize((W, hh), Image.BILINEAR), np.float32)
+    near = np.asarray(small.filter(ImageFilter.GaussianBlur(1.2 if preview_fast else 2.2)).resize((W, hh), Image.BILINEAR), np.float32)
+    far = np.asarray(small.filter(ImageFilter.GaussianBlur(5.0 if preview_fast else 9)).resize((W, hh), Image.BILINEAR), np.float32)
     run = np.cumsum(np.pad(img, ((STREAK, STREAK), (0, 0), (0, 0))), 0)
     rays = (run[2 * STREAK:] - run[:-2 * STREAK]) / (2 * STREAK)
     return np.clip(img * 255 + GLOW_NEAR * near + GLOW_FAR * far + GLOW_RAYS * 255 * rays, 0, 255).astype(np.uint8)
@@ -1023,11 +1023,11 @@ def panel(t, rows):
     return im
 
 
-def frame(t, code=True):
+def frame(t, code=True, preview_fast=False):
     rows = ROWS_CODE if code else ROWS_FULL
     chars, ink = grid(t, rows)
     im = Image.new("RGB", (W, H), (0, 0, 0))
-    im.paste(Image.fromarray(paint(chars, ink)), (0, 0))
+    im.paste(Image.fromarray(paint(chars, ink, preview_fast=preview_fast)), (0, 0))
     d = ImageDraw.Draw(im)
     st = swimmer(t)
     note = f"tail {st['hz']:.1f} Hz   speed {st['speed']:.2f}   chars {int((chars > 0).sum())}"
