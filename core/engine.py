@@ -641,7 +641,7 @@ class VisualEngine:
                     self.post.apply_feedback(self.screen, enabled=True)
                 publish_state = self.wallpaper_publisher.poll()
                 if publish_state["state"] in ("capturing", "processing", "complete", "error"):
-                    label = self._publisher_font.render("WALLPAPER: " + publish_state["status"][:100], True, (110, 245, 225))
+                    label = self._publisher_font.render(f"WALLPAPER {publish_state.get('progress',0):02d}%  " + publish_state["status"][:80], True, (110, 245, 225))
                     panel = pygame.Surface((min(self.w - 20, label.get_width() + 24), 34), pygame.SRCALPHA)
                     panel.fill((2, 8, 18, 190))
                     self.screen.blit(panel, (10, self.h - 44))
