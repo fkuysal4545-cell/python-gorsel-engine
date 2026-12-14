@@ -30,9 +30,18 @@ class VideoExporter:
         self.audio_file=wave.open(str(self.audio_path),"wb")
         self.audio_file.setnchannels(1); self.audio_file.setsampwidth(2); self.audio_file.setframerate(44100)
         self.audio_capture=audio_capture
+        self._audio_was_running=False
+        self._previous_audio_callback=None
         if audio_capture is not None:
-            audio_capture.callback=self._write_audio
-            audio_capture.start()
+            self._audio_was_running=bool(getattr(audio_capture,"running",False))
+            self._previous_audio_callback=getattr(audio_capture,"callback",None)
+            def combined(samples,rate):
+                if self._previous_audio_callback is not None:
+                    self._previous_audio_callback(samples,rate)
+                self._write_audio(samples,rate)
+            audio_capture.callback=combined
+            if not self._audio_was_running:
+                audio_capture.start()
         return self.path
 
     def _write_audio(self, samples, samplerate):
@@ -63,8 +72,9 @@ class VideoExporter:
     def close(self):
         if self.path is None: return None
         if self.audio_capture is not None:
-            self.audio_capture.stop()
-            self.audio_capture.callback=None
+            if not self._audio_was_running:
+                self.audio_capture.stop()
+            self.audio_capture.callback=self._previous_audio_callback
             self.audio_capture=None
         if self.audio_file is not None:
             self.audio_file.close(); self.audio_file=None
