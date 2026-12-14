@@ -527,7 +527,6 @@ class VisualEngine:
         if scene is None:return
         scene.vhs=bool(effects.get("VHS Glitch",False))
         scene.dither=bool(effects.get("Bayer Dithering",False))
-        scene.glitch=bool(effects.get("VHS Glitch",False))
         scene.feedback=bool(effects.get("Ping-Pong Tünel",False))
         if hasattr(scene,"shader_enabled"):
             scene.shader_enabled=bool(effects.get("GPU Shader",False)) and bool(getattr(scene,"shader",None) and scene.shader.available)
@@ -684,6 +683,10 @@ class VisualEngine:
                         self.running = False
                     elif event.type == pygame.KEYDOWN and event.key == pygame.K_ESCAPE:
                         self.running = False
+                    elif event.type == pygame.KEYDOWN and event.key == pygame.K_w:
+                        self.settings.values["watermark"]=not self.settings.values.get("watermark",True)
+                        self.settings.values.setdefault("effects",{})["Engine by Phlox Filigranı"]=self.settings.values["watermark"]
+                        self.settings.save()
                     elif event.type == pygame.KEYDOWN and event.key == pygame.K_F9:
                         self.feedback_enabled = not self.feedback_enabled
                         self.post.clear_feedback()
@@ -732,8 +735,8 @@ class VisualEngine:
                 self.plugin_manager.draw(self.screen)
                 self._draw_atmosphere(self.screen,dt)
                 effects=self.settings.values.get("effects",{})
-                if effects.get("CRT Çizgileri",False):self.post.apply_crt(self.screen)
-                if effects.get("Ping-Pong Tünel",False):self.post.apply_feedback(self.screen,True)
+                if effects.get("CRT Çizgileri",False) and not hasattr(self.active_scene,"media_loader"):self.post.apply_crt(self.screen)
+                if effects.get("Ping-Pong Tünel",False) and not hasattr(self.active_scene,"feedback"):self.post.apply_feedback(self.screen,True)
                 self.wallpaper_publisher.capture(self.screen,dt)
                 self.studio_menu.draw(self.screen,self.settings.values,self.plugin_manager.snapshot())
                 if self.feedback_enabled:
