@@ -12,15 +12,21 @@ class VideoExporter:
         self.output_dir=Path(output_dir); self.process=None; self.writer=None
         self.path=None; self.video_path=None; self.audio_path=None; self.frames=0
         self.backend=None; self.ffmpeg=get_ffmpeg_exe(); self.audio_file=None
+        self._export_surface=None
+        self._scaled_surface=None
+        self._frame_buffer=np.empty((self.height,self.width,3),dtype=np.uint8)
         if min(self.width,self.height,self.fps)<=0: raise ValueError("invalid export profile")
 
     def start(self, filename="showcase.mp4", audio_capture=None):
+        import pygame
+        if self._export_surface is None:
+            self._export_surface=pygame.Surface((self.width,self.height)).convert()
         self.output_dir.mkdir(parents=True, exist_ok=True)
         self.path=self.output_dir/filename
         self.video_path=self.output_dir/(self.path.stem+".video.mp4")
         self.audio_path=self.output_dir/(self.path.stem+".audio.wav")
         if self.ffmpeg:
-            self.process=subprocess.Popen([self.ffmpeg,"-y","-f","rawvideo","-pix_fmt","rgb24","-s",f"{self.width}x{self.height}","-r",str(self.fps),"-i","-","-an","-c:v","libx264","-preset","medium","-crf","18","-pix_fmt","yuv420p",str(self.video_path)],stdin=subprocess.PIPE,stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL)
+            self.process=subprocess.Popen([self.ffmpeg,"-y","-f","rawvideo","-pix_fmt","rgb24","-s",f"{self.width}x{self.height}","-r",str(self.fps),"-i","-","-an","-c:v","libx264","-preset","veryfast","-crf","19","-threads","0","-pix_fmt","yuv420p",str(self.video_path)],stdin=subprocess.PIPE,stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL)
             self.backend="ffmpeg"
         else:
             import cv2
@@ -54,13 +60,18 @@ class VideoExporter:
     def write(self, surface):
         import pygame
         if self.path is None: raise RuntimeError("exporter not started")
-        image=pygame.Surface((self.width,self.height))
+        image=self._export_surface
         image.fill((0,0,0))
         scale=min(self.width/surface.get_width(),self.height/surface.get_height())
         size=(max(1,round(surface.get_width()*scale)),max(1,round(surface.get_height()*scale)))
-        fitted=pygame.transform.smoothscale(surface,size)
-        image.blit(fitted,fitted.get_rect(center=image.get_rect().center))
-        frame=np.ascontiguousarray(np.transpose(pygame.surfarray.array3d(image),(1,0,2)))
+        if self._scaled_surface is None or self._scaled_surface.get_size()!=size:
+            self._scaled_surface=pygame.Surface(size).convert()
+        pygame.transform.smoothscale(surface,size,self._scaled_surface)
+        image.blit(self._scaled_surface,self._scaled_surface.get_rect(center=image.get_rect().center))
+        pixels=pygame.surfarray.pixels3d(image)
+        np.copyto(self._frame_buffer,pixels.transpose(1,0,2))
+        del pixels
+        frame=self._frame_buffer
         if self.backend=="ffmpeg":
             if self.process.poll() is not None: raise RuntimeError("FFmpeg video process exited")
             self.process.stdin.write(frame.tobytes())
