@@ -166,3 +166,48 @@ A change is ready only after self-review, relevant automated tests, CI configura
 ## Definition of done
 
 A V3.0 module is complete when its API is documented, tests pass headlessly, numerical edge cases are covered, optional dependencies degrade gracefully, and performance has been measured on a representative scene.
+
+## Advanced visual-systems standards
+
+These standards extend the four engineering laws. They define reusable contracts and do not imply every technique is already implemented.
+
+### 1. Ping-pong feedback buffers
+
+- Stateful image feedback uses two equal-size render targets (Buffer A and Buffer B). Read only from the previous buffer and write only to the other; swap indices after composition. Never sample from and render into the same target in one pass.
+- Composite the transformed previous frame beneath the current frame. Expose zoom, decay/opacity and rotation as validated parameters; artistic starting defaults may be zoom=1.01, decay=0.92 and subtle rotation.
+- Provide explicit clear/reset on scene changes, toggles and resize. Clamp decay to [0, 1], require finite positive zoom and finite rotation, and prevent unbounded feedback energy.
+- The CPU Pygame implementation is a compatibility path. GPU implementations should use ping-pong textures/framebuffers and shader passes to avoid full-frame CPU copies.
+- Feedback is opt-in at engine level and toggled with F. Stateful buffers are owned by PostProcessor.
+
+### 2. Live coding and safe hot reload
+
+- Imported scene modules may be monitored using os.stat(path).st_mtime_ns (or os.path.getmtime) with a bounded polling interval; do not stat on every simulation substep.
+- Reload on the main thread at a controlled frame boundary. Preserve the existing scene instance and engine Timeline so simulation time and audio objects are not needlessly restarted.
+- The default strategy replaces the live instance class with the reloaded class, preserving instance state. This is safe only when class layout remains compatible. Structural changes that make class reassignment invalid must be reported without crashing rendering.
+- Syntax/import/reload failures must leave the last working scene running and expose a diagnostic. Retry after a later file save.
+- Run scenes as importable modules (for example, python -m scenes.scene_name) for automatic discovery. Direct __main__ scripts require explicit watcher registration; module-level side effects must be guarded by the standard main guard.
+- Do not execute edited source on worker threads. File watching and module reload stay on the main thread; audio capture workers remain independent.
+
+### 3. Modulation matrix
+
+- A reusable Modulator maps named signal sources to named target parameters with explicit scale, offset, clamp range and optional smoothing.
+- Standard sources: audio RMS/FFT bands, mouse speed/position, Timeline time, and LFO waveforms (sine, saw and pulse). Sources must expose normalized or documented units and timestamps where latency matters.
+- Standard targets: camera zoom, hue, glitch intensity, particle speed, feedback decay/zoom, shader uniforms and SDF blend radius.
+- Signal routing must be declarative and composable; one source may drive multiple targets, and multiple sources may be combined through explicit operations. Avoid hidden mutation in draw().
+- Provide deterministic tests for waveform phase, normalization, clamping, smoothing and missing-source fallback. Audio-unavailable mode must continue with neutral/default signals.
+
+### 4. SDF and smooth blending
+
+- Signed Distance Functions return negative values inside a solid, zero on its boundary and positive values outside, using documented coordinate units.
+- Primitive library should begin with sphere, rounded box, capsule and torus; compose shapes with hard union/intersection/subtraction before smooth operators.
+- Polynomial smooth minimum for distances a and b with blend radius k>0:
+  h = max(k - abs(a-b), 0) / k
+  smin(a,b,k) = min(a,b) - (h*h*k*0.25)
+- Validate finite inputs and positive blend radius; document that smooth blending changes apparent volume and does not preserve exact physical volume.
+- Raymarching must use bounded iterations, a positive epsilon, maximum travel distance, finite-value checks and a clear miss path. 4D SDFs require explicit 4D coordinates and projection/time semantics; they are not equivalent to animated 3D SDFs.
+
+### CPU/GPU parity and performance
+
+- Every stateful effect has a deterministic reset path and explicit buffer ownership.
+- CPU fallbacks are correctness references; GPU paths should be compared against small deterministic fixtures where practical.
+- Benchmark feedback, modulation and raymarching at fixed resolution and workload. Record hardware, resolution, FPS and memory; never label unmeasured settings optimal.
