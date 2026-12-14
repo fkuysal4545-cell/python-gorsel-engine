@@ -73,3 +73,13 @@
 - Automatic blinks use a close/open envelope and toggle the inverted luminance map at full closure; I toggles the target mode manually.
 - Character rows are rendered with a cached monospace font through Pygame's text renderer. Export stays on the normal scene draw path, so F10 and F12 capture the same clean scene output.
 - The scene is CPU-rendered at a character grid; it is not a GPU raymarch or physically simulated eyeball. Actual frame time depends on output resolution and character count.
+
+
+## 2026-12-14 — Sidebar controls and external plugin runtime
+
+- StudioMenu now builds a scrollable, mouse-driven sidebar with scene selection, an atmosphere selector, persisted effect checkboxes, plugin toggles and capture/file actions. Hit testing is based on the same row rectangles used for drawing so visual and interactive geometry stay aligned.
+- Sidebar settings are persisted in settings.json. Legacy director, lyrics and watermark values are migrated into the new effect map when an older settings file has no effect map.
+- External plugins are loaded from the executable's sibling plugins directory (or the repository plugins directory in source mode) with importlib.util.spec_from_file_location. A plugin exposes Plugin(engine) with update(dt) and draw(surface), or create_plugin(engine) returning an object with those methods.
+- Each plugin is isolated behind exception handling: failed imports are reported in PluginManager.errors and runtime failures disable only the failing plugin. Plugins are trusted local Python code and can execute arbitrary code; only install plugins from sources you trust.
+- The PyInstaller build copies top-level plugin .py files beside dist/PhloxStudio.exe after packaging, keeping them outside the one-file executable so users can add plugins without rebuilding.
+- Headless tests cover plugin discovery, enable/update/draw lifecycle, import failure isolation and sidebar hit testing. Windows EXE launch and actual external plugin rendering still require acceptance testing on the target machine.
