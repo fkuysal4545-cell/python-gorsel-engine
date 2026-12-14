@@ -162,8 +162,9 @@ def test_image_binding_after_python_restarts_scene(tmp_path):
 
     class EngineStub:
         path = tmp_path / "scene.py"
-        def bind_image(self, path):
+        def bind_image(self, path, force_wide=False):
             self.bound = str(path)
+            self.force_wide = force_wide
 
     studio = CleanStudio.__new__(CleanStudio)
     studio.engine = EngineStub()
