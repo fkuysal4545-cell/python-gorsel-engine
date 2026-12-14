@@ -342,6 +342,7 @@ class VisualEngine:
         pygame.init()
         self.settings = SettingsStore()
         self.settings.values["scene"] = None
+        self.settings.save()
         self.fps = int(fps)
         self.export_format = self.settings.values.get('export_format','landscape')
         if width>=800 and height>=600:
@@ -413,7 +414,12 @@ class VisualEngine:
         self.theme_manager = ThemeManager(self.settings.values.get("theme","CYBERPUNK"))
         self._atmosphere_time = 0.0
         self._atmosphere_surface=pygame.Surface((self.w,self.h),pygame.SRCALPHA).convert_alpha()
-        self.stem_state = {}
+        self.stem_state = {"bass": 0.0, "onset": False}
+        self.media_hud = None
+        self.audio_capture = None
+        self._audio_onset = None
+        self._audio_last_onset = 0.0
+        self._director_last_trigger = 0.0
 
     def _set_scene_native_size(self, size):
         width, height = int(size[0]), int(size[1])
@@ -743,7 +749,7 @@ class VisualEngine:
             OceanDrive1986SourceScene, TwoOfUsScene,
         )
         from scenes.experimental_sources import (
-            ASCIIKaleidoscopeScene, LastNightOfYearScene, CyberCrawlerScene,
+            ASCIIKaleidoscopeScene, LastNightOfYearScene,
         )
         from scenes.sahne_black_hole import BlackHoleScene
         from scenes.sahne_star_nest import StarNestScene
@@ -758,10 +764,10 @@ class VisualEngine:
             "OceanDrive1986SourceScene":OceanDrive1986SourceScene,
             "TwoOfUsScene":TwoOfUsScene,
             "ASCIIKaleidoscopeScene":ASCIIKaleidoscopeScene,
-            "LastNightOfYearScene":LastNightOfYearScene,
-            "CyberCrawlerScene":CyberCrawlerScene,
+            "LastNightOfYearScene":LastNightOfYearScene,\n            "NeonContourSketchScene":NeonContourSketchScene,
+            "NeonContourSketchScene":NeonContourSketchScene,
         }
-        scene_class=classes.get(data.get("scene"),ClownfishScene)
+        scene_class=classes.get(data.get("scene"))
         scene=scene_class(self)
         self.theme_manager.select(self.settings.values.get("theme","CYBERPUNK"))
         self.set_scene(scene)
@@ -829,7 +835,7 @@ class VisualEngine:
                     OceanDrive1986SourceScene, TwoOfUsScene,
                 )
                 from scenes.experimental_sources import (
-                    ASCIIKaleidoscopeScene, LastNightOfYearScene, CyberCrawlerScene,
+                    ASCIIKaleidoscopeScene, LastNightOfYearScene,
                 )
                 from scenes.sahne_black_hole import BlackHoleScene
                 from scenes.sahne_star_nest import StarNestScene
