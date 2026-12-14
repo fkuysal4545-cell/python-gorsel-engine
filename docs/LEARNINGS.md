@@ -94,3 +94,15 @@
 - F12 remains a scene-local capture path for Master Showcase and ASCII Eye; scenes without a local recorder use the engine-level VideoExporter so Contour Reveal and Fractal Nature can also be captured. The engine-level path honors the selected finite duration and automatically closes after the requested frame count.
 - Keyboard event dispatch now reserves controls for TAB, SPACE, F10, F11, F12 and ESC; letter-based scene/effect toggles are no longer forwarded to scenes. Mouse wheel remains available for supported media zoom and panel scrolling.
 - CI adds headless checks for tab hit testing, theme registry, all atmosphere draw paths, selector actions, persistent setting updates and portrait/landscape preview switching. Enabled plugin drawing is placed before scene-local MP4 writes so the plugin visuals are present in those captures. Actual Windows window-manager scaling, acrylic appearance, GPU shader availability and full-resolution encoder performance still need local acceptance testing.
+
+
+## 2026-12-14 — V6.3 Gallery Vault and performance pipeline
+
+- Gallery entries use one folder per saved composition: thumb.png plus scene.json; metadata stores scene class, settings/effects, theme, atmosphere, seed, media path and timestamp. Resolve and validate entry paths before load/delete.
+- Frozen builds must write user data beside sys.executable, not into the temporary PyInstaller extraction directory. The build step creates dist/vault/ beside PhloxStudio.exe.
+- Keep the logical scene render surface at 960x540 landscape or 540x960 portrait, even when the borderless display is larger. Scale only for presentation and export; use the logical frame for recording and wallpaper capture to avoid capturing the sidebar.
+- Reuse export surfaces and a contiguous HxWx3 uint8 buffer. Pygame surfarray views are WxHxRGB, so transpose into the reusable HxWx3 buffer before feeding FFmpeg/OpenCV.
+- Cache static media processing by source frame, render size, zoom, fit and effect flags; run chromatic dispersion/halation only when the cached media render changes.
+- Cache lyric, media HUD and ASCII row surfaces; use a bounded cache to avoid unbounded memory growth. Reuse particle integer/force arrays rather than allocating converted arrays every draw/update.
+- The frosted panel blur refreshes every second frame. This halves blur work but intentionally permits a one-frame lag in the blurred background.
+- DOUBLEBUF is attempted with a safe fallback because display drivers may not support the flag consistently. 60 FPS remains hardware/scene/export dependent and must be benchmarked on the target Windows laptop; headless CI cannot prove frame rate.
