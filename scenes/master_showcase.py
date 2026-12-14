@@ -110,8 +110,7 @@ class MasterShowcase(Scene):
             self.engine.settings.values["image_zoom"]=max(0.25,min(4.0,current+e.y*0.08))
             self.engine.settings.save()
         if e.type==pygame.KEYDOWN:
-            if e.key==pygame.K_F5: self.new_seed()
-            elif e.key==pygame.K_F12:
+            if e.key==pygame.K_F12:
                 try:
                     if not self.recording:
                         profile=self.engine.settings.values
