@@ -251,7 +251,7 @@ class MasterShowcase(Scene):
                 surface.blit(self._hud_text(self.small,line,c["secondary"]),(24,surface.get_height()-76+i*18))
         if self.media_loader.frames:
             self.media_loader.set_theme(self.engine.settings.values.get("theme","CYBERPUNK"))
-            self.media_loader.draw(surface,pygame.Rect(0,0,surface.get_width(),surface.get_height()),zoom=self.engine.settings.values.get('image_zoom',1.0),fit_mode=self.engine.settings.values.get('fit_mode','Fit'))
+            self.media_loader.draw(surface,pygame.Rect(0,0,surface.get_width(),surface.get_height()),zoom=self.engine.settings.values.get('image_zoom',1.0),fit_mode='Fill')
         if not clean:
             self.media.draw(surface,self.small)
             self.lyrics.draw(surface,self.font,max(self.stem_state.values()) if self.stem_state else 0.0)
