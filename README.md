@@ -42,7 +42,7 @@ Each LUT is a cached 33×33×33 RGB cube. The original theme is an identity tran
 - Optional Live Code Panel. It reads the actual active scene/effect source path, displays line numbers and syntax colors, and scrolls with the active code. Original scenes that already include their own code panel retain that panel rather than receiving a duplicate.
 
 ### Atmospheres
-Kapalı, Snowfall, Rainier Mood, Matrix Rain and God Rays. All four active atmospheres are GLSL fragment programs executed through ModernGL on both photo and scene frames.
+Kapalı, Rainier Mood Yağmur, Depth Snowfall and Matrix Rain. The three supplied GLSL fragment programs execute through ModernGL on both photo and scene frames.
 
 ## Recording and shortcuts
 
@@ -75,7 +75,7 @@ On Windows, `KUR_VE_EXE_YAP.bat` installs dependencies, preflights the source re
 ## Rendering and performance notes
 
 - Original source renderers keep their own native frame dimensions and RGB channel order. The engine scales only for window presentation; recording consumes the scene render surface. The optional GPU atmosphere shader is composited after scene/photo rendering without modifying the original source renderer.
-- Clownfish, Plush Kitten and Ocean Drive preview copies use half-density character grids, reduced Gaussian glow radii and half-resolution output buffers upscaled with a ModernGL linear texture pass. F10/F12 bypass the preview copies and call the untouched full-resolution source modules.
+- Clownfish, Plush Kitten and Ocean Drive preview copies render on half-size character grids and are enlarged with Pygame smoothscale. F10/F12 bypass the preview copies and call the untouched full-resolution source modules.
 - The Shadertoy shaders require a working OpenGL 3.3 / ModernGL context. GPU rendering and framebuffer readback still have CPU overhead.
 - The 3D Plush Kitten and other NumPy/Pillow source renderers are CPU work. A 60 FPS cap is a target, not a measured guarantee. Performance must be benchmarked on the target Windows laptop and each scene.
 - Linux headless CI cannot verify Windows PyInstaller startup, the Shadertoy network texture download, GPU driver compatibility or sustained 60 FPS.
@@ -97,7 +97,7 @@ See [the full source/licence audit](docs/THIRD_PARTY_SOURCES.md) and [engineerin
 
 The studio starts with `active_scene = None` and a black canvas; saved scene names are not restored on launch. The Cyber Crawler scene and its scene implementation have been removed; the reusable FABRIK inverse-kinematics helper remains available to legacy solver tests. The scene library includes Neon Contour Sketch, which caches OpenCV Canny contours from the loaded photo, orders contour paths with a nearest-neighbor endpoint walk and reveals the paths with two Gaussian bloom layers.
 
-Clownfish, Plush Kitten and Ocean Drive preview copies use half-density character grids and preview Gaussian blur radii; F10/F12 switches to the untouched full-resolution source modules. The four ModernGL atmosphere shaders are Snowfall, Rainier Mood, Matrix Rain and God Rays. The selected program is applied after scene/photo rendering. If ModernGL or a compatible standalone GL context is unavailable, the pipeline leaves the source frame unchanged and reports the fallback state.
+Clownfish, Plush Kitten and Ocean Drive preview copies use half-density character grids and preview Gaussian blur radii; F10/F12 switches to the untouched full-resolution source modules. The three ModernGL atmosphere shaders are Rainier Mood Yağmur, Depth Snowfall and Matrix Rain. The selected program is applied after scene/photo rendering. If ModernGL or a compatible standalone GL context is unavailable, the pipeline leaves the source frame unchanged and reports the fallback state.
 
 The Zel Deneme 1.py and 2.py concepts are hosted as engine-owned frame producers in `scenes/experimental_sources.py`; they do not create a second Pygame window or event loop. Missing `kar.jpg` artwork is replaced by a deterministic procedural winter texture, with ASCII conversion for the kaleidoscope scene. Windows media-session support is optional and its watcher is stopped when the scene exits.
 
