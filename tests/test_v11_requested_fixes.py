@@ -10,7 +10,7 @@ from core.color_lut import apply_lut, build_channel_luts
 from core.engine import VisualEngine
 from core.studio import SettingsStore, StudioMenu
 from scenes.sahne_black_hole import BlackHoleScene
-from scenes.neon_contour_sketch import NeonContourSketchScene
+from scenes.neon_contour_sketch import NeonContourSketchScene, NeonContourSketchRenderer
 
 
 def test_channel_luts_are_cached_256_entry_uint8_tables():
@@ -78,7 +78,7 @@ def test_black_hole_channel_texture_is_deterministic_numpy_noise():
     assert float(first.std()) > 10.0
 
 
-def test_neon_contour_scene_caches_opencv_edges_and_draws(tmp_path):
+def test_neon_contour_scene_caches_glow_and_draws_progressively(tmp_path):
     pygame.init()
     pygame.display.set_mode((1, 1))
     path = tmp_path / "source.png"
@@ -87,28 +87,32 @@ def test_neon_contour_scene_caches_opencv_edges_and_draws(tmp_path):
     Image.fromarray(image).save(path)
     engine = type("Engine", (), {"current_image_path": str(path)})()
     scene = NeonContourSketchScene(engine)
-    cached = scene.paths
-    assert scene.total_points > 0
-    assert scene._outer.shape == (96, 128)
-    for _ in range(360):
-        scene.update(0.05)
     canvas = pygame.Surface(scene.native_size)
     scene.draw(canvas)
-    assert scene.paths is cached
+    cached = scene.renderer._cache_id
+    assert scene.renderer._glow.shape == (96, 128, 3)
+    for _ in range(360):
+        scene.update(0.05)
+    scene.draw(canvas)
+    assert scene.renderer._cache_id == cached
+    assert scene.renderer.progress == 1.0
     assert pygame.surfarray.array3d(canvas).max() > 0
     pygame.quit()
 
 
-def test_neon_contour_nearest_neighbor_keeps_contours_connected():
-    paths = [
-        np.array([[[100, 100]], [[110, 100]]], dtype=np.int32),
-        np.array([[[12, 10]], [[20, 10]]], dtype=np.int32),
-        np.array([[[22, 10]], [[30, 10]]], dtype=np.int32),
-    ]
-    ordered = NeonContourSketchScene.nearest_neighbor_paths(paths)
-    assert len(ordered) == 3
-    assert tuple(ordered[0][0]) == (12, 10)
-    assert tuple(ordered[1][0]) == (22, 10)
+def test_neon_contour_renderer_reuses_cached_glow_between_frames():
+    pygame.init()
+    source = np.zeros((64, 96, 3), dtype=np.uint8)
+    source[12:52, 20:76] = (230, 230, 230)
+    renderer = NeonContourSketchRenderer()
+    canvas = pygame.Surface((128, 72))
+    renderer.render(canvas, source)
+    cached = renderer._cache_id
+    renderer.update(0.1)
+    renderer.render(canvas, source)
+    assert renderer._cache_id == cached
+    assert renderer.progress > 0.0
+    pygame.quit()
 
 
 def test_final_post_process_applies_bass_shockwave(monkeypatch):
@@ -140,11 +144,12 @@ def test_preview_adapters_use_half_character_grids_and_full_sources_on_capture()
     kitten = (root / "scenes/renderers/plush_kitten_preview.py").read_text(encoding="utf-8")
     ocean = (root / "scenes/renderers/ocean_drive_preview.py").read_text(encoding="utf-8")
     adapters = (root / "scenes/source_adapters.py").read_text(encoding="utf-8")
-    assert "CW, CH, COLS = 24, 36, 45" in clownfish
-    assert "ROWS_CODE, ROWS_FULL = 36, 53" in clownfish
-    assert "CW, CH, C, R = 10, 18, 72, 39" in kitten
-    assert "CW, CH, C, R = 10, 18, 72, 39" in ocean
-    assert adapters.count("gpu_upscale=preview_fast") == 3
+    assert "CW, CH, COLS = 24, 36, 22" in clownfish
+    assert "ROWS_CODE, ROWS_FULL = 18, 26" in clownfish
+    assert "CW, CH, C, R = 10, 18, 36, 20" in kitten
+    assert "CW, CH, C, R = 10, 18, 36, 20" in ocean
+    assert "gpu_upscale=preview_fast" not in adapters
+    assert "_blit_rgb(target, frame)" in adapters
     assert "phlox_zel_plush_kitten_full" in adapters
     assert "phlox_zel_ocean_drive_full" in adapters
     assert "phlox_ascii_lab_clownfish_full" in adapters

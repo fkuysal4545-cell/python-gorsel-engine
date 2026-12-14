@@ -47,9 +47,9 @@ class V10StudioTests(unittest.TestCase):
         self.assertEqual(panel.rect.width,440)
         self.assertEqual(panel.THEMES[0],"Orijinal (Temasız)")
         self.assertTrue(panel.rect.right<=screen.get_width())
-    def test_four_modern_gl_atmosphere_programs_are_registered(self):
-        self.assertEqual(len(FRAGMENTS),4)
-        self.assertEqual(set(FRAGMENTS),{"Snowfall","Rainier Mood","Matrix Rain","God Rays"})
+    def test_three_supplied_glsl_atmosphere_programs_are_registered(self):
+        self.assertEqual(len(FRAGMENTS),3)
+        self.assertEqual(set(FRAGMENTS),{"Rainier Mood Yağmur","Depth Snowfall","Matrix Rain"})
         self.assertTrue(all("void main()" in source for source in FRAGMENTS.values()))
     def test_image_effects_are_shape_stable(self):
         for fn,args in ((rain_refraction,(.2,)),(depth_parallax,(.001,)),(analog_tape,(.2,)),(curved_crt,(.12,)),(bloom,(.5,))):

@@ -75,7 +75,7 @@ def test_glass_panel_has_five_tabs_and_original_theme_first():
     assert StudioMenu.TABS == ("Sahneler", "Temalar", "Efektler", "Atmosfer", "Kayıt")
     assert StudioMenu.THEMES[0] == "Orijinal (Temasız)"
     assert len(StudioMenu.THEMES) == 17
-    assert StudioMenu.ATMOSPHERES == ("Kapalı", "Snowfall", "Rainier Mood", "Matrix Rain", "God Rays")
+    assert StudioMenu.ATMOSPHERES == ("Kapalı", "Rainier Mood Yağmur", "Depth Snowfall", "Matrix Rain")
 
 
 def test_source_and_photo_output_use_the_gpu_atmosphere_pipeline():

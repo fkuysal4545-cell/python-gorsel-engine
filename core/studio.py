@@ -75,7 +75,7 @@ class GlassControlPanel:
     THEMES=("Orijinal (Temasız)","Blade Runner 2049","The Batman Noir","John Wick Neon","Dune (Arrakis)","Matrix Reloaded","Cyberpunk Edgerunners","Oppenheimer IMAX","Sin City Noir","Ghost of Tsushima","Amber CRT","Blood Moon","Vaporwave Sunset","Arctic Frost","Retro GameBoy","Solar Flare","Midnight Synth")
     THEME_KEYS=THEMES
     EFFECTS=("Yağmurlu Pencere Camı","Kim Asendorf Pixel Sorting","Bas Şok Dalgası","Renkli ASCII","Sinematik VHS","Kavisli CRT","Bayer Dithering","Ping-Pong Işık Tüneli","Canlı Kod Paneli","GPU Shader","Otomatik Yönetmen","Kinetik Şarkı Sözleri","Phlox Filigranı")
-    ATMOSPHERES=("Kapalı","Snowfall","Rainier Mood","Matrix Rain","God Rays")
+    ATMOSPHERES=("Kapalı","Rainier Mood Yağmur","Depth Snowfall","Matrix Rain")
     DURATIONS=("12s","20s","30s","60s","Manuel")
     QUALITIES=("720p","1080p","2K","4K")
     FORMATS=("Yatay 16:9 PC","Dikey 9:16 Reels-TikTok")

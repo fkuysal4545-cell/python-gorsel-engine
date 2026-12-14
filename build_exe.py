@@ -35,9 +35,9 @@ def main():
         command.extend(["--hidden-import",module])
     extra_args=sys.argv[1:]
     explicit_data={extra_args[index+1].rsplit(";",1)[-1] for index,arg in enumerate(extra_args[:-1]) if arg=="--add-data"}
-    for folder in ("presets","assets","scenes","third_party","effects/shaders"):
+    for folder in ("presets","assets","scenes","scenes/renderers","third_party","effects/shaders"):
         source=ROOT/folder
-        if source.is_dir() and folder not in explicit_data:
+        if source.is_dir() and folder not in explicit_data and not (folder == "scenes/renderers" and "scenes" in explicit_data):
             command.extend(["--add-data",f"{source}{separator}{folder}"])
     command.extend(extra_args)
     command.append(str(ROOT/"run_engine.py"))
