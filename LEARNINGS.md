@@ -34,3 +34,14 @@
 
 - A standard head/tail crossfade overlays the 1.5-second ends, so the final seamless loop is shorter than the captured source by the overlap duration (12-second capture yields about 10.5 seconds at 60 FPS).
 - Publisher frame compression runs on a bounded worker queue; Pygame's main thread only copies RGB bytes and enqueues them, avoiding per-frame JPEG encoding stalls.
+
+
+## 2026-12-14 — V6.0 Studio Edition foundation
+
+- StemSeparator produces four smoothed frequency-band control envelopes from loopback PCM. These are creative multiband proxies, not source-separated vocal/drum stems; true isolation requires an ML separator and higher compute cost.
+- LyricsHUD parses LRC timestamps and performs optional syncedlyrics lookup on a daemon worker. Without authoritative Windows playback position, its fallback clock is approximate.
+- PresetManager validates bounded JSON settings and ignores unknown keys; file drops are routed by extension.
+- AutoDirector smooths music control envelopes into zoom, glitch, tunnel and particle-speed targets.
+- L-system growth is bounded to avoid exponential memory blowups; Mandelbulb slices are intentionally low resolution for CPU fallback.
+- SettingsStore persists user choices separately from packaged resources; resource_path resolves PyInstaller onefile extraction paths.
+- The Studio menu is drawn and interacted with on the Pygame main thread; optional file selection uses tkinter and safely falls back if unavailable.
