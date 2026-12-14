@@ -4,7 +4,7 @@ import sys
 import time
 from pathlib import Path
 import pygame
-from core.drop_play import DropPlayEngine
+from core.drop_play import DropPlayEngine, IMAGE_EXTENSIONS
 from core.recorder import VideoRecorder
 
 SIZE = (1280, 720)
@@ -28,7 +28,7 @@ class CleanStudio:
 
     def __init__(self):
         pygame.init()
-        pygame.display.set_caption("V13.0 Clean Studio")
+        pygame.display.set_caption("V13.1 Clean Studio")
         self.screen = pygame.display.set_mode(SIZE, pygame.RESIZABLE | pygame.DOUBLEBUF)
         self.clock = pygame.time.Clock()
         self.content = pygame.Surface(SIZE)
@@ -36,10 +36,11 @@ class CleanStudio:
         root = Path(sys.executable).resolve().parent if getattr(sys, "frozen", False) else Path(__file__).resolve().parent.parent
         self.recorder = VideoRecorder(root / "exports")
         self.duration, self.quality = "15 sn", "1080p 60FPS"
+        self.audio_enabled = True
         self.bar, self.running = True, True
         self.font = make_font(18)
-        self.small = make_font(13)
-        self.bold = make_font(18, True)
+        self.small = make_font(12)
+        self.bold = make_font(17, True)
         self.buttons = []
         self.notice, self.notice_until = "", 0.0
 
@@ -67,11 +68,60 @@ class CleanStudio:
         except Exception as exc:
             self.notify("Dosya seçici açılamadı: " + str(exc), 5)
 
+    def choose_folder(self):
+        try:
+            import tkinter as tk
+            from tkinter import filedialog
+            root = tk.Tk()
+            root.withdraw()
+            root.attributes("-topmost", True)
+            folder = filedialog.askdirectory()
+            root.destroy()
+            if not folder:
+                return
+            base = Path(folder)
+            excluded = {".git", ".venv", "venv", "__pycache__", "build", "dist", "node_modules"}
+            candidates = [p for p in base.rglob("*.py") if not any(part in excluded or part.startswith(".") for part in p.relative_to(base).parts[:-1])]
+            if not candidates:
+                self.notify("Bu klasörde Python dosyası bulunamadı.")
+                return
+            priorities = ("main.py", "run.py", "app.py")
+            chosen = next((min((p for p in candidates if p.name.lower() == name), key=lambda p: len(p.parts), default=None) for name in priorities if any(p.name.lower() == name for p in candidates)), None)
+            if chosen is None:
+                chosen = max(candidates, key=lambda p: p.stat().st_size)
+            self.load_file(chosen)
+        except Exception as exc:
+            self.notify("Klasör açılamadı: " + str(exc), 6)
+
+    def bind_image(self, path):
+        try:
+            if not self.engine.path:
+                self.notify("Önce bir .py projesi çalıştırın.")
+                return
+            self.engine.bind_image(path)
+            self.notify("Görsel bağlandı: " + Path(path).name)
+        except Exception as exc:
+            self.notify("Görsel bağlanamadı: " + str(exc), 6)
+
+    def choose_image(self):
+        try:
+            import tkinter as tk
+            from tkinter import filedialog
+            root = tk.Tk()
+            root.withdraw()
+            root.attributes("-topmost", True)
+            path = filedialog.askopenfilename(filetypes=[("Görseller", "*.jpg *.jpeg *.png *.webp")])
+            root.destroy()
+            if path:
+                self.bind_image(path)
+        except Exception as exc:
+            self.notify("Görsel seçici açılamadı: " + str(exc), 5)
+
     def start_recording(self):
         try:
             duration = self.duration.replace(" sn", "")
-            self.recorder.start(self.content.get_size(), duration, self.quality)
-            self.notify("Kayıt başladı", 2)
+            self.recorder.start(self.content.get_size(), duration, self.quality, audio=self.audio_enabled)
+            self.notify("Kayıt başladı" + (" · sistem sesi deneniyor" if self.audio_enabled else ""), 3)
         except Exception as exc:
             self.notify("Kayıt başlatılamadı: " + str(exc), 5)
 
@@ -79,7 +129,10 @@ class CleanStudio:
         try:
             path = self.recorder.stop()
             if path and path.is_file():
-                self.notify("Video kaydedildi: " + path.name, 5)
+                if self.audio_enabled and self.recorder.audio_error:
+                    self.notify("Video sessiz kaydedildi: ses aygıtı kullanılamadı.", 6)
+                else:
+                    self.notify("Video kaydedildi: " + path.name, 5)
                 if os.name == "nt":
                     os.startfile(str(path.parent))
                 elif sys.platform == "darwin":
@@ -96,23 +149,26 @@ class CleanStudio:
         text = self.small.render(label, True, WHITE if active else (178, 186, 196))
         self.screen.blit(text, text.get_rect(center=rect.center))
         self.buttons.append((rect, action))
-        return rect.right + 5
+        return rect.right + 3
 
     def draw_bar(self):
         self.buttons = []
         pygame.draw.rect(self.screen, (14, 17, 22), (0, 0, self.screen.get_width(), 58))
         pygame.draw.line(self.screen, (42, 48, 57), (0, 57), (self.screen.get_width(), 57))
-        self.screen.blit(self.bold.render("CLEAN STUDIO", True, WHITE), (12, 20))
-        x = 144
+        self.screen.blit(self.bold.render("CLEAN", True, WHITE), (9, 21))
+        x = 68
         for item in self.DURATIONS:
-            x = self.button(x, 60 if item != "Manuel" else 68, item, item == self.duration, ("duration", item))
-        x += 5
-        for item, width in zip(self.QUALITIES, (104, 82, 112)):
+            x = self.button(x, 48 if item != "Manuel" else 56, item, item == self.duration, ("duration", item))
+        x += 3
+        for item, width in zip(self.QUALITIES, (86, 58, 91)):
             x = self.button(x, width, item, item == self.quality, ("quality", item))
-        x += 5
-        x = self.button(x, 120, "■ KAYDI DURDUR" if self.recorder.active else "● KAYDI BAŞLAT",
-                        self.recorder.active, ("stop" if self.recorder.active else "record",))
-        self.button(x, 66, "DOSYA O", False, ("open",))
+        x += 3
+        x = self.button(x, 96, "■ DURDUR" if self.recorder.active else "● KAYIT", self.recorder.active,
+                        ("stop" if self.recorder.active else "record",))
+        x = self.button(x, 49, "DOSYA", False, ("open",))
+        x = self.button(x, 59, "KLASÖR", False, ("folder",))
+        x = self.button(x, 75, "GÖRSEL BAĞLA", False, ("image",))
+        self.button(x, 89, "SES: " + ("AÇIK" if self.audio_enabled else "KAPALI"), self.audio_enabled, ("audio",))
 
     def draw_status(self):
         if self.recorder.active:
@@ -137,12 +193,22 @@ class CleanStudio:
             self.stop_recording()
         elif value[0] == "open":
             self.choose_file()
+        elif value[0] == "folder":
+            self.choose_folder()
+        elif value[0] == "image":
+            self.choose_image()
+        elif value[0] == "audio":
+            self.audio_enabled = not self.audio_enabled
 
     def event(self, event):
         if event.type == pygame.QUIT:
             self.running = False
         elif event.type == pygame.DROPFILE:
-            self.load_file(event.file)
+            path = Path(event.file)
+            if path.suffix.lower() == ".py":
+                self.load_file(path)
+            elif path.suffix.lower() in IMAGE_EXTENSIONS:
+                self.bind_image(path)
         elif event.type == pygame.KEYDOWN:
             if event.key == pygame.K_TAB:
                 self.bar = not self.bar
