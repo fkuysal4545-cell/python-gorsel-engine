@@ -671,10 +671,13 @@ class VisualEngine:
             effects=dict(SettingsStore.DEFAULTS["effects"])
             effects.update(saved.get("effects",{}) if isinstance(saved.get("effects"),dict) else {})
             self.settings.values["effects"]=effects
-        self.export_format=self.settings.values.get("export_format","landscape")
-        target="portrait" if self.export_format=="portrait" else "landscape"
-        if target!=("portrait" if self.h>self.w else "landscape"):
+        target="portrait" if self.settings.values.get("export_format","landscape")=="portrait" else "landscape"
+        current="portrait" if self.h>self.w else "landscape"
+        if target!=current:
+            self.export_format=current
             self.apply_export_format(target)
+        else:
+            self.export_format=target
         from scenes.master_showcase import MasterShowcase
         from scenes.sahne_contour_reveal import ContourRevealScene
         from scenes.sahne_fraktal import FractalNatureScene
