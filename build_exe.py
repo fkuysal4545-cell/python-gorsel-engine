@@ -7,6 +7,8 @@ from pathlib import Path
 ROOT=Path(__file__).resolve().parent
 
 def main():
+    from assets.download_fonts import download_fonts
+    download_fonts()
     from assets.generate_icon import create_icon
     icon=create_icon(ROOT/"assets"/"phlox_icon.ico")
     entry=ROOT/"run_engine.py"
