@@ -840,7 +840,7 @@ class VisualEngine:
                         percent=min(99,int(exporter.frames/max(1,target*exporter.fps)*100)) if target else 0
                         label=self._publisher_font.render(f'Rendering: {percent:02d}%',True,(100,245,220))
                         self.screen.blit(label,(self.w-label.get_width()-18,18))
-                if type(self.active_scene).__name__!="MasterShowcase":
+                if type(self.active_scene).__name__ not in ("MasterShowcase","ASCIIEyeScene"):
                     tint=pygame.Surface(self.screen.get_size(),pygame.SRCALPHA)
                     tint.fill((*self.theme_manager.current["primary"],18))
                     self.screen.blit(tint,(0,0))
@@ -848,19 +848,19 @@ class VisualEngine:
                 if type(self.active_scene).__name__!="ASCIIEyeScene":self._draw_atmosphere(self.screen,dt)
                 is_master=type(self.active_scene).__name__=="MasterShowcase" if self.active_scene is not None else False
                 clean_hud=bool(self.settings.values.get("clean_export",True) and (self.clean_capture or (self.active_scene is not None and getattr(self.active_scene,"recording",False)) or self.global_exporter is not None))
-                if not is_master and self.settings.values.get("watermark",True) and not clean_hud:
+                if not is_master and type(self.active_scene).__name__!="ASCIIEyeScene" and self.settings.values.get("watermark",True) and not clean_hud:
                     mark=self._publisher_font.render("Engine by Phlox",True,(150,190,205))
                     mark.set_alpha(125)
                     self.screen.blit(mark,(self.w-mark.get_width()-16,self.h-28))
                 effects=self.settings.values.get("effects",{})
-                if effects.get("VHS Glitch",False) and not is_master:
+                if effects.get("VHS Glitch",False) and not is_master and type(self.active_scene).__name__!="ASCIIEyeScene":
                     self.post.trigger_glitch(1)
                     self.post.apply_vhs_glitch(self.screen)
-                if effects.get("Bayer Dithering",False) and not is_master:
+                if effects.get("Bayer Dithering",False) and not is_master and type(self.active_scene).__name__!="ASCIIEyeScene":
                     palette=getattr(getattr(self.active_scene,"theme",None),"current",{}).get("palette",((0,0,0),(70,180,210),(245,245,255)))
                     self.post.apply_bayer_dither(self.screen,palette,22)
-                if effects.get("CRT Çizgileri",False) and not is_master:self.post.apply_crt(self.screen)
-                if effects.get("Ping-Pong Tünel",False) and not is_master:self.post.apply_feedback(self.screen,True)
+                if effects.get("CRT Çizgileri",False) and not is_master and type(self.active_scene).__name__!="ASCIIEyeScene":self.post.apply_crt(self.screen)
+                if effects.get("Ping-Pong Tünel",False) and not is_master and type(self.active_scene).__name__!="ASCIIEyeScene":self.post.apply_feedback(self.screen,True)
                 if self.global_exporter is not None:
                     try:
                         self.global_exporter.write(self.screen)
