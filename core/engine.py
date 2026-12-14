@@ -573,6 +573,8 @@ class VisualEngine:
             current=self.settings.values.get('audio_source','Sistem Sesi')
             self.settings.values['audio_source']=choices[(choices.index(current)+1)%len(choices)]
             self.settings.save()
+            if scene is not None and hasattr(scene,'set_audio_source'):
+                scene.set_audio_source(self.settings.values['audio_source'])
         elif index==13:
             self.settings.values['watermark']=not self.settings.values.get('watermark',True)
             self.settings.save()
