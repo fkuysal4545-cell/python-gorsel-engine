@@ -9,6 +9,7 @@ from pathlib import Path
 
 import numpy as np
 import pygame
+from core.ffmpeg_utils import get_ffmpeg_exe
 from PIL import Image, ImageOps
 
 class WallpaperPublisher:
@@ -66,7 +67,8 @@ class WallpaperPublisher:
             "tags":["Cyberpunk","Retro","Audio Responsive","Abstract"],
             "general":{"properties":{"schemecolor":{"order":0,"text":"ui_browse_properties_scheme_color","type":"color","value":"0.0 0.0 0.0"}}},
             "preview":"preview.gif",
-            "description":"Created with Python Görsel Engine."
+            "description":"Created with Phlox Visual Studio.",
+            "author":"Phlox"
         }
 
     def start(self, scene_name):
@@ -157,7 +159,7 @@ class WallpaperPublisher:
             yield np.rint(tail.astype(np.float32)*(1.0-alpha)+head.astype(np.float32)*alpha).clip(0,255).astype(np.uint8)
 
     def _write_mp4(self, path, frames):
-        ffmpeg=shutil.which("ffmpeg")
+        ffmpeg=get_ffmpeg_exe()
         if ffmpeg:
             command=[ffmpeg,"-y","-f","rawvideo","-pix_fmt","rgb24","-s",f"{self.width}x{self.height}","-r",str(self.fps),"-i","-","-an","-c:v","libx264","-preset","medium","-crf","18","-pix_fmt","yuv420p","-movflags","+faststart",str(path)]
             process=subprocess.Popen(command,stdin=subprocess.PIPE,stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL)
@@ -211,6 +213,9 @@ class WallpaperPublisher:
             title=re.sub(r"(?<!^)(?=[A-Z])"," ",str(scene_name)).replace("_"," ").replace("."," ").strip().title()
             metadata=self.project_metadata(title,video_path.name)
             metadata_path.write_text(json.dumps(metadata,ensure_ascii=False,indent=2),encoding="utf-8")
+            if __import__("os").name=="nt":
+                try: __import__("os").startfile(str(folder.resolve()))
+                except OSError: pass
             with self._lock:
                 self.release_path=folder
                 self.state="complete"
