@@ -34,6 +34,10 @@ class ASCIIEyeScene(Scene):
         self.export_error=None
         self._grid_x,self._grid_y=np.meshgrid(np.linspace(-1.0,1.0,self.columns,dtype=np.float32),np.linspace(-1.0,1.0,self.rows,dtype=np.float32),indexing="ij")
 
+    def on_resize(self,width,height):
+        self.rows=max(48,int(self.columns*height/max(1,width)*0.58))
+        self._grid_x,self._grid_y=np.meshgrid(np.linspace(-1.0,1.0,self.columns,dtype=np.float32),np.linspace(-1.0,1.0,self.rows,dtype=np.float32),indexing="ij")
+
     def update(self,dt):
         dt=min(max(float(dt),0.0),0.05)
         self.time+=dt
@@ -117,6 +121,7 @@ class ASCIIEyeScene(Scene):
         if not clean:
             surface.blit(self.small.render("PHLOX // ASCII EYE",True,(255,194,105)),(22,18))
             surface.blit(self.font.render("TAB: STUDIO   MOVE MOUSE: TRACK",True,(164,103,45)),(22,surface.get_height()-28))
+        self.engine._draw_atmosphere(surface,0.0)
         if self.recording and self.exporter:
             try:
                 self.exporter.write(surface)
