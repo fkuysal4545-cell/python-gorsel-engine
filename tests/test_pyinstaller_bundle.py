@@ -23,7 +23,7 @@ class PyInstallerBundleTests(unittest.TestCase):
         source=(ROOT/"build_exe.py").read_text(encoding="utf-8")
         self.assertIn('for folder in ("presets","assets","scenes","third_party","effects/shaders")',source)
         self.assertIn('explicit_data',source)
-        self.assertIn('command.extend(sys.argv[1:])',source)
+        self.assertIn('command.extend(extra_args)',source)
         self.assertIn('--add-data "scenes;scenes"', (ROOT/"KUR_VE_EXE_YAP.bat").read_text(encoding="utf-8"))
         self.assertIn('--add-data "third_party;third_party"', (ROOT/"KUR_VE_EXE_YAP.bat").read_text(encoding="utf-8"))
         self.assertIn('"--add-data"',source)
