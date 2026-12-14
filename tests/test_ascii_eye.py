@@ -20,12 +20,13 @@ class ASCIIEyeTests(unittest.TestCase):
         pygame.quit()
 
     def test_ramp_exact_and_trailing_space(self):
-        self.assertEqual(ASCII_RAMP,"$@B%8&WM#*oahkbdpqwmZO0QLCJUYXzcvunxrjft/\\\\|()1{}[]?-_+~<>i!lI;:,\\\"^`" + "'. ")
+        self.assertEqual(ASCII_RAMP,"$@B%8&WM#*oahkbdpqwmZO0QLCJUYXzcvunxrjft/\\|()1{}[]?-_+~<>i!lI;:,\\\"^`" + "'. ")
         self.assertEqual(ASCII_RAMP[-1]," ")
 
     def test_smoothstep_endpoints(self):
         self.assertAlmostEqual(float(smoothstep(0,1,0)),0.0)
         self.assertAlmostEqual(float(smoothstep(0,1,1)),1.0)
+        self.assertAlmostEqual(float(smoothstep(0,1,0.5)),0.5)
 
     def test_vectorized_luminance_is_finite(self):
         engine=VisualEngine(240,160,fps=24)
@@ -33,6 +34,9 @@ class ASCIIEyeTests(unittest.TestCase):
         value=scene._luminance()
         self.assertEqual(value.shape,(80,scene.rows))
         self.assertTrue(np.isfinite(value).all())
+        scene.invert_mix=1.0
+        inverted=scene._luminance()
+        self.assertTrue(np.isfinite(inverted).all())
         pygame.quit()
         pygame.init()
         pygame.display.set_mode((1,1))
