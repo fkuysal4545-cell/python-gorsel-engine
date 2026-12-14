@@ -186,6 +186,8 @@ class CleanStudio:
             self.screen.blit(target, (0, 0))
             if self.bar:
                 self.draw_bar()
+            else:
+                self.buttons = []
             self.draw_status()
             if self.engine.adapter is None:
                 a = self.font.render("Çalıştırmak istediğiniz .py dosyasını buraya sürükleyip bırakın", True, (190, 197, 207))
@@ -195,7 +197,9 @@ class CleanStudio:
                 self.screen.blit(b, b.get_rect(center=(self.screen.get_width() // 2, cy + 22)))
             if self.recorder.active:
                 try:
-                    self.recorder.write(self.content)
+                    finished = self.recorder.write(self.content)
+                    if finished:
+                        self.stop_recording()
                 except Exception as exc:
                     self.notify("Kayıt durdu: " + str(exc), 6)
                     try:
