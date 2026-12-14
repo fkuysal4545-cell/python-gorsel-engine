@@ -365,6 +365,7 @@ class VisualEngine:
             pass
         self.clock = pygame.time.Clock()
         self.active_scene = None
+        self.current_image_path = None
         self.running = False
         self.renderer = Renderer3D(self.w, self.h)
         self.post = PostProcessor(self.w, self.h)
@@ -724,8 +725,11 @@ class VisualEngine:
         self.set_scene(scene)
         image_path=data.get("image_path")
         loader=getattr(scene,"media_loader",None)
-        if image_path and loader is not None and os.path.isfile(image_path):
-            try:loader.load(image_path)
+        if image_path and os.path.isfile(image_path):
+            try:
+                if loader is not None:loader.load(image_path)
+                elif hasattr(scene,"load_image"):scene.load_image(image_path)
+                self.current_image_path=image_path
             except Exception as exc:self.gallery_error=str(exc)
         self._sync_sidebar_effects()
         self.settings.save()
@@ -762,7 +766,11 @@ class VisualEngine:
                     from scenes.welcome import WelcomeScene
                     self.set_scene(WelcomeScene(self))
                 else:
-                    self.set_scene(selected(self))
+                    if selected is ContourRevealScene:
+                        image_path=getattr(scene,"path",None) or self.current_image_path
+                        self.set_scene(selected(self,image_path=image_path))
+                    else:
+                        self.set_scene(selected(self))
                 return
             if kind=="theme":
                 from core.studio import StudioMenu
