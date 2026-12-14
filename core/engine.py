@@ -629,12 +629,13 @@ class VisualEngine:
         mode=self.settings.values.get("atmosphere","Kapalı")
         if mode=="Kapalı":return
         self._atmosphere_time+=dt
-        width,height=surface.get_size()
+        output_size=surface.get_size()
+        width,height=output_size[0]*2,output_size[1]*2
         if self._atmosphere_surface.get_size()!=(width,height):
             self._atmosphere_surface=pygame.Surface((width,height),pygame.SRCALPHA).convert_alpha()
         overlay=self._atmosphere_surface
         overlay.fill((0,0,0,0))
-        count=max(35,width*height//18000)
+        count=max(35,width*height//72000)
         if mode=="Loş Kar":
             for i in range(count):
                 x=(i*73+int(self._atmosphere_time*(8+i%13)))%width
@@ -693,7 +694,8 @@ class VisualEngine:
                 x=(i*43+int(self._atmosphere_time*95))%width
                 y=(i*97+int(self._atmosphere_time*330))%height
                 pygame.draw.line(overlay,(155,190,225,90),(x,y),(x-3,y+12),1)
-        surface.blit(overlay,(0,0))
+        antialiased=pygame.transform.smoothscale(overlay,output_size)
+        surface.blit(antialiased,(0,0))
 
     def _load_gallery_entry(self,entry_id):
         data=self.gallery.load(entry_id)
