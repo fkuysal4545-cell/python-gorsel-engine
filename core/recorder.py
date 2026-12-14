@@ -31,11 +31,11 @@ class VideoRecorder:
         return self.process is not None
 
     @staticmethod
-    def screen_capture_command(size, output, ffmpeg=None):
+    def screen_capture_command(size, output, ffmpeg=None, offset=(0, 0)):
         ffmpeg = ffmpeg or imageio_ffmpeg.get_ffmpeg_exe()
         return [ffmpeg, "-hide_banner", "-loglevel", "error", "-y",
                 "-f", "gdigrab", "-framerate", "60", "-draw_mouse", "1",
-                "-offset_x", "0", "-offset_y", "0", "-video_size", f"{size[0]}x{size[1]}",
+                "-offset_x", str(offset[0]), "-offset_y", str(offset[1]), "-video_size", f"{size[0]}x{size[1]}",
                 "-i", "desktop", "-an", "-vf", f"scale={size[0]}:{size[1]}",
                 "-r", "60", "-fps_mode", "cfr", "-c:v", "libx264",
                 "-preset", "ultrafast", "-tune", "zerolatency", "-pix_fmt", "yuv420p",
@@ -80,7 +80,7 @@ class VideoRecorder:
             self.audio_thread.start()
 
     def _start_process(self, args):
-        options = {"stdin": subprocess.PIPE if self.capture_mode == "frames" else subprocess.DEVNULL,
+        options = {"stdin": subprocess.PIPE,
                    "stdout": subprocess.DEVNULL, "stderr": subprocess.PIPE}
         if os.name == "nt":
             options["creationflags"] = getattr(subprocess, "CREATE_NO_WINDOW", 0)
@@ -111,8 +111,10 @@ class VideoRecorder:
         if self.active:
             raise RuntimeError("Kayıt zaten açık.")
         import ctypes
-        width = ctypes.windll.user32.GetSystemMetrics(0)
-        height = ctypes.windll.user32.GetSystemMetrics(1)
+        offset_x = ctypes.windll.user32.GetSystemMetrics(76)
+        offset_y = ctypes.windll.user32.GetSystemMetrics(77)
+        width = ctypes.windll.user32.GetSystemMetrics(78)
+        height = ctypes.windll.user32.GetSystemMetrics(79)
         if width < 1 or height < 1:
             raise RuntimeError("Windows ekran çözünürlüğü okunamadı.")
         self.export_dir.mkdir(parents=True, exist_ok=True)
@@ -122,7 +124,7 @@ class VideoRecorder:
         self.path = self.export_dir / ("CleanStudio_Screen_" + time.strftime("%Y%m%d_%H%M%S") + ".mp4")
         self.capture_mode = "screen"
         ffmpeg = imageio_ffmpeg.get_ffmpeg_exe()
-        args = self.screen_capture_command((width, height), self.path, ffmpeg)
+        args = self.screen_capture_command((width, height), self.path, ffmpeg, (offset_x, offset_y))
         if self.size != (width, height):
             scale = args.index("-vf") + 1
             args[scale] = f"scale={self.size[0]}:{self.size[1]}"
@@ -185,11 +187,17 @@ class VideoRecorder:
             return self.path
         process, self.process = self.process, None
         try:
-            if self.capture_mode == "frames":
+            if self.capture_mode == "screen":
+                process.stdin.write(b"q\\n")
+                process.stdin.flush()
                 process.stdin.close()
             else:
+                process.stdin.close()
+            try:
+                code = process.wait(timeout=40)
+            except subprocess.TimeoutExpired:
                 process.terminate()
-            code = process.wait(timeout=40)
+                code = process.wait(timeout=5)
             if code not in (0, 1) and self.capture_mode == "frames":
                 detail = process.stderr.read().decode("utf-8", "replace") if process.stderr else ""
                 raise RuntimeError(detail or f"FFmpeg çıkış kodu {code}")
