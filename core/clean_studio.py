@@ -157,11 +157,16 @@ class CleanStudio:
                     self.running = False
             else:
                 self.engine.send_event(event)
-        elif event.type == pygame.MOUSEBUTTONDOWN and event.button == 1:
-            for rect, action in self.buttons:
-                if rect.collidepoint(event.pos):
-                    self.action(action)
-                    break
+        elif event.type == pygame.MOUSEBUTTONDOWN:
+            handled = False
+            if event.button == 1:
+                for rect, action in self.buttons:
+                    if rect.collidepoint(event.pos):
+                        self.action(action)
+                        handled = True
+                        break
+            if not handled:
+                self.engine.send_event(event)
         elif event.type in (pygame.MOUSEBUTTONUP, pygame.MOUSEMOTION, pygame.MOUSEWHEEL):
             self.engine.send_event(event)
 
