@@ -5,6 +5,7 @@ import tempfile
 import unittest
 from pathlib import Path
 import pygame
+from PIL import Image
 from assets.generate_icon import create_icon
 from core.ffmpeg_utils import get_ffmpeg_exe
 from core.studio import SettingsStore,StudioMenu
@@ -22,8 +23,9 @@ class V61ReleaseTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as folder:
             path=create_icon(Path(folder)/"phlox_icon.ico")
             self.assertTrue(path.is_file())
-            image=pygame.image.load(str(path))
-            self.assertEqual(image.get_size(),(256,256))
+            image=Image.open(path)
+            self.assertEqual(image.size,(256,256))
+            self.assertEqual(image.format,"ICO")
 
     def test_settings_export_preferences_roundtrip(self):
         with tempfile.TemporaryDirectory() as folder:
