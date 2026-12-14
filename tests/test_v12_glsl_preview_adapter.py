@@ -23,7 +23,7 @@ def test_preview_adapters_use_smoothscale_path_not_gpu_double_downsample():
 def test_neon_contour_scene_is_an_engine_adapter():
     source = (ROOT / "scenes/neon_contour_sketch.py").read_text(encoding="utf-8")
     assert "class NeonContourSketchRenderer:" in source
-    assert "class NeonContourSketchScene:" in source
+    assert "class NeonContourSketchScene(Scene):" in source
     assert "self.renderer.update(dt)" in source
     assert "self.renderer.render(surface, self._source_rgb)" in source
     assert "cv2.Canny(gray, 55, 145)" in source
