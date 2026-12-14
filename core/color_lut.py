@@ -22,34 +22,43 @@ THEMES=(
 )
 
 @lru_cache(maxsize=20)
-def build_lut(name,size=33):
+def build_channel_luts(name):
     entry=next((x for x in THEMES if x[0]==name),None)
-    if entry is None:raise KeyError(name)
-    axis=np.linspace(0,1,int(size),dtype=np.float32);r,g,b=np.meshgrid(axis,axis,axis,indexing="ij")
-    rgb=np.stack((r,g,b),axis=-1)
-    if entry[1] is None:return rgb
-    shadow=np.asarray(entry[1],np.float32);highlight=np.asarray(entry[2],np.float32)
-    lum=rgb.mean(axis=-1)
-    contrast=np.clip((rgb-.5)*entry[3]+.5,0,1)
-    filmic=(contrast*(2.51*contrast+.03))/(contrast*(2.43*contrast+.59)+.14)
-    filmic=np.clip(filmic,0,1)
-    shadow_weight=np.clip((.58-lum)/.58,0,1)**1.35
-    high_weight=np.clip((lum-.42)/.58,0,1)**1.25
-    graded=filmic*(1-shadow_weight[...,None]*.38-high_weight[...,None]*.12)
-    graded+=shadow*shadow_weight[...,None]*.34+highlight*high_weight[...,None]*.22
-    gray=graded.mean(axis=-1,keepdims=True)
-    graded=gray+(graded-gray)*entry[4]
-    return np.clip(graded,0,1).astype(np.float32)
+    if entry is None:
+        raise KeyError(name)
+    values=np.arange(256,dtype=np.float32)/255.0
+    if entry[1] is None:
+        identity=np.arange(256,dtype=np.uint8)
+        return identity,identity,identity
+    shadow=np.asarray(entry[1],dtype=np.float32)
+    highlight=np.asarray(entry[2],dtype=np.float32)
+    channels=[]
+    for channel in range(3):
+        value=values
+        contrast=np.clip((value-.5)*entry[3]+.5,0,1)
+        filmic=(contrast*(2.51*contrast+.03))/(contrast*(2.43*contrast+.59)+.14)
+        filmic=np.clip(filmic,0,1)
+        shadow_weight=np.clip((.58-value)/.58,0,1)**1.35
+        high_weight=np.clip((value-.42)/.58,0,1)**1.25
+        graded=filmic*(1-shadow_weight*.38-high_weight*.12)
+        graded+=shadow[channel]*shadow_weight*.34+highlight[channel]*high_weight*.22
+        channels.append(np.clip(graded*255,0,255).round().astype(np.uint8))
+    return tuple(channels)
+
+
+def build_lut(name,size=256):
+    return build_channel_luts(name)
+
 
 def apply_lut(frame,name):
     src=np.asarray(frame)
-    if src.ndim!=3 or src.shape[2]<3:raise ValueError("frame must be HxWxRGB")
-    if name=="Orijinal (Temasız)":return np.ascontiguousarray(src[...,:3],dtype=np.uint8)
-    lut=build_lut(name,33);p=np.asarray(src[...,:3],np.float32)/255*32
-    low=np.floor(p).astype(np.int16);high=np.minimum(low+1,32);f=p-low
-    out=np.zeros_like(p)
-    for ri,wr in ((0,1-f[:,:,0]),(1,f[:,:,0])):
-        for gi,wg in ((0,1-f[:,:,1]),(1,f[:,:,1])):
-            for bi,wb in ((0,1-f[:,:,2]),(1,f[:,:,2])):
-                out+=lut[low[:,:,0] if ri==0 else high[:,:,0],low[:,:,1] if gi==0 else high[:,:,1],low[:,:,2] if bi==0 else high[:,:,2]]*(wr*wg*wb)[:,:,None]
-    return np.clip(out*255,0,255).astype(np.uint8)
+    if src.ndim!=3 or src.shape[2]<3:
+        raise ValueError("frame must be HxWxRGB")
+    if name=="Orijinal (Temasız)":
+        return np.ascontiguousarray(src[...,:3],dtype=np.uint8)
+    lut_r,lut_g,lut_b=build_channel_luts(name)
+    out=np.empty(src.shape[:2]+(3,),dtype=np.uint8)
+    out[...,0]=lut_r[src[...,0]]
+    out[...,1]=lut_g[src[...,1]]
+    out[...,2]=lut_b[src[...,2]]
+    return out

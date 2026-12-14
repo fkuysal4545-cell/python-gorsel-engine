@@ -341,6 +341,7 @@ class VisualEngine:
                  timeline=None, time_scale=1.0):
         pygame.init()
         self.settings = SettingsStore()
+        self.settings.values["scene"] = None
         self.fps = int(fps)
         self.export_format = self.settings.values.get('export_format','landscape')
         if width>=800 and height>=600:
@@ -366,6 +367,7 @@ class VisualEngine:
         self.clock = pygame.time.Clock()
         self.active_scene = None
         self.current_image_path = None
+        self.image_surface = None
         self.running = False
         self.renderer = Renderer3D(self.w, self.h)
         self.post = PostProcessor(self.w, self.h)
@@ -443,7 +445,9 @@ class VisualEngine:
         else:
             base_size = (540, 960) if self.export_format == "portrait" else (960, 540)
             self._set_scene_native_size(base_size)
-        self.settings.values["scene"] = type(scene).__name__ if scene is not None else "ClownfishScene"
+        self.settings.values["scene"] = type(scene).__name__ if scene is not None else None
+        self.current_image_path = None
+        self.image_surface = None
         try:
             self.settings.save()
         except OSError:
@@ -657,14 +661,14 @@ class VisualEngine:
         return exporter.path
 
     def _start_wallpaper_capture(self):
-        if self.active_scene is None:
+        if self.active_scene is None and self.current_image_path is None:
             return False
         state=self.wallpaper_publisher.state
         if state=="capturing":
             return self.wallpaper_publisher.stop()
         if state=="processing":
             return False
-        scene_name = type(self.active_scene).__name__
+        scene_name = type(self.active_scene).__name__ if self.active_scene is not None else "PhotoImage"
         profile=self.settings.values
         manual=profile.get("duration")=="Manuel"
         duration=12 if manual else int(str(profile.get("duration","12s")).rstrip("s"))
@@ -756,6 +760,31 @@ class VisualEngine:
         self.studio_menu.tab=0
         return scene
 
+    def _load_image_file(self,path):
+        from PIL import Image
+        source=Image.open(path).convert("RGB")
+        self.set_scene(None)
+        source.thumbnail((self.w,self.h),Image.Resampling.LANCZOS)
+        fitted=pygame.image.fromstring(source.tobytes(),source.size,"RGB").convert()
+        self.image_surface=pygame.Surface((self.w,self.h)).convert()
+        self.image_surface.fill((0,0,0))
+        self.image_surface.blit(fitted,((self.w-source.width)//2,(self.h-source.height)//2))
+        self.current_image_path=str(path)
+        return self.current_image_path
+
+    def _open_image_dialog(self):
+        try:
+            import tkinter as tk
+            from tkinter import filedialog
+            root=tk.Tk()
+            root.withdraw()
+            path=filedialog.askopenfilename(filetypes=[("Images","*.png *.jpg *.jpeg *.bmp *.webp")])
+            root.destroy()
+            if path:
+                self._load_image_file(path)
+        except Exception as exc:
+            self.gallery_error=f"File picker: {type(exc).__name__}: {exc}"
+
     def _sidebar_consumes_event(self,event):
         if not self.studio_menu.open:
             return False
@@ -773,8 +802,7 @@ class VisualEngine:
                 self.studio_menu.scroll=0
                 return
             if kind=="home":
-                from scenes.source_adapters import ClownfishScene
-                self.set_scene(ClownfishScene(self))
+                self.set_scene(None)
                 return
             if kind=="scene":
                 from scenes.source_adapters import (
@@ -791,13 +819,15 @@ class VisualEngine:
                 )
                 selected=classes[index[1]]
                 if scene is not None and type(scene) is selected:
-                    self.set_scene(ClownfishScene(self))
+                    self.set_scene(None)
                 else:
                     self.set_scene(selected(self))
                 return
             if kind=="theme":
                 key=StudioMenu.THEMES[index[1]]
                 self.settings.values["color_theme"]=key
+                from core.color_lut import build_channel_luts
+                build_channel_luts(key)
                 from core.themes import cinematic_theme_key
                 theme_key=cinematic_theme_key(key)
                 self.settings.values["theme"]=theme_key
@@ -955,11 +985,16 @@ class VisualEngine:
                         try:self.screen=pygame.display.set_mode((width,height),pygame.RESIZABLE|pygame.DOUBLEBUF)
                         except pygame.error:self.screen=pygame.display.set_mode((width,height),pygame.RESIZABLE)
                         self._present_surface=pygame.Surface((width,height)).convert()
+                    elif event.type == pygame.DROPFILE:
+                        try:self._load_image_file(event.file)
+                        except Exception as exc:self.gallery_error=f"Image: {type(exc).__name__}: {exc}"
+                    elif event.type == pygame.KEYDOWN and event.key == pygame.K_o:
+                        self._open_image_dialog()
                     elif event.type == pygame.KEYDOWN and event.key == pygame.K_ESCAPE:
                         self.running = False
                     elif event.type == pygame.KEYDOWN and event.key == pygame.K_SPACE:
                         self.timeline.toggle_pause()
-                    elif event.type == pygame.KEYDOWN and event.key == pygame.K_F12 and self.active_scene is not None and not hasattr(self.active_scene,"recording"):
+                    elif event.type == pygame.KEYDOWN and event.key == pygame.K_F12 and (self.active_scene is not None or self.current_image_path is not None) and not hasattr(self.active_scene,"recording"):
                         try:self._toggle_global_mp4()
                         except Exception as exc:self.hot_reload_error=f"MP4: {type(exc).__name__}: {exc}"
                     elif event.type == pygame.KEYDOWN and event.key == pygame.K_F10:
@@ -1006,7 +1041,9 @@ class VisualEngine:
                                 self.active_scene.handle_event(event)
                 self.step(dt)
                 self.clean_capture=bool((self.wallpaper_publisher.state=="capturing" or self.global_exporter is not None) and self.settings.values.get("clean_export",True))
-                if self.active_scene is not None:
+                if self.image_surface is not None:
+                    self.scene_surface.blit(self.image_surface,(0,0))
+                elif self.active_scene is not None:
                     self.active_scene.draw(self.scene_surface)
                 else:
                     self.scene_surface.fill((0,0,0))

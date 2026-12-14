@@ -60,10 +60,11 @@ def test_fabrik_step_keeps_link_lengths_and_reaches_target():
     assert np.linalg.norm(solved[-1] - target) < 1.0
 
 
-def test_home_action_returns_to_the_verified_clownfish_source():
+def test_home_action_returns_to_the_blank_studio_canvas():
     engine = VisualEngine(320, 180, fps=24)
     engine.set_scene(ClownfishScene(engine))
     engine._studio_action(("home",))
-    assert isinstance(engine.active_scene, ClownfishScene)
-    assert engine.scene_surface.get_size() == ClownfishScene.native_size
-    engine.active_scene.on_exit()
+    assert engine.active_scene is None
+    assert engine.settings.values["scene"] is None
+    expected_size = (540, 960) if engine.export_format == "portrait" else (960, 540)
+    assert engine.scene_surface.get_size() == expected_size

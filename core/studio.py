@@ -24,7 +24,7 @@ def load_tr_font(size,bold=False):
 
 class SettingsStore:
     DEFAULTS={
-        "scene":"ClownfishScene","color_theme":"Orijinal (Temasız)","theme":"ORIGINAL",
+        "scene":None,"color_theme":"Orijinal (Temasız)","theme":"ORIGINAL",
         "director":False,"lyrics":False,"fullscreen":False,"clean_export":True,
         "duration":"12s","quality":"1080p","export_fps":60,"export_format":"landscape",
         "fit_mode":"Fit","audio_source":"Sistem Sesi","watermark":True,"image_zoom":1.0,
@@ -169,7 +169,7 @@ class GlassControlPanel:
                     pygame.draw.rect(surface,(23,65,82,210),rect.inflate(-4,-5),border_radius=8)
                     surface.blit(self.small.render(row[-1],True,(224,242,248)),(rect.x+10,rect.y+10))
                 elif kind=="scene":
-                    active=settings.get("scene")==("ASCIIEyeScene","BlackHoleScene","CyberCrawlerScene","LiquidChromeScene","ContourRevealScene","OceanDriveScene","GlowingLiliesScene","UpsideDownScene","GothamNoirScene","TitanOmnitrixScene")[row[1]]
+                    active=settings.get("scene")==("ClownfishScene","CrimsonEyeSourceScene","BlackHoleScene","StarNestScene","ChristmasCatMusicBoxScene","ASCIIHeart30LanguagesScene","PlushKitten3DScene","OceanDrive1986SourceScene","TwoOfUsScene")[row[1]]
                     self._draw_toggle(surface,rect,row[2],active)
                 elif kind=="theme":
                     active=settings.get("color_theme","Orijinal (Temasız)")==row[2]
@@ -197,7 +197,7 @@ class GlassControlPanel:
         surface.blit(self.tiny.render("TAB  ·  KAPAT       TEKERLEK  ·  KAYDIR",True,(115,164,181)),(self.rect.x+17,self.rect.bottom-24))
     def _draw_toggle(self,surface,rect,label,checked):
         track=pygame.Rect(rect.right-49,rect.y+11,38,20)
-        pygame.draw.rect(surface,(27,174,185) if checked else (65,80,98),track,border_radius=10)
+        pygame.draw.rect(surface,(36,126,245) if checked else (65,80,98),track,border_radius=10)
         pygame.draw.circle(surface,(244,250,252),(track.right-10 if checked else track.x+10,track.centery),8)
         surface.blit(self.small.render(str(label)[:34],True,(224,238,245)),(rect.x+9,rect.y+10))
     def hit_test(self,pos):

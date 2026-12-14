@@ -33,7 +33,7 @@ class V10StudioTests(unittest.TestCase):
         self.assertEqual(StudioMenu.THEMES[0],"Orijinal (Temasız)")
         self.assertTrue(np.array_equal(apply_lut(self.frame,"Orijinal (Temasız)"),self.frame))
         for name,*_ in THEMES:
-            self.assertEqual(build_lut(name).shape,(33,33,33,3))
+            self.assertEqual(tuple(table.shape for table in build_lut(name)),((256,),(256,),(256,)))
             result=apply_lut(self.frame,name)
             self.assertEqual(result.dtype,np.uint8)
             self.assertEqual(result.shape,self.frame.shape)
