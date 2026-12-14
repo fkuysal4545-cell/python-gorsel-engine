@@ -70,16 +70,24 @@ class MediaLoader:
             if len(self.snow):
                 self.snow[:,1] %= 1.0
 
-    def draw(self, surface, rect=None):
+    def draw(self, surface, rect=None, zoom=1.0, fit_mode='Fit'):
         if not self.frames:
             return False
         target = rect or self.frames[self.index].get_rect(center=surface.get_rect().center)
         image = self.frames[self.index]
+        source_w,source_h=image.get_size()
+        target_w,target_h=target.size
+        factor=min(target_w/source_w,target_h/source_h) if fit_mode=="Fit" else max(target_w/source_w,target_h/source_h)
+        factor=max(0.05,min(8.0,float(zoom)))*factor
+        render_size=(max(1,int(source_w*factor)),max(1,int(source_h*factor)))
         if self.ascii_mode:
-            rendered = self._ascii(image, target.size)
+            rendered=self._ascii(image,render_size)
         else:
-            rendered = pygame.transform.smoothscale(image, target.size)
-        surface.blit(rendered, target)
+            rendered=pygame.transform.smoothscale(image,render_size)
+        previous_clip=surface.get_clip()
+        surface.set_clip(target)
+        surface.blit(rendered,rendered.get_rect(center=target.center))
+        surface.set_clip(previous_clip)
         if self.snow_enabled:
             count = max(40, surface.get_width()//8)
             if len(self.snow) != count:
