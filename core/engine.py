@@ -571,7 +571,14 @@ class VisualEngine:
                 self._windowed_size=(width,height)
                 self._present_surface=pygame.Surface((width,height)).convert()
             native_size=getattr(self.active_scene,"native_size",None) if self.active_scene is not None else None
-            if native_size:self._set_scene_native_size(native_size)
+            if native_size:
+                self._set_scene_native_size(native_size)
+            elif (self.w,self.h)!=(width,height):
+                self.w,self.h=width,height
+                self.scene_surface=pygame.Surface((width,height)).convert()
+                self.renderer=Renderer3D(width,height)
+                self.post=PostProcessor(width,height)
+                self._atmosphere_surface=pygame.Surface((width,height),pygame.SRCALPHA).convert_alpha()
             return value
         self.export_format=value
         self.settings.values["export_format"]=value
