@@ -17,6 +17,8 @@ class MediaLoader:
         self.charset = " .:-=+*#%@"
         self.last_surface = None
         self.source_path = None
+        self._render_cache_key = None
+        self._render_cache_surface = None
 
     def load(self, path):
         p = Path(path)
@@ -25,6 +27,8 @@ class MediaLoader:
         if p.suffix.lower() not in (".jpg", ".jpeg", ".png", ".gif"):
             raise ValueError("unsupported image")
         self.source_path = str(p.resolve())
+        self._render_cache_key = None
+        self._render_cache_surface = None
         self.frames = []
         if p.suffix.lower() == ".gif":
             from PIL import Image
@@ -82,10 +86,18 @@ class MediaLoader:
         factor=min(target_w/source_w,target_h/source_h) if fit_mode=="Fit" else max(target_w/source_w,target_h/source_h)
         factor=max(0.05,min(8.0,float(zoom)))*factor
         render_size=(max(1,int(source_w*factor)),max(1,int(source_h*factor)))
-        if self.ascii_mode:
-            rendered=self._ascii(image,render_size)
-        else:
-            rendered=pygame.transform.smoothscale(image,render_size)
+        cache_key=(self.index,render_size,round(float(zoom),3),fit_mode,self.ascii_mode,self.post_enabled)
+        if cache_key!=self._render_cache_key or self._render_cache_surface is None:
+            if self.ascii_mode:
+                rendered=self._ascii(image,render_size)
+            else:
+                rendered=pygame.transform.smoothscale(image,render_size)
+            if self.post_enabled:
+                apply_chromatic_dispersion(rendered,amount=1)
+                apply_halation(rendered,threshold=205,strength=0.12,radius=14)
+            self._render_cache_surface=rendered.convert_alpha() if pygame.display.get_surface() is not None else rendered
+            self._render_cache_key=cache_key
+        rendered=self._render_cache_surface
         previous_clip=surface.get_clip()
         surface.set_clip(target)
         surface.blit(rendered,rendered.get_rect(center=target.center))
@@ -99,10 +111,8 @@ class MediaLoader:
                 px, py = int(x*surface.get_width()), int(y*surface.get_height())
                 surface.set_at((px, py), (180, 205, 235))
         if self.post_enabled:
-            overlay = pygame.Surface(surface.get_size(), pygame.SRCALPHA)
-            for y in range(0, surface.get_height(), 4):
-                pygame.draw.line(overlay, (0, 0, 0, 38), (0, y), (surface.get_width(), y))
-            surface.blit(overlay, (0, 0))
-            apply_chromatic_dispersion(surface, amount=1)
-            apply_halation(surface, threshold=205, strength=0.12, radius=14)
+            overlay=pygame.Surface(target.size,pygame.SRCALPHA)
+            for y in range(0,target.height,4):
+                pygame.draw.line(overlay,(0,0,0,38),(0,y),(target.width,y))
+            surface.blit(overlay,target.topleft)
         return True
