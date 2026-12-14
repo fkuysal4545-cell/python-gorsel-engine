@@ -53,7 +53,7 @@ void main() {
     vec3 c=texture(sourceTex,uv).rgb;
     float cloud=noise2(uv*vec2(5.0,3.0)+vec2(iTime*0.025,-iTime*0.018));
     float haze=smoothstep(0.18,0.92,cloud)*(1.0-uv.y)*0.22;
-    float vignette=smoothstep(0.92,0.25,length((uv-0.5)*vec2(0.9,1.0)));
+    float vignette=1.0-smoothstep(0.25,0.92,length((uv-0.5)*vec2(0.9,1.0)));
     c=mix(c,c*vec3(0.48,0.62,0.78)+vec3(0.025,0.045,0.075),0.34+haze);
     c+=vec3(0.12,0.19,0.26)*haze;
     c*=mix(0.68,1.0,vignette);
@@ -196,7 +196,10 @@ class AtmosphereShaders:
             self.framebuffer.use()
             program = self.programs[mode]
             program["iTime"].value = float(time_value)
-            program["iResolution"].value = (float(width), float(height))
+            try:
+                program["iResolution"].value = (float(width), float(height))
+            except KeyError:
+                pass
             self.vaos[mode].render(mode=self.moderngl.TRIANGLE_STRIP)
             pixels = np.frombuffer(self.framebuffer.read(components=3), dtype=np.uint8)
             return pixels.reshape(height, width, 3)[::-1].copy()
