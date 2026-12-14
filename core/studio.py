@@ -46,7 +46,7 @@ class StudioMenu:
     FORMATS=("Yatay 16:9 PC","Dikey 9:16 Reels-TikTok")
     def __init__(self):
         self.open=False
-        self.rect=pygame.Rect(14,14,390,650)
+        self.rect=pygame.Rect(14,14,500,650)
         self.row_height=39
         self.scroll=0
         self.tab=0
@@ -130,7 +130,7 @@ class StudioMenu:
         settings=settings or {}
         plugins=plugins or []
         self._fonts()
-        self.rect.width=max(200,min(410,surface.get_width()-28))
+        self.rect.width=max(200,min(540,surface.get_width()-28))
         self.rect.height=max(150,min(surface.get_height()-28,820))
         self.rect.topleft=(14,14)
         if self.blur_cache is None or self.blur_size!=self.rect.size or self.blur_counter%2==0:
@@ -163,7 +163,8 @@ class StudioMenu:
             pygame.draw.rect(surface,color,rect,border_radius=9)
             pygame.draw.rect(surface,(94,222,236,190) if active else (145,180,201,55),rect,1,border_radius=9)
             self._draw_tab_icon(surface,rect,i)
-            label=self.tiny.render(name,True,(240,252,255) if active else (151,181,199))
+            shown=name if self.rect.width>=470 else ("Sahne" if i==0 else "Tema" if i==1 else "Efekt" if i==2 else "Kayıt" if i==3 else "Galeri")
+            label=self.tiny.render(shown,True,(240,252,255) if active else (151,181,199))
             surface.blit(label,label.get_rect(center=(rect.centerx+7,rect.centery)))
         clip=pygame.Rect(self.rect.x+12,self.rect.y+101,self.rect.width-24,self.rect.height-139)
         self.content_rect=clip.copy()
@@ -217,7 +218,12 @@ class StudioMenu:
                     pygame.draw.rect(surface,(19,39,57,205),rect.inflate(-3,-4),border_radius=9)
                     thumb=row[3]
                     if thumb is not None:
-                        preview=pygame.transform.smoothscale(thumb,(112,63))
+                        preview=pygame.Surface((112,63)).convert()
+                        preview.fill((4,9,18))
+                        scale=min(112/thumb.get_width(),63/thumb.get_height())
+                        size=(max(1,int(thumb.get_width()*scale)),max(1,int(thumb.get_height()*scale)))
+                        scaled=pygame.transform.smoothscale(thumb,size)
+                        preview.blit(scaled,scaled.get_rect(center=preview.get_rect().center))
                         surface.blit(preview,(rect.x+7,rect.y+9))
                     surface.blit(self.small.render(str(row[2])[:25],True,(230,244,250)),(rect.x+128,rect.y+15))
                     surface.blit(self.tiny.render(str(row[4])[:22],True,(130,169,188)),(rect.x+128,rect.y+43))
