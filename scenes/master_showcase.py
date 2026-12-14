@@ -292,27 +292,9 @@ class MasterShowcase(Scene):
         self.shader.close()
 
 def main():
-    engine=VisualEngine(1080,720,"Python Görsel Engine V6.0 Studio Edition",60)
-    scene_name=engine.settings.values.get('scene','MasterShowcase')
-    if scene_name=='ContourRevealScene':
-        from scenes.sahne_contour_reveal import ContourRevealScene
-        scene=ContourRevealScene(engine)
-    elif scene_name=='FractalNatureScene':
-        from scenes.sahne_fraktal import FractalNatureScene
-        scene=FractalNatureScene(engine)
-    elif scene_name=='ASCIIEyeScene':
-        from scenes.sahne_ascii_eye import ASCIIEyeScene
-        scene=ASCIIEyeScene(engine)
-    else:
-        scene=MasterShowcase(engine)
-    engine.set_scene(scene)
-    if hasattr(scene,'theme'):
-        saved_theme=engine.settings.values.get('theme')
-        if saved_theme in scene.theme.names:
-            scene.theme.index=scene.theme.names.index(saved_theme)
-    if hasattr(scene,'director'):
-        scene.director.enabled=bool(engine.settings.values.get('director',False))
-        scene.lyrics.enabled=bool(engine.settings.values.get('lyrics',False))
+    from scenes.welcome import WelcomeScene
+    engine=VisualEngine(1080,720,"Phlox Visual Studio V7.0 Pro",60)
+    engine.set_scene(WelcomeScene(engine))
     engine.run()
 
 if __name__=="__main__":
