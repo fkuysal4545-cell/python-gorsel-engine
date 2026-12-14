@@ -1,5 +1,4 @@
 import asyncio
-import math
 import os
 import random
 import threading
@@ -10,7 +9,6 @@ import numpy as np
 import pygame
 
 from core.engine import Scene
-from effects.fabrik import fabrik_step
 
 ROOT = Path(__file__).resolve().parent.parent
 ORIGINALS = ROOT / "third_party" / "zel_deneme" / "originals"
@@ -175,50 +173,3 @@ class LastNightOfYearScene(_SourceFrameScene):
     def on_exit(self):
         self.media_stop.set()
 
-
-class CyberCrawlerScene(Scene):
-    native_size = (960, 540)
-    def __init__(self, engine):
-        super().__init__(engine)
-        self.time = 0.0
-        self.joints = []
-        self.targets = []
-        self.lengths = np.full(4, 42.0, dtype=np.float32)
-        for leg in range(6):
-            x = 420.0 + (leg - 2.5) * 30.0
-            y = 285.0 + (12.0 if leg % 2 else -12.0)
-            points = np.array([[x, y], [x+8, y+34], [x+20, y+65], [x+38, y+92], [x+55, y+112]], dtype=np.float32)
-            self.joints.append(points)
-            self.targets.append(points[-1].copy())
-        self.body_points = np.array([[-90,-22],[-55,-46],[48,-42],[88,-8],[68,32],[-66,38]],dtype=np.float32)
-
-    def update(self, dt):
-        self.time += max(0.0, min(float(dt), .05))
-        for i, chain in enumerate(self.joints):
-            phase = self.time * 2.1 + i * 1.05
-            side = -1.0 if i < 3 else 1.0
-            target = np.array([480.0 + (i-2.5)*35.0 + math.sin(phase)*24.0, 330.0 + side*math.cos(phase)*22.0 + math.sin(phase*2)*10.0], dtype=np.float32)
-            self.targets[i] = target
-            fabrik_step(chain, target, self.lengths, iters=5)
-
-    def draw(self, surface):
-        surface.fill((4, 9, 20))
-        for y in range(0, 540, 36):
-            pygame.draw.line(surface, (8, 26, 43), (0,y), (960,y), 1)
-        for x in range(0, 960, 36):
-            pygame.draw.line(surface, (8, 26, 43), (x,0), (x,540), 1)
-        center = np.array([480.0, 255.0], dtype=np.float32)
-        body = [(int(p[0]+center[0]), int(p[1]+center[1])) for p in self.body_points]
-        pygame.draw.polygon(surface, (12, 44, 62), body)
-        pygame.draw.polygon(surface, (45, 221, 242), body, 3)
-        for i, chain in enumerate(self.joints):
-            points = [(int(p[0]),int(p[1])) for p in chain]
-            pygame.draw.lines(surface, (13, 35, 51), False, points, 10)
-            pygame.draw.lines(surface, (30, 205, 232), False, points, 3)
-            for p in points[1:-1]:
-                pygame.draw.circle(surface, (175, 249, 255), p, 4)
-            pygame.draw.circle(surface, (255, 90, 115), points[-1], 7)
-        pygame.draw.circle(surface, (255, 70, 100), (480,255), 11)
-        pygame.draw.circle(surface, (255,220,190), (480,255), 4)
-        font=pygame.font.SysFont("consolas",18,bold=True)
-        surface.blit(font.render("CYBER CRAWLER  //  FABRIK INVERSE KINEMATICS",True,(125,226,241)),(24,22))
