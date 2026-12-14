@@ -11,7 +11,7 @@ from core.exporter import VideoExporter
 from core.media_loader import MediaLoader
 from effects.shaders import ShaderPipeline
 from effects.sdf import render_metaballs
-from scenes.master_showcase import MasterShowcase
+from scenes.sahne_crawler import CyberCrawlerScene
 from core.engine import VisualEngine
 
 class V5IntegrationTests(unittest.TestCase):
@@ -57,9 +57,9 @@ class V5IntegrationTests(unittest.TestCase):
         self.assertTrue(loader.draw(target,pygame.Rect(10,10,100,60)))
         self.assertGreater(int(pygame.surfarray.array3d(target).max()),0)
 
-    def test_showcase_headless_construction_and_frame(self):
+    def test_cyber_crawler_headless_construction_and_frame(self):
         engine=VisualEngine(160,120,fps=24)
-        scene=MasterShowcase(engine,seed=123)
+        scene=CyberCrawlerScene(engine)
         engine.set_scene(scene)
         scene.update(1/60)
         scene.draw(engine.screen)
