@@ -58,3 +58,10 @@ Verified lessons from the Python Görsel Engine project. Measured results and de
 - Hot reload requires an importable module and compatible class layout. Launch packaged scenes with python -m scenes.scene_name. When a scene runs as __main__, the engine derives its package module from the source path and imports a reloadable module copy. Syntax errors and incompatible class layouts are captured in hot_reload_error while the current instance remains active.
 - Added headless checks for feedback persistence and live class replacement while preserving scene identity. Their CI result must be inspected before claiming success.
 - Architecture documentation now defines Modulation Matrix and SDF/smooth-min contracts, including signal normalization, smoothing, SDF sign convention, polynomial smooth-min, and bounded raymarch requirements. Those two systems are documented standards at this stage, not yet runtime modules.
+
+
+### CI-driven correction
+
+- The first feedback test run exposed two issues: opaque black scene backgrounds hid the previous frame, and the ping-pong test incorrectly assumed a fixed buffer index rather than checking that the index alternates. Feedback composition now uses additive blending, and the test asserts a relative index swap.
+- The first hot-reload fixture also exposed escaped-newline construction in its temporary source file; the fixture now writes valid Python source with real line breaks. The corrected fixture imports and reloads a temporary Scene subclass.
+- These are examples of why the Actions result is a required delivery gate. Only the latest successful run should be treated as validation.
