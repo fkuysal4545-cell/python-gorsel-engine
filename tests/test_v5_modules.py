@@ -19,7 +19,7 @@ class V5Tests(unittest.TestCase):
   p=np.random.default_rng(2).random((100,2))*100;actual={tuple(x) for x in SpatialHashGrid(12).pairs(p,15)};expected={(i,j) for i in range(len(p)) for j in range(i+1,len(p)) if np.linalg.norm(p[i]-p[j])<=15};self.assertEqual(actual,expected)
  def test_themes(self):
   t=ThemeManager()
-  for _ in range(5):t.next()
+  for _ in range(len(t.names)):t.next()
   self.assertEqual(t.names[t.index],"CYBERPUNK")
  def test_flux(self):self.assertEqual(SpectralFluxOnset(fft_size=256).process(np.zeros(256))["energy"],0)
  def test_sdf(self):
