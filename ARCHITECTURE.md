@@ -177,7 +177,7 @@ These standards extend the four engineering laws. They define reusable contracts
 - Composite the transformed previous frame beneath the current frame. Expose zoom, decay/opacity and rotation as validated parameters; artistic starting defaults may be zoom=1.01, decay=0.92 and subtle rotation.
 - Provide explicit clear/reset on scene changes, toggles and resize. Clamp decay to [0, 1], require finite positive zoom and finite rotation, and prevent unbounded feedback energy.
 - The CPU Pygame implementation is a compatibility path. GPU implementations should use ping-pong textures/framebuffers and shader passes to avoid full-frame CPU copies.
-- Feedback is opt-in at engine level and toggled with F. Stateful buffers are owned by PostProcessor.
+- Feedback is opt-in at engine level and toggled with F9 (reserved to avoid collisions with scene-specific F controls). Stateful buffers are owned by PostProcessor.
 
 ### 2. Live coding and safe hot reload
 
