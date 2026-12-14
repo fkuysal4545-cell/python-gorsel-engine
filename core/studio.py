@@ -99,6 +99,24 @@ class StudioMenu:
         knob_x=track.right-10 if checked else track.x+10
         pygame.draw.circle(surface,(240,252,255),(knob_x,track.centery),8)
         surface.blit(self.small.render(label,True,(222,235,247)),(rect.x+10,rect.y+10))
+
+    def _draw_tab_icon(self,surface,rect,index):
+        cx,cy=rect.x+12,rect.centery
+        color=(155,239,245) if index==self.tab else (115,166,185)
+        if index==0:
+            pygame.draw.circle(surface,color,(cx-3,cy-3),3,1)
+            pygame.draw.circle(surface,color,(cx+4,cy+3),3,1)
+            pygame.draw.line(surface,color,(cx-1,cy),(cx+2,cy+1),1)
+        elif index==1:
+            for offset in (-4,0,4):pygame.draw.circle(surface,color,(cx+offset,cy),2)
+        elif index==2:
+            for offset in (-5,0,5):
+                pygame.draw.line(surface,color,(cx-5,cy+offset),(cx+5,cy+offset),1)
+                pygame.draw.circle(surface,color,(cx+(offset//5)*3,cy+offset),2)
+        else:
+            pygame.draw.rect(surface,color,pygame.Rect(cx-6,cy-6,12,12),1,border_radius=2)
+            pygame.draw.line(surface,color,(cx,cy-3),(cx,cy+3),1)
+            pygame.draw.polygon(surface,color,[(cx-3,cy+1),(cx,cy+4),(cx+3,cy+1)])
     def draw(self,surface,settings=None,plugins=None):
         if not self.open:return
         settings=settings or {}
@@ -128,8 +146,9 @@ class StudioMenu:
             color=(25,118,139,210) if active else (24,39,58,175)
             pygame.draw.rect(surface,color,rect,border_radius=9)
             pygame.draw.rect(surface,(94,222,236,190) if active else (145,180,201,55),rect,1,border_radius=9)
+            self._draw_tab_icon(surface,rect,i)
             label=self.tiny.render(name,True,(240,252,255) if active else (151,181,199))
-            surface.blit(label,label.get_rect(center=rect.center))
+            surface.blit(label,label.get_rect(center=(rect.centerx+7,rect.centery)))
         clip=pygame.Rect(self.rect.x+12,self.rect.y+101,self.rect.width-24,self.rect.height-139)
         self.content_rect=clip.copy()
         self.rows=self._build_rows(settings,plugins)
