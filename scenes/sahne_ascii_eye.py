@@ -116,7 +116,7 @@ class ASCIIEyeScene(Scene):
         clean=(self.recording or getattr(self.engine,"clean_capture",False)) and self.engine.settings.values.get("clean_export",True)
         if not clean:
             surface.blit(self.small.render("PHLOX // ASCII EYE",True,(255,194,105)),(22,18))
-            surface.blit(self.font.render("I: INVERT   TAB: STUDIO   MOVE MOUSE: TRACK",True,(164,103,45)),(22,surface.get_height()-28))
+            surface.blit(self.font.render("TAB: STUDIO   MOVE MOUSE: TRACK",True,(164,103,45)),(22,surface.get_height()-28))
         if self.recording and self.exporter:
             try:
                 self.exporter.write(surface)
@@ -136,14 +136,14 @@ class ASCIIEyeScene(Scene):
                 self.recording=False
 
     def handle_event(self,event):
-        if event.type==pygame.KEYDOWN and event.key==pygame.K_i:
-            self.inverted=not self.inverted
-        elif event.type==pygame.KEYDOWN and event.key==pygame.K_F12:
+        if event.type==pygame.KEYDOWN and event.key==pygame.K_F12:
             try:
                 if not self.recording:
                     from core.exporter import VideoExporter
                     profile=self.engine.settings.values
-                    sizes={"720p":(720,1280),"1080p":(1080,1920),"2K":(1440,2560),"4K":(2160,3840)}
+                    portrait={"720p":(720,1280),"1080p":(1080,1920),"2K":(1440,2560),"4K":(2160,3840)}
+                    landscape={"720p":(1280,720),"1080p":(1920,1080),"2K":(2560,1440),"4K":(3840,2160)}
+                    sizes=portrait if profile.get("export_format","portrait")=="portrait" else landscape
                     width,height=sizes.get(profile.get("quality","1080p"),(1080,1920))
                     self.exporter=VideoExporter(width=width,height=height,fps=int(profile.get("export_fps",60)))
                     self.exporter.start("ascii_eye.mp4")
