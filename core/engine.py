@@ -360,6 +360,7 @@ class VisualEngine:
         self._publisher_font = pygame.font.Font(None, 22)
         self.studio_menu = StudioMenu()
         self.plugin_manager = PluginManager(self)
+        self.global_exporter = None
         self.theme_manager = ThemeManager(self.settings.values.get("theme","CYBERPUNK"))
         self._atmosphere_time = 0.0
         self.stem_state = {}
@@ -527,6 +528,23 @@ class VisualEngine:
             if callable(callback):
                 callback(self.w, self.h)
         return self.borderless_preview
+
+
+    def _toggle_global_mp4(self):
+        if self.global_exporter is not None:
+            exporter=self.global_exporter
+            self.global_exporter=None
+            return exporter.close()
+        from core.exporter import VideoExporter
+        profile=self.settings.values
+        portrait={"720p":(720,1280),"1080p":(1080,1920),"2K":(1440,2560),"4K":(2160,3840)}
+        landscape={"720p":(1280,720),"1080p":(1920,1080),"2K":(2560,1440),"4K":(3840,2160)}
+        sizes=portrait if profile.get("export_format","landscape")=="portrait" else landscape
+        width,height=sizes.get(profile.get("quality","1080p"),(1920,1080))
+        exporter=VideoExporter(width,height,int(profile.get("export_fps",60)))
+        exporter.start("phlox_scene.mp4")
+        self.global_exporter=exporter
+        return exporter.path
 
     def _start_wallpaper_capture(self):
         if self.active_scene is None:
@@ -772,6 +790,11 @@ class VisualEngine:
                         self.running = False
                     elif event.type == pygame.KEYDOWN and event.key == pygame.K_ESCAPE:
                         self.running = False
+                    elif event.type == pygame.KEYDOWN and event.key == pygame.K_SPACE:
+                        self.timeline.toggle_pause()
+                    elif event.type == pygame.KEYDOWN and event.key == pygame.K_F12 and self.active_scene is not None and not hasattr(self.active_scene,"recording"):
+                        try:self._toggle_global_mp4()
+                        except Exception as exc:self.hot_reload_error=f"MP4: {type(exc).__name__}: {exc}"
                     elif event.type == pygame.KEYDOWN and event.key == pygame.K_F10:
                         try:
                             self._start_wallpaper_capture()
@@ -832,6 +855,13 @@ class VisualEngine:
                     self.post.apply_bayer_dither(self.screen,palette,22)
                 if effects.get("CRT Çizgileri",False) and not is_master:self.post.apply_crt(self.screen)
                 if effects.get("Ping-Pong Tünel",False) and not is_master:self.post.apply_feedback(self.screen,True)
+                if self.global_exporter is not None:
+                    try:self.global_exporter.write(self.screen)
+                    except Exception as exc:
+                        try:self.global_exporter.close()
+                        except Exception:pass
+                        self.global_exporter=None
+                        self.hot_reload_error=f"MP4: {type(exc).__name__}: {exc}"
                 self.wallpaper_publisher.capture(self.screen,dt)
                 self.studio_menu.draw(self.screen,self.settings.values,self.plugin_manager.snapshot())
                 publish_state = self.wallpaper_publisher.poll()
@@ -846,6 +876,10 @@ class VisualEngine:
         finally:
             if self.active_scene is not None:
                 self.active_scene.on_exit()
+            if self.global_exporter is not None:
+                try:self.global_exporter.close()
+                except Exception:pass
+                self.global_exporter=None
             self.wallpaper_publisher.close(wait=True)
             try:
                 self.settings.save()
