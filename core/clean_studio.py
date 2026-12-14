@@ -43,14 +43,18 @@ class CleanStudio:
         self.bold = make_font(17, True)
         self.buttons = []
         self.notice, self.notice_until = "", 0.0
+        self.pending_image_path = None
+        self.pending_preview = None
 
     def notify(self, message, seconds=4):
         self.notice, self.notice_until = message, time.monotonic() + seconds
 
     def load_file(self, path):
         try:
-            self.engine.load(path)
-            self.notify("Çalıştırılıyor: " + Path(path).name)
+            self.engine.load(path, self.pending_image_path)
+            self.pending_preview = None
+            suffix = " · görsel bağlı" if self.pending_image_path else ""
+            self.notify("Çalıştırılıyor: " + Path(path).name + suffix)
         except Exception as exc:
             self.notify("Dosya açılamadı: " + str(exc), 6)
 
@@ -95,11 +99,17 @@ class CleanStudio:
 
     def bind_image(self, path):
         try:
-            if not self.engine.path:
-                self.notify("Önce bir .py projesi çalıştırın.")
-                return
-            self.engine.bind_image(path)
-            self.notify("Görsel bağlandı: " + Path(path).name)
+            image_path = Path(path).expanduser().resolve()
+            if image_path.suffix.lower() not in IMAGE_EXTENSIONS or not image_path.is_file():
+                raise ValueError("JPG, PNG veya WEBP görsel seçin.")
+            self.pending_image_path = str(image_path)
+            self.pending_preview = pygame.image.load(str(image_path)).convert_alpha()
+            if self.engine.path:
+                self.engine.bind_image(image_path)
+                self.pending_preview = None
+                self.notify("Görsel bağlandı ve sahne yenilendi: " + image_path.name)
+            else:
+                self.notify("Görsel hazır · şimdi .py dosyasını bırakın: " + image_path.name)
         except Exception as exc:
             self.notify("Görsel bağlanamadı: " + str(exc), 6)
 
@@ -251,6 +261,12 @@ class CleanStudio:
                     self.engine.surface = self.content
                 self.content.fill(BG)
                 self.engine.draw(self.content)
+                if self.engine.adapter is None and self.pending_preview is not None:
+                    preview = self.pending_preview
+                    scale = min(self.content.get_width() / preview.get_width(), self.content.get_height() / preview.get_height(), 1.0)
+                    preview_size = (max(1, int(preview.get_width() * scale)), max(1, int(preview.get_height() * scale)))
+                    fitted = pygame.transform.smoothscale(preview, preview_size)
+                    self.content.blit(fitted, fitted.get_rect(center=(self.content.get_width() // 2, self.content.get_height() // 2)))
             except Exception as exc:
                 self.engine.close()
                 self.notify("Çalıştırma hatası: " + str(exc), 6)
