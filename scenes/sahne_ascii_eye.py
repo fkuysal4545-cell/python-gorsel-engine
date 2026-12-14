@@ -13,7 +13,7 @@ def smoothstep(edge0, edge1, value):
 
 
 class ASCIIEyeScene(Scene):
-    def __init__(self,engine,columns=144):
+    def __init__(self,engine,columns=480):
         super().__init__(engine)
         self.columns=max(160,min(640,int(columns)))
         self.rows=max(90,min(360,int(self.columns*engine.h/max(1,engine.w))))
@@ -156,7 +156,7 @@ class ASCIIEyeScene(Scene):
         if effects.get("Ping-Pong Tünel",False):self.engine.post.apply_feedback(surface,True)
         clean=(self.recording or getattr(self.engine,"clean_capture",False)) and self.engine.settings.values.get("clean_export",True)
         if not clean:
-            surface.blit(self.small.render("PHLOX // ASCII EYE",True,(255,194,105)),(22,18))
+            surface.blit(self.small.render("PHLOX // EYE STUDY",True,(255,194,105)),(22,18))
             surface.blit(self.font.render("TAB: STUDIO   MOVE MOUSE: TRACK",True,(164,103,45)),(22,surface.get_height()-28))
             if self.engine.settings.values.get("watermark",True):
                 mark=self.small.render("Engine by Phlox",True,(180,135,85))
