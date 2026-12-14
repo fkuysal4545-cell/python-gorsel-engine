@@ -28,7 +28,7 @@ class CleanStudio:
 
     def __init__(self):
         pygame.init()
-        pygame.display.set_caption("V13.1 Clean Studio")
+        pygame.display.set_caption("V14.0 Clean Studio")
         self.screen = pygame.display.set_mode(SIZE, pygame.RESIZABLE | pygame.DOUBLEBUF)
         self.clock = pygame.time.Clock()
         self.content = pygame.Surface(SIZE)
@@ -54,7 +54,7 @@ class CleanStudio:
             self.engine.load(path, self.pending_image_path)
             self.pending_preview = None
             suffix = " · görsel bağlı" if self.pending_image_path else ""
-            self.notify("Çalıştırılıyor: " + Path(path).name + suffix)
+            self.notify("Bağımsız süreç başlatıldı: " + Path(path).name + suffix)
         except Exception as exc:
             self.notify("Dosya açılamadı: " + str(exc), 6)
 
@@ -65,7 +65,7 @@ class CleanStudio:
             root = tk.Tk()
             root.withdraw()
             root.attributes("-topmost", True)
-            path = filedialog.askopenfilename(filetypes=[("Python dosyaları", "*.py")])
+            path = filedialog.askopenfilename(filetypes=[("Python ve Batch dosyaları", "*.py *.bat"), ("Python dosyaları", "*.py"), ("Batch dosyaları", "*.bat")])
             root.destroy()
             if path:
                 self.load_file(path)
@@ -85,11 +85,11 @@ class CleanStudio:
                 return
             base = Path(folder)
             excluded = {".git", ".venv", "venv", "__pycache__", "build", "dist", "node_modules"}
-            candidates = [p for p in base.rglob("*.py") if not any(part in excluded or part.startswith(".") for part in p.relative_to(base).parts[:-1])]
+            candidates = [p for ext in ("*.py", "*.bat") for p in base.rglob(ext) if not any(part in excluded or part.startswith(".") for part in p.relative_to(base).parts[:-1])]
             if not candidates:
-                self.notify("Bu klasörde Python dosyası bulunamadı.")
+                self.notify("Bu klasörde Python veya BAT dosyası bulunamadı.")
                 return
-            priorities = ("main.py", "run.py", "app.py")
+            priorities = ("main.py", "run.py", "app.py", "start.bat", "run.bat")
             chosen = next((min((p for p in candidates if p.name.lower() == name), key=lambda p: len(p.parts), default=None) for name in priorities if any(p.name.lower() == name for p in candidates)), None)
             if chosen is None:
                 chosen = max(candidates, key=lambda p: p.stat().st_size)
@@ -107,9 +107,9 @@ class CleanStudio:
             if self.engine.path:
                 self.engine.bind_image(image_path)
                 self.pending_preview = None
-                self.notify("Görsel bağlandı ve sahne yenilendi: " + image_path.name)
+                self.notify("Görsel bağlandı, bağımsız süreç yeniden başlatıldı: " + image_path.name)
             else:
-                self.notify("Görsel hazır · şimdi .py dosyasını bırakın: " + image_path.name)
+                self.notify("Görsel hazır · şimdi .py veya .bat dosyasını bırakın: " + image_path.name)
         except Exception as exc:
             self.notify("Görsel bağlanamadı: " + str(exc), 6)
 
@@ -129,18 +129,17 @@ class CleanStudio:
 
     def start_recording(self):
         try:
-            duration = self.duration.replace(" sn", "")
-            self.recorder.start(self.content.get_size(), duration, self.quality, audio=self.audio_enabled)
-            self.notify("Kayıt başladı" + (" · sistem sesi deneniyor" if self.audio_enabled else ""), 3)
+            self.recorder.start_screen(self.duration.replace(" sn", ""), self.quality, audio=self.audio_enabled)
+            self.notify("Masaüstü kaydı başladı · FFmpeg gdigrab · 60 FPS hedefi", 4)
         except Exception as exc:
-            self.notify("Kayıt başlatılamadı: " + str(exc), 5)
+            self.notify("Ekran kaydı başlatılamadı: " + str(exc), 6)
 
     def stop_recording(self):
         try:
             path = self.recorder.stop()
             if path and path.is_file():
                 if self.audio_enabled and self.recorder.audio_error:
-                    self.notify("Video sessiz kaydedildi: ses aygıtı kullanılamadı.", 6)
+                    self.notify("Video kaydedildi, sistem sesi alınamadı.", 6)
                 else:
                     self.notify("Video kaydedildi: " + path.name, 5)
                 if os.name == "nt":
@@ -215,7 +214,7 @@ class CleanStudio:
             self.running = False
         elif event.type == pygame.DROPFILE:
             path = Path(event.file)
-            if path.suffix.lower() == ".py":
+            if path.suffix.lower() in (".py", ".bat"):
                 self.load_file(path)
             elif path.suffix.lower() in IMAGE_EXTENSIONS:
                 self.bind_image(path)
@@ -231,20 +230,12 @@ class CleanStudio:
                     self.stop_recording()
                 else:
                     self.running = False
-            else:
-                self.engine.send_event(event)
         elif event.type == pygame.MOUSEBUTTONDOWN:
-            handled = False
             if event.button == 1:
                 for rect, action in self.buttons:
                     if rect.collidepoint(event.pos):
                         self.action(action)
-                        handled = True
                         break
-            if not handled:
-                self.engine.send_event(event)
-        elif event.type in (pygame.MOUSEBUTTONUP, pygame.MOUSEMOTION, pygame.MOUSEWHEEL):
-            self.engine.send_event(event)
 
     def run(self):
         while self.running:
@@ -253,43 +244,28 @@ class CleanStudio:
                 self.event(event)
             if not self.running:
                 break
-            try:
-                self.engine.update(dt)
-                native_size = self.engine.native_size
-                if native_size and self.content.get_size() != native_size:
-                    self.content = pygame.Surface(native_size)
-                    self.engine.surface = self.content
-                self.content.fill(BG)
-                self.engine.draw(self.content)
-                if self.engine.adapter is None and self.pending_preview is not None:
-                    preview = self.pending_preview
-                    scale = min(self.content.get_width() / preview.get_width(), self.content.get_height() / preview.get_height(), 1.0)
-                    preview_size = (max(1, int(preview.get_width() * scale)), max(1, int(preview.get_height() * scale)))
-                    fitted = pygame.transform.smoothscale(preview, preview_size)
-                    self.content.blit(fitted, fitted.get_rect(center=(self.content.get_width() // 2, self.content.get_height() // 2)))
-            except Exception as exc:
-                self.engine.close()
-                self.notify("Çalıştırma hatası: " + str(exc), 6)
-            target = self.content
-            if target.get_size() != self.screen.get_size():
-                target = pygame.transform.smoothscale(target, self.screen.get_size())
+            self.engine.update(dt)
             self.screen.fill(BG)
-            self.screen.blit(target, (0, 0))
+            if self.engine.adapter is None and self.pending_preview is not None:
+                preview = self.pending_preview
+                scale = min(self.screen.get_width() / preview.get_width(), self.screen.get_height() / preview.get_height(), 1.0)
+                preview_size = (max(1, int(preview.get_width() * scale)), max(1, int(preview.get_height() * scale)))
+                fitted = pygame.transform.smoothscale(preview, preview_size)
+                self.screen.blit(fitted, fitted.get_rect(center=(self.screen.get_width() // 2, self.screen.get_height() // 2)))
+            elif self.engine.adapter is None:
+                a = self.font.render(".py veya .bat dosyasını sürükleyip bırakın", True, (190, 197, 207))
+                b = self.small.render("Dosya kendi klasöründe, bağımsız penceresinde çalışır · O: seç", True, MUTED)
+                cy = self.screen.get_height() // 2
+                self.screen.blit(a, a.get_rect(center=(self.screen.get_width() // 2, cy - 10)))
+                self.screen.blit(b, b.get_rect(center=(self.screen.get_width() // 2, cy + 22)))
             if self.bar:
                 self.draw_bar()
             else:
                 self.buttons = []
             self.draw_status()
-            if self.engine.adapter is None:
-                a = self.font.render("Çalıştırmak istediğiniz .py dosyasını buraya sürükleyip bırakın", True, (190, 197, 207))
-                b = self.small.render("(veya O tuşuyla seçin)", True, MUTED)
-                cy = self.screen.get_height() // 2
-                self.screen.blit(a, a.get_rect(center=(self.screen.get_width() // 2, cy - 10)))
-                self.screen.blit(b, b.get_rect(center=(self.screen.get_width() // 2, cy + 22)))
             if self.recorder.active:
                 try:
-                    finished = self.recorder.write(self.content)
-                    if finished:
+                    if self.recorder.write(self.content):
                         self.stop_recording()
                 except Exception as exc:
                     self.notify("Kayıt durdu: " + str(exc), 6)

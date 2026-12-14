@@ -24,10 +24,22 @@ class VideoRecorder:
         self.audio_stop = threading.Event()
         self.audio_path = None
         self.audio_error = None
+        self.capture_mode = "frames"
 
     @property
     def active(self):
         return self.process is not None
+
+    @staticmethod
+    def screen_capture_command(size, output, ffmpeg=None, offset=(0, 0)):
+        ffmpeg = ffmpeg or imageio_ffmpeg.get_ffmpeg_exe()
+        return [ffmpeg, "-hide_banner", "-loglevel", "error", "-y",
+                "-f", "gdigrab", "-framerate", "60", "-draw_mouse", "1",
+                "-offset_x", str(offset[0]), "-offset_y", str(offset[1]), "-video_size", f"{size[0]}x{size[1]}",
+                "-i", "desktop", "-an", "-vf", f"scale={size[0]}:{size[1]}",
+                "-r", "60", "-fps_mode", "cfr", "-c:v", "libx264",
+                "-preset", "ultrafast", "-tune", "zerolatency", "-pix_fmt", "yuv420p",
+                "-crf", "16", "-movflags", "+faststart", str(output)]
 
     def _capture_system_audio(self):
         try:
@@ -57,6 +69,26 @@ class VideoRecorder:
             self.audio_error = str(exc)
             self.audio_stop.set()
 
+    def _start_audio(self, audio):
+        self.audio_enabled = bool(audio)
+        self.audio_error = None
+        self.audio_thread = None
+        if self.audio_enabled:
+            self.audio_path = self.path.with_suffix(".audio.wav")
+            self.audio_stop.clear()
+            self.audio_thread = threading.Thread(target=self._capture_system_audio, daemon=True)
+            self.audio_thread.start()
+
+    def _start_process(self, args):
+        options = {"stdin": subprocess.PIPE,
+                   "stdout": subprocess.DEVNULL, "stderr": subprocess.PIPE}
+        if os.name == "nt":
+            options["creationflags"] = getattr(subprocess, "CREATE_NO_WINDOW", 0)
+        self.process = subprocess.Popen(args, **options)
+        self.started = time.monotonic()
+        self.frames_written = 0
+        self.error = None
+
     def start(self, source_size, duration, quality, audio=False):
         if self.active:
             raise RuntimeError("Kayıt zaten açık.")
@@ -64,24 +96,40 @@ class VideoRecorder:
         self.duration = None if duration == "Manuel" else int(duration)
         self.size = source_size if quality == "Orijinal Boyut" else self.PRESETS[quality]
         self.path = self.export_dir / ("CleanStudio_" + time.strftime("%Y%m%d_%H%M%S") + ".mp4")
-        args = [imageio_ffmpeg.get_ffmpeg_exe(), "-hide_banner", "-loglevel", "error", "-y",
+        self.capture_mode = "frames"
+        ffmpeg = imageio_ffmpeg.get_ffmpeg_exe()
+        args = [ffmpeg, "-hide_banner", "-loglevel", "error", "-y",
                 "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", f"{self.size[0]}x{self.size[1]}",
-                "-r", "60", "-i", "-", "-an", "-c:v", "libx264", "-pix_fmt", "yuv420p",
-                "-crf", "16", "-movflags", "+faststart", str(self.path)]
-        options = {"stdin": subprocess.PIPE, "stdout": subprocess.DEVNULL, "stderr": subprocess.PIPE}
-        if os.name == "nt":
-            options["creationflags"] = getattr(subprocess, "CREATE_NO_WINDOW", 0)
-        self.process = subprocess.Popen(args, **options)
-        self.started = time.monotonic()
-        self.frames_written = 0
-        self.error = None
-        self.audio_enabled = bool(audio)
-        self.audio_error = None
-        if self.audio_enabled:
-            self.audio_path = self.path.with_suffix(".audio.wav")
-            self.audio_stop.clear()
-            self.audio_thread = threading.Thread(target=self._capture_system_audio, daemon=True)
-            self.audio_thread.start()
+                "-r", "60", "-i", "-", "-an", "-c:v", "libx264", "-preset", "ultrafast",
+                "-pix_fmt", "yuv420p", "-crf", "16", "-movflags", "+faststart", str(self.path)]
+        self._start_process(args)
+        self._start_audio(audio)
+
+    def start_screen(self, duration, quality, audio=False):
+        if os.name != "nt":
+            raise OSError("Masaüstü gdigrab kaydı yalnızca Windows üzerinde kullanılabilir.")
+        if self.active:
+            raise RuntimeError("Kayıt zaten açık.")
+        import ctypes
+        offset_x = ctypes.windll.user32.GetSystemMetrics(76)
+        offset_y = ctypes.windll.user32.GetSystemMetrics(77)
+        width = ctypes.windll.user32.GetSystemMetrics(78)
+        height = ctypes.windll.user32.GetSystemMetrics(79)
+        if width < 1 or height < 1:
+            raise RuntimeError("Windows ekran çözünürlüğü okunamadı.")
+        self.export_dir.mkdir(parents=True, exist_ok=True)
+        self.duration = None if duration == "Manuel" else int(duration)
+        requested = self.PRESETS.get(quality)
+        self.size = (width, height) if quality == "Orijinal Boyut" else requested
+        self.path = self.export_dir / ("CleanStudio_Screen_" + time.strftime("%Y%m%d_%H%M%S") + ".mp4")
+        self.capture_mode = "screen"
+        ffmpeg = imageio_ffmpeg.get_ffmpeg_exe()
+        args = self.screen_capture_command((width, height), self.path, ffmpeg, (offset_x, offset_y))
+        if self.size != (width, height):
+            scale = args.index("-vf") + 1
+            args[scale] = f"scale={self.size[0]}:{self.size[1]}"
+        self._start_process(args)
+        self._start_audio(audio)
 
     def elapsed(self):
         return max(0.0, time.monotonic() - self.started) if self.active else 0.0
@@ -89,6 +137,17 @@ class VideoRecorder:
     def write(self, surface):
         if not self.active:
             return False
+        if self.capture_mode == "screen":
+            if self.process.poll() is not None:
+                detail = self.process.stderr.read().decode("utf-8", "replace") if self.process.stderr else ""
+                raise RuntimeError(detail or "FFmpeg ekran yakalama süreci beklenmedik şekilde kapandı.")
+            if self.duration is not None and self.elapsed() >= self.duration:
+                self.stop()
+                return True
+            return False
+        if self.process.poll() is not None:
+            detail = self.process.stderr.read().decode("utf-8", "replace") if self.process.stderr else ""
+            raise RuntimeError(detail or "FFmpeg video kodlayıcısı kapandı.")
         frame = surface if surface.get_size() == self.size else pygame.transform.smoothscale(surface, self.size)
         payload = pygame.image.tostring(frame, "RGB")
         target_frames = max(1, int(self.elapsed() * 60))
@@ -128,9 +187,18 @@ class VideoRecorder:
             return self.path
         process, self.process = self.process, None
         try:
-            process.stdin.close()
-            code = process.wait(timeout=40)
-            if code:
+            if self.capture_mode == "screen":
+                process.stdin.write(b"q\n")
+                process.stdin.flush()
+                process.stdin.close()
+            else:
+                process.stdin.close()
+            try:
+                code = process.wait(timeout=40)
+            except subprocess.TimeoutExpired:
+                process.terminate()
+                code = process.wait(timeout=5)
+            if code != 0:
                 detail = process.stderr.read().decode("utf-8", "replace") if process.stderr else ""
                 raise RuntimeError(detail or f"FFmpeg çıkış kodu {code}")
             self._finish_audio()
