@@ -56,7 +56,8 @@ class StudioMenu:
         self.rows=[]
         self.row_rects=[]
         self.tab_rects=[]
-        self.blur_cache=None\n        self.content_rect=pygame.Rect(0,0,0,0)
+        self.blur_cache=None
+        self.content_rect=pygame.Rect(0,0,0,0)
     def toggle(self):
         self.open=not self.open
         return self.open
@@ -129,7 +130,8 @@ class StudioMenu:
             pygame.draw.rect(surface,(94,222,236,190) if active else (145,180,201,55),rect,1,border_radius=9)
             label=self.tiny.render(name,True,(240,252,255) if active else (151,181,199))
             surface.blit(label,label.get_rect(center=rect.center))
-        clip=pygame.Rect(self.rect.x+12,self.rect.y+101,self.rect.width-24,self.rect.height-139)\n        self.content_rect=clip.copy()
+        clip=pygame.Rect(self.rect.x+12,self.rect.y+101,self.rect.width-24,self.rect.height-139)
+        self.content_rect=clip.copy()
         self.rows=self._build_rows(settings,plugins)
         max_scroll=max(0,len(self.rows)*self.row_height-clip.height)
         self.scroll=max(0,min(self.scroll,max_scroll))
