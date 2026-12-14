@@ -76,12 +76,13 @@ class HeadlessEngineTests(unittest.TestCase):
         frame.fill((180, 90, 40))
         processor.apply_feedback(frame, zoom=1.0, decay=0.92, rotation=0.0)
         self.assertTrue(processor.feedback_valid)
+        first_index = processor.feedback_index
         frame.fill((0, 0, 0))
         processor.apply_feedback(frame, zoom=1.0, decay=0.92, rotation=0.0)
         pixel = pygame.surfarray.array3d(frame)[40, 30]
         self.assertGreater(int(pixel.max()), 0)
         self.assertLess(int(pixel.max()), 180)
-        self.assertNotEqual(processor.feedback_index, 0)
+        self.assertNotEqual(processor.feedback_index, first_index)
 
     def test_hot_reload_updates_scene_class_without_replacing_instance(self):
         with tempfile.TemporaryDirectory() as folder:
