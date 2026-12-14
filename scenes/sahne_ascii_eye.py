@@ -15,7 +15,7 @@ def smoothstep(edge0, edge1, value):
 class ASCIIEyeScene(Scene):
     def __init__(self,engine,columns=480):
         super().__init__(engine)
-        self.columns=max(160,min(640,int(columns)))
+        self.columns=max(80,min(640,int(columns)))
         self.rows=max(90,min(360,int(self.columns*engine.h/max(1,engine.w))))
         self.time=0.0
         self.blink=0.0
