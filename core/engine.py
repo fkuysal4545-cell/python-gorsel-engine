@@ -11,6 +11,7 @@ import pygame
 
 from core.timeline import Timeline
 from core.wallpaper_publisher import WallpaperPublisher
+from core.studio import SettingsStore, StudioMenu
 
 BAYER_4X4 = (
     np.array([
@@ -343,11 +344,19 @@ class VisualEngine:
         self.borderless_preview = False
         self._windowed_size = (self.w, self.h)
         self._publisher_font = pygame.font.Font(None, 22)
+        self.settings = SettingsStore()
+        self.studio_menu = StudioMenu()
+        self.stem_state = {}
 
     def set_scene(self, scene):
         if self.active_scene is not None:
             self.active_scene.on_exit()
         self.active_scene = scene
+        self.settings.values['scene'] = type(scene).__name__ if scene is not None else 'master'
+        try:
+            self.settings.save()
+        except OSError:
+            pass
         self._configure_hot_reload(scene)
         if self.active_scene is not None:
             self.active_scene.on_enter()
@@ -488,6 +497,43 @@ class VisualEngine:
         scene_name = type(self.active_scene).__name__
         return self.wallpaper_publisher.start(scene_name)
 
+    def _studio_action(self, index):
+        scene=self.active_scene
+        if index==0:
+            try:
+                import tkinter as tk
+                from tkinter import filedialog
+                root=tk.Tk()
+                root.withdraw()
+                path=filedialog.askopenfilename(filetypes=[('Preset JSON','*.json'),('Images','*.png *.jpg *.jpeg *.gif')])
+                root.destroy()
+                if path:
+                    pygame.event.post(pygame.event.Event(pygame.DROPFILE,{'file':path}))
+            except Exception:
+                pass
+        elif index==1:
+            from scenes.master_showcase import MasterShowcase
+            from scenes.sahne_contour_reveal import ContourRevealScene
+            from scenes.sahne_fraktal import FractalNatureScene
+            scenes=[MasterShowcase,ContourRevealScene,FractalNatureScene]
+            current=type(scene)
+            position=next((i for i,item in enumerate(scenes) if item is current),-1)
+            self.set_scene(scenes[(position+1)%len(scenes)](self))
+        elif index==2 and scene is not None and hasattr(scene,'director'):
+            scene.director.enabled=not scene.director.enabled
+            self.settings.values['director']=scene.director.enabled
+            self.settings.save()
+        elif index==3 and scene is not None and hasattr(scene,'lyrics'):
+            scene.lyrics.enabled=not scene.lyrics.enabled
+            self.settings.values['lyrics']=scene.lyrics.enabled
+            self.settings.save()
+        elif index==4:
+            self._start_wallpaper_capture()
+        elif index==5:
+            pygame.event.post(pygame.event.Event(pygame.KEYDOWN,{'key':pygame.K_F12,'unicode':'','mod':0}))
+        elif index==6 and scene is not None and hasattr(scene,'export_preset'):
+            scene.export_preset()
+
     def run(self):
         self.running = True
         try:
@@ -510,6 +556,12 @@ class VisualEngine:
                             self.wallpaper_publisher.status = self.wallpaper_publisher.error
                     elif event.type == pygame.KEYDOWN and event.key == pygame.K_F11:
                         self.toggle_borderless_preview()
+                    elif event.type == pygame.KEYDOWN and event.key == pygame.K_TAB:
+                        self.studio_menu.toggle()
+                    elif event.type == pygame.MOUSEBUTTONDOWN and event.button == 1 and self.studio_menu.open:
+                        action=self.studio_menu.hit_test(event.pos)
+                        if action is not None:
+                            self._studio_action(action)
                     elif event.type == pygame.MOUSEBUTTONDOWN and event.button == 1:
                         self.mouse_dragging = True
                         self.mouse_position = event.pos
@@ -527,6 +579,7 @@ class VisualEngine:
                     self.active_scene.draw(self.screen)
                 else:
                     self.screen.fill((0, 0, 0))
+                self.studio_menu.draw(self.screen)
                 if self.feedback_enabled:
                     self.post.apply_feedback(self.screen, enabled=True)
                 self.wallpaper_publisher.capture(self.screen, dt)
@@ -543,4 +596,8 @@ class VisualEngine:
             if self.active_scene is not None:
                 self.active_scene.on_exit()
             self.wallpaper_publisher.close(wait=True)
+            try:
+                self.settings.save()
+            except OSError:
+                pass
             pygame.quit()
