@@ -23,7 +23,7 @@ class SettingsStore:
         self.path.parent.mkdir(parents=True,exist_ok=True);self.path.write_text(json.dumps(self.values,ensure_ascii=False,indent=2),encoding="utf-8");return self.path
 
 class StudioMenu:
-    ITEMS=("Görsel / Preset Seç","Sahne Değiştir","Otomatik Yönetmen (M)","Kinetik Şarkı Sözleri (L)","Wallpaper Engine Paketi (F10)","MP4 Kaydet (F12)","Ayarı JSON Paylaş (S)","Temiz Kayıt: Açık / Kapalı","Süre: 12s / 20s / 30s / 60s / Manuel","Kalite: 720p / 1080p / 2K / 4K","FPS: 30 / 60","Görsel: Fill / Fit","Ses: Sistem / Mikrofon / Oto-Ritim","Engine by Phlox: Açık / Kapalı")
+    ITEMS=("Görsel / Preset Seç","Sahne Değiştir (ASCII Eye dahil)","Otomatik Yönetmen (M)","Kinetik Şarkı Sözleri (L)","Wallpaper Engine Paketi (F10)","MP4 Kaydet (F12)","Ayarı JSON Paylaş (S)","Temiz Kayıt: Açık / Kapalı","Süre: 12s / 20s / 30s / 60s / Manuel","Kalite: 720p / 1080p / 2K / 4K","FPS: 30 / 60","Görsel: Fill / Fit","Ses: Sistem / Mikrofon / Oto-Ritim","Engine by Phlox: Açık / Kapalı")
     def __init__(self):
         self.open=False;self.rect=pygame.Rect(12,90,410,610);self.row_height=40;self.font=None
     def toggle(self):self.open=not self.open;return self.open
