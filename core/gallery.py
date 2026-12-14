@@ -83,7 +83,7 @@ class GalleryVault:
                 "theme": settings.get("theme", "CYBERPUNK"),
                 "atmosphere": settings.get("atmosphere", "Kapalı"),
                 "effects": dict(settings.get("effects", {})),
-                "settings": dict(settings),
+                "settings": json.loads(json.dumps(settings, ensure_ascii=False)),
                 "seed": getattr(scene, "seed", None),
                 "image_path": image_path,
                 "saved_at": time.strftime("%Y-%m-%d %H:%M:%S"),
@@ -107,7 +107,9 @@ class GalleryVault:
             raise
 
     def load(self, entry_id):
-        folder = self.root / str(entry_id)
+        folder = (self.root / str(entry_id)).resolve()
+        if folder.parent != self.root.resolve() or not folder.is_dir():
+            raise FileNotFoundError("Gallery entry not found")
         path = folder / "scene.json"
         data = json.loads(path.read_text(encoding="utf-8"))
         if not isinstance(data, dict):
