@@ -61,7 +61,7 @@ F10 seçili süre/kalite/FPS ayarlarıyla sahne yakalar ve `wallpaper_release/<s
 
 ## Dinamik eklentiler (.exe sonrası)
 
-`PhloxStudio.exe` ile aynı klasörde `plugins/` dizini bulunur. Yeni bir efekt eklemek için bu klasöre tek bir `.py` dosyası kopyala ve uygulamayı yeniden başlat; eklenti TAB kontrol panelindeki **EKLENTİLER** bölümünde otomatik görünür. Kutucuğu işaretleyince efekt çalışır. Eklenti dosyası `Plugin` sınıfı sağlamalı; sınıf `__init__(engine)`, `update(dt)` ve `draw(surface)` metotlarını içermelidir. İsteğe bağlı olarak `name` özelliği ve `create_plugin(engine)` fabrika fonksiyonu kullanılabilir. Hatalı eklenti uygulamayı kapatmaz; hata kaydedilir ve diğer eklentiler yüklenmeye devam eder. Örnek: `plugins/ornek_efekt_nabiz.py`. EXE derleme betiği `plugins/*.py` dosyalarını `dist/plugins/` klasörüne kopyalar.
+`PhloxStudio.exe` ile aynı klasörde `plugins/` dizini bulunur. Yeni bir efekt eklemek için bu klasöre tek bir `.py` dosyası kopyala ve uygulamayı yeniden başlat; eklenti TAB kontrol panelindeki **Sahneler > Harici Eklentiler** bölümünde otomatik görünür. Anahtarı açınca eklenti çalışır. Eklenti dosyası `Plugin` sınıfı sağlamalı; sınıf `__init__(engine)`, `update(dt)` ve `draw(surface)` metotlarını içermelidir. İsteğe bağlı olarak `name` özelliği ve `create_plugin(engine)` fabrika fonksiyonu kullanılabilir. Hatalı eklenti uygulamayı kapatmaz; hata kaydedilir ve diğer eklentiler yüklenmeye devam eder. Örnek: `plugins/ornek_efekt_nabiz.py`. EXE derleme betiği `plugins/*.py` dosyalarını `dist/plugins/` klasörüne kopyalar.
 
 ## V6 modülleri
 
