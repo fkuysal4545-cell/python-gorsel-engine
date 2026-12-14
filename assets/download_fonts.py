@@ -9,6 +9,10 @@ FONTS = {
     "Inter-Medium.ttf": "https://raw.githubusercontent.com/google/fonts/main/ofl/inter/Inter%5Bopsz%2Cwght%5D.ttf",
     "JetBrainsMono-Regular.ttf": "https://raw.githubusercontent.com/google/fonts/main/ofl/jetbrainsmono/JetBrainsMono%5Bwght%5D.ttf",
 }
+LICENSES = {
+    "OFL-Inter.txt": "https://raw.githubusercontent.com/google/fonts/main/ofl/inter/OFL.txt",
+    "OFL-JetBrainsMono.txt": "https://raw.githubusercontent.com/google/fonts/main/ofl/jetbrainsmono/OFL.txt",
+}
 
 def download_fonts(timeout=8):
     FONT_DIR.mkdir(parents=True, exist_ok=True)
@@ -28,6 +32,15 @@ def download_fonts(timeout=8):
             results[name] = target
         except Exception:
             results[name] = None
+    for name, url in LICENSES.items():
+        target = FONT_DIR / name
+        if not target.is_file():
+            try:
+                request = Request(url, headers={"User-Agent": "PhloxVisualStudio/7.0"})
+                with urlopen(request, timeout=timeout) as response:
+                    target.write_bytes(response.read())
+            except Exception:
+                pass
     return results
 
 def resolve_font(name):
