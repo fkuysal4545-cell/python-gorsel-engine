@@ -135,6 +135,34 @@ Modules should document:
 
 The existing monolithic engine and scenes are the behavioral reference during migration. Move code into the package structure incrementally; do not rewrite all modules at once. Keep compatibility shims at the repository root only when existing scenes still import them. Each migration should include tests and a small runnable example before deleting the old implementation.
 
+
+## Autonomous quality and self-training protocol
+
+This protocol is mandatory before every change is committed or presented as a deliverable.
+
+### 1. Pre-delivery self-review and dry-run
+- Review each complete changed file and its call sites. Trace imports, names, object lifecycles, data shapes, numeric ranges, and error paths.
+- Dry-run initialization, a normal update/draw cycle, boundary conditions, shutdown, and optional-dependency failure paths. Check missing imports, undefined names, division by zero, invalid shapes, non-finite values, and coordinates outside intended bounds.
+- Every scene follows the Scene contracts: update(dt) owns simulation changes; draw(surface) owns presentation only.
+- Review fixed-step behavior, frame-delta clamping, resource ownership, and cleanup. Never describe a mental review as an executed test.
+- When execution is available, run the exact tests and record results. Otherwise add or strengthen tests and clearly mark execution as pending. Never claim unobserved tests passed.
+- Do not commit a known failing change. Fix it, rerun relevant checks, then review the final diff.
+
+### 2. Automated tests and GitHub Actions gate
+- Every new scene or effect has a headless test under tests/ with SDL_VIDEODRIVER=dummy. Audio tests also use SDL_AUDIODRIVER=dummy.
+- Cover construction, update, draw, boundary conditions, finite numeric state, and cleanup. Hardware-dependent tests use capability detection and skip or degrade gracefully.
+- .github/workflows/test.yml runs pytest on pushes, pull requests, and manual dispatch using a supported Python version. CI installs runtime dependencies and pytest, then runs the complete suite.
+- A commit is not described as CI-verified until its GitHub Actions run is observed and successful.
+
+### 3. Continuous engineering learnings
+- After each new scene, effect, or substantial technique, append a dated entry to LEARNINGS.md.
+- Record engineering lessons, validated formulas or assumptions, useful parameter ranges, performance observations, test coverage, and known limitations.
+- Distinguish measured values from estimates and hypotheses. Never invent benchmark results.
+- Revisit relevant learnings before related work; update old guidance when tests or measurements supersede it.
+
+### Delivery gate
+A change is ready only after self-review, relevant automated tests, CI configuration, and a learning-log update. If a remote CI result cannot yet be observed, mark the delivery committed but CI-pending.
+
 ## Definition of done
 
 A V3.0 module is complete when its API is documented, tests pass headlessly, numerical edge cases are covered, optional dependencies degrade gracefully, and performance has been measured on a representative scene.
