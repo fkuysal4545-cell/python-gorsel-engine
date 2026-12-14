@@ -13,6 +13,7 @@ from core.engine import Scene
 ROOT = Path(__file__).resolve().parent.parent
 ZEL_ROOT = ROOT / "third_party" / "zel_deneme" / "originals"
 CLOWNFISH_PATH = ROOT / "third_party" / "ascii_lab" / "01-clownfish" / "clownfish.py"
+CLOWNFISH_PREVIEW_PATH = ROOT / "scenes" / "renderers" / "clownfish_preview.py"
 _MODULES = {}
 
 
@@ -155,7 +156,7 @@ class ClownfishScene(_PreviewFrameCache, Scene):
 
     def __init__(self, engine):
         super().__init__(engine)
-        self.module = _load_source(CLOWNFISH_PATH, "phlox_ascii_lab_clownfish")
+        self.module = _load_source(CLOWNFISH_PREVIEW_PATH, "phlox_ascii_lab_clownfish")
         self.time = 0.0
         self._init_preview_cache()
 
@@ -269,7 +270,7 @@ class PlushKitten3DScene(_PreviewFrameCache, Scene):
 
     def __init__(self, engine):
         super().__init__(engine)
-        self.module = _load_source(self.source_path, "phlox_zel_plush_kitten")
+        self.module = _load_source(ROOT / "scenes" / "renderers" / "plush_kitten_preview.py", "phlox_zel_plush_kitten")
         self.time = 0.0
         self._init_preview_cache()
 
@@ -294,7 +295,7 @@ class OceanDrive1986SourceScene(_PreviewFrameCache, Scene):
 
     def __init__(self, engine):
         super().__init__(engine)
-        self.module = _load_source(self.source_path, "phlox_zel_ocean_drive_1986")
+        self.module = _load_source(ROOT / "scenes" / "renderers" / "ocean_drive_preview.py", "phlox_zel_ocean_drive_1986")
         self.time = 0.0
         self._init_preview_cache()
 
