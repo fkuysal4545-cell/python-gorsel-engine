@@ -57,7 +57,7 @@ class ASCIIEyeTests(unittest.TestCase):
         pygame.display.set_mode((1,1))
 
     def test_menu_mentions_ascii_eye(self):
-        self.assertIn("ASCII Eye",StudioMenu.SCENES)
+        self.assertIn("Crimson Eye Bloom",StudioMenu.SCENES)
 
 
 if __name__=="__main__":
