@@ -55,6 +55,11 @@ class MasterShowcase(Scene):
         self.count=900
         self.positions=np.column_stack((np.random.uniform(0,engine.w,self.count),np.random.uniform(0,engine.h,self.count))).astype(np.float32)
         self.velocities=np.random.normal(0,20,(self.count,2)).astype(np.float32)
+        self._positions_i32=np.empty((self.count,2),dtype=np.int32)
+        self._rain_i32=np.empty((len(self.rain_drops),2),dtype=np.int32)
+        self._force_buffer=np.empty((self.count,2),dtype=np.float32)
+        self._force_x=np.empty(self.count,dtype=np.float32)
+        self._force_y=np.empty(self.count,dtype=np.float32)
         self.grid=SpatialHashGrid(65); self.time=0.0; self.attractor=lorenz(1800,.006)
         self._last_mouse=pygame.mouse.get_pos(); self.export_error=None
         self.vertices=np.array([[-1,-1,-1],[1,-1,-1],[1,1,-1],[-1,1,-1],[-1,-1,1],[1,-1,1],[1,1,1],[-1,1,1]],dtype=np.float32)
@@ -173,7 +178,15 @@ class MasterShowcase(Scene):
         self.rotation+=dt*values["speed"]*self.director_state["particle_speed"]
         self.positions+=self.velocities*dt*values["speed"]*self.director_state["particle_speed"]
         self.positions[:,0]%=self.engine.w; self.positions[:,1]%=self.engine.h
-        self.velocities+=np.column_stack((np.sin(self.positions[:,1]*.008+self.time),np.cos(self.positions[:,0]*.007-self.time))).astype(np.float32)*dt*13
+        np.multiply(self.positions[:,1],.008,out=self._force_x)
+        np.add(self._force_x,self.time,out=self._force_x)
+        np.sin(self._force_x,out=self._force_x)
+        np.multiply(self.positions[:,0],.007,out=self._force_y)
+        np.subtract(self._force_y,self.time,out=self._force_y)
+        np.cos(self._force_y,out=self._force_y)
+        self._force_buffer[:,0]=self._force_x
+        self._force_buffer[:,1]=self._force_y
+        self.velocities+=self._force_buffer*(dt*13)
         self.velocities*=.995
         self.rain_drops[:,1]+=dt*620
         expired=self.rain_drops[:,1]>self.engine.h
@@ -189,13 +202,15 @@ class MasterShowcase(Scene):
         c=self.theme.current
         surface.fill(c["background"])
         rain_count=int(len(self.rain_drops)*self.rain_density)
-        for x,y in self.rain_drops[:rain_count].astype(np.int32):
+        np.copyto(self._rain_i32,self.rain_drops,casting="unsafe")
+        for x,y in self._rain_i32[:rain_count]:
             pygame.draw.line(surface,(65,120,155),(int(x),int(y)),(int(x)-2,int(y)+12),1)
         self.grid.build(self.positions)
         pairs=self.grid.pairs(self.positions,82)
+        np.copyto(self._positions_i32,self.positions,casting="unsafe")
         for i,j in pairs[:2500]:
-            pygame.draw.line(surface,c["secondary"],self.positions[i].astype(int),self.positions[j].astype(int),1)
-        for x,y in self.positions.astype(np.int32):
+            pygame.draw.line(surface,c["secondary"],self._positions_i32[i],self._positions_i32[j],1)
+        for x,y in self._positions_i32:
             pygame.draw.circle(surface,c["primary"],(int(x),int(y)),2)
         center=(surface.get_width()//2,surface.get_height()//2)
         r=int(min(surface.get_size())*.16*(1+.05*math.sin(self.time*2))*self.director_state["zoom"])
