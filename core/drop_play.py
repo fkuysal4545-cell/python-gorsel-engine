@@ -186,6 +186,8 @@ class ModuleAdapter:
             self.module = importlib.util.module_from_spec(spec)
             sys.modules[name] = self.module
             spec.loader.exec_module(self.module)
+            if not any(callable(getattr(self.module, n, None)) for n in ("grid", "render_frame", "draw")):
+                raise TypeError("grid/paint, render_frame veya draw arayüzü bulunamadı.")
             if self.image_path:
                 for key in IMAGE_GLOBALS:
                     if key in vars(self.module):
@@ -197,9 +199,6 @@ class ModuleAdapter:
             raise
         else:
             self.restore_display_hooks()
-        if not any(callable(getattr(self.module, n, None)) for n in ("grid", "render_frame", "draw")):
-            raise TypeError("grid/paint, render_frame veya draw arayüzü bulunamadı.")
-
     def restore_display_hooks(self):
         pygame.display.set_mode, pygame.display.flip, pygame.display.update, pygame.display.get_surface, pygame.display.set_caption = self.originals
         pygame.image.load = self.original_load
