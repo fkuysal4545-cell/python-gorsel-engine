@@ -198,7 +198,8 @@ class MasterShowcase(Scene):
         np.cos(self._force_y,out=self._force_y)
         self._force_buffer[:,0]=self._force_x
         self._force_buffer[:,1]=self._force_y
-        self.velocities+=self._force_buffer*(dt*13)
+        np.multiply(self._force_buffer,dt*13,out=self._force_buffer)
+        self.velocities+=self._force_buffer
         self.velocities*=.995
         self.rain_drops[:,1]+=dt*620
         expired=self.rain_drops[:,1]>self.engine.h
