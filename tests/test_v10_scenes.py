@@ -40,7 +40,7 @@ def test_scene_registry_only_contains_original_renderers_and_shader_engines():
         "3D Clownfish & Anemone", "Crimson Eye", "Event Horizon Black Hole",
         "Star Nest Volumetric Nebula", "Christmas Cat & Music Box",
         "ASCII Heart — 30 Dil", "3D Plush Kitten", "Ocean Drive 1986", "Two of Us",
-        "ASCII Kaleidoscope", "Last Night of the Year", "Cyber Crawler",
+        "ASCII Kaleidoscope", "Last Night of the Year", "Neon Contour Sketch",
     )
     from scenes.source_adapters import (
         ClownfishScene, CrimsonEyeSourceScene, ChristmasCatMusicBoxScene,
@@ -75,7 +75,7 @@ def test_glass_panel_has_five_tabs_and_original_theme_first():
     assert StudioMenu.TABS == ("Sahneler", "Temalar", "Efektler", "Atmosfer", "Kayıt")
     assert StudioMenu.THEMES[0] == "Orijinal (Temasız)"
     assert len(StudioMenu.THEMES) == 17
-    assert len(StudioMenu.ATMOSPHERES) == 8
+    assert StudioMenu.ATMOSPHERES == ("Kapalı", "Snowfall", "Rainier Mood", "Matrix Rain", "God Rays")
 
 
 def test_source_and_photo_output_use_the_gpu_atmosphere_pipeline():
