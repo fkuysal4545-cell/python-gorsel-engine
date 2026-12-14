@@ -9,5 +9,4 @@
 
 ## References not copied
 
-- **Cyber Crawler** is an original engine-side procedural scene built around the repository's supplied `effects/fabrik.py:fabrik_step` solver. It is not a port of Slava Rybin's artwork or an attribution claim; the artwork remains a visual reference only. https://iframe.verse.works/series/crawlers-by-slava-rybin
 - **divyashrma18** repositories `lily`, `stangerThings`, `batman`, `attack-on-titans`, `GOT` and `ben10` have no licence files at the inspected main revisions. Their source code is therefore not copied or redistributed. Technique-level references are not a licence to reproduce their code or assets. Request permission from the author before copying any of these repositories.
