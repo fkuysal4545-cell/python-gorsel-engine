@@ -56,7 +56,8 @@ class NeonEnergyCircleScene(Scene):
             self.velocity -= (1.0 + 0.985) * normal_speed * normal
         self.energy = min(1.0, 0.25 + abs(normal_speed) / 520.0)
         self.collision_count += 1
-        self.synth.play_collision(self.collision_count - 1, self.energy)
+        if not self.muted:
+            self.synth.play_collision(self.collision_count - 1, self.energy)
         return True
 
     def update(self, dt):
@@ -107,3 +108,14 @@ class NeonEnergyCircleScene(Scene):
 
     def on_exit(self):
         self.synth.close()
+
+
+def main():
+    from core.engine import VisualEngine
+    engine = VisualEngine(900, 900, "NEON RESONANCE // Creative Coding Engine V3.0", fps=60)
+    engine.set_scene(NeonEnergyCircleScene(engine))
+    engine.run()
+
+
+if __name__ == "__main__":
+    main()
